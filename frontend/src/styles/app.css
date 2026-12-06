@@ -421,15 +421,16 @@ a {
 }
 
 .eval-bar {
-  height: 7px;
+  height: 8px;
   border-radius: 999px;
-  background: #e9e4db;
+  background: #ece6dc;
+  border: 1px solid rgba(255, 245, 224, 0.25);
   overflow: hidden;
 }
 
 .eval-bar-black {
   height: 100%;
-  background: #1a1816;
+  background: #100f0d;
   transition: width 0.25s ease;
 }
 
@@ -618,6 +619,8 @@ a {
   color: #fff;
   font-weight: 700;
   font-size: 14px;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
@@ -628,6 +631,8 @@ a {
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
@@ -1131,6 +1136,10 @@ a {
 
 /* Tablet Layout (768px - 1023px) */
 @media (max-width: 1023px) and (min-width: 768px) {
+  .desktop-only {
+    display: none !important;
+  }
+
   .workspace {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 1fr) auto;
@@ -1140,7 +1149,7 @@ a {
   .side-panel {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    max-height: 28dvh;
+    max-height: 33dvh;
     overflow-y: auto;
   }
 }
