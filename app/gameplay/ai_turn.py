@@ -22,6 +22,7 @@ from app.gameplay.ai_planning import (
 from app.gameplay.ai_rally import plan_ai_rally, try_apply_ai_rally
 from app.gameplay.challenge_effects import apply_challenge_trap_bonus
 from app.gameplay.effect_utils import (
+    adjacent8_points,
     adjacent_points,
     get_sansan_points,
     mirror_coord,
@@ -180,12 +181,18 @@ async def _commit_ai_move(
             game.ko_point = None
             game.last_captured_points = []
 
-    if coord is not None and card == "sansan_trap" and coord in get_sansan_points(game.size):
+    if coord is not None and rogue_has(game, "sansan_trap") and coord in get_sansan_points(game.size):
         nearby = [
             (nx, ny)
             for nx, ny in adjacent_points(coord[0], coord[1], game.size)
             if game.board[ny][nx] == 0
         ]
+        if not nearby:
+            nearby = [
+                (nx, ny)
+                for nx, ny in adjacent8_points(coord[0], coord[1], game.size)
+                if game.board[ny][nx] == 0
+            ]
         random.shuffle(nearby)
         changed = spawn_bonus_points(
             game,
@@ -213,7 +220,7 @@ async def _commit_ai_move(
     if (
         not game.game_over
         and rogue_has(game, "no_regret")
-        and random.random() < gameplay_config.ROGUE_NO_REGRET_GIFT_CHANCE
+        and random.random() < gameplay_config.ROGUE_NO_REGRET_CHANCE
     ):
         bonus = await engine.pick_best_point(game, game.player_color)
         if bonus:
@@ -244,7 +251,7 @@ async def _commit_ai_move(
 
     await handle_capture_foul(game, send_fn, engine, color, captured)
 
-    if card == "erosion" and captured > 0:
+    if rogue_has(game, "erosion") and captured > 0:
         shift = gameplay_config.ROGUE_EROSION_SHIFT * captured
         game.komi = game.komi + shift if game.ai_color == "W" else game.komi - shift
         await send_fn(
@@ -341,19 +348,6 @@ async def run_ai_turn(game: Any, send_fn: SendFn, engine: Any) -> None:
                             ),
                         )
                         return
-
-    if "exchange" in rogue_cards and game.rogue_skip_ai:
-        game.rogue_skip_ai = False
-        await _commit_ai_move(
-            game,
-            send_fn,
-            engine,
-            color=color,
-            card=card,
-            gtp_move="pass",
-            rogue_msg=event_text("card.exchange.ai_pass", "乾坤挪移生效，AI 本回合虚手并把回合交还给你", card="exchange"),
-        )
-        return
 
     if "puppet" in rogue_cards and game.rogue_puppet_target is not None:
         tx, ty = game.rogue_puppet_target
@@ -495,7 +489,7 @@ async def run_coach_turn_if_needed(game: Any, send_fn: SendFn, engine: Any) -> N
         game.game_over
         or game.two_player
         or game.current_player != game.player_color
-        or game.rogue_card != "coach_mode"
+        or not rogue_has(game, "coach_mode")
         or game.rogue_coach_moves_left <= 0
         or not engine
         or not engine.ready

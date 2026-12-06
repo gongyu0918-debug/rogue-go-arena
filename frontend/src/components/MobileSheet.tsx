@@ -1,5 +1,5 @@
 import { useRef, type ChangeEvent } from "react";
-import { getCardText, uiLabel } from "../i18n/locale";
+import { getCardText, listUsableSkills, uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
 export function MobileSheet() {
@@ -29,11 +29,10 @@ export function MobileSheet() {
 
   const activeCardId = game?.rogue_card ?? null;
   const activeCard = activeCardId ? getCardText(localePack, activeCardId, catalogCards[activeCardId]) : null;
-  const uses = activeCardId ? game?.rogue_uses?.[activeCardId] ?? 0 : 0;
-  const canSkill =
-    Boolean(game && !game.game_over && !game.two_player && activeCardId) &&
-    ["twin", "puppet", "exchange", "coach_mode"].includes(activeCardId!) &&
-    uses > 0;
+  const usableSkills = listUsableSkills(game, localePack, catalogCards);
+  const challengeNames = (game?.challenge_cards ?? [])
+    .map((cid) => getCardText(localePack, cid, catalogCards[cid]).name)
+    .join(" · ");
   const blackWr = analysis?.analysis_ready ? Math.round(analysis.winrate * 100) : 50;
 
   const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
@@ -80,17 +79,25 @@ export function MobileSheet() {
                   <p className="rogue-desc">{activeCard.desc}</p>
                 </div>
               </div>
-              {canSkill && (
+              {usableSkills.map((skill) => (
                 <button
                   className="btn-skill"
+                  key={skill.id}
                   onClick={() => {
-                    triggerActiveSkill();
+                    triggerActiveSkill(skill.id);
                     setMobileSheetOpen(false);
                   }}
                   type="button"
                 >
-                  发动技能（剩余 {uses} 次）
+                  {usableSkills.length > 1 || skill.id !== activeCardId
+                    ? `发动「${skill.name}」（剩余 ${skill.uses} 次）`
+                    : `发动技能（剩余 ${skill.uses} 次）`}
                 </button>
+              ))}
+              {game?.challenge_beta && challengeNames && (
+                <div className="challenge-strip">
+                  <span>第 {game.challenge_stage}/5 关阵容：{challengeNames}</span>
+                </div>
               )}
             </div>
           ) : (

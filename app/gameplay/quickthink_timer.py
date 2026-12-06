@@ -20,8 +20,12 @@ Clock = Callable[[], float]
 
 
 def quickthink_active(game: Any) -> bool:
-    return (
+    has_card = (
         getattr(game, "rogue_card", None) == "quickthink"
+        or "quickthink" in getattr(game, "challenge_cards", [])
+    )
+    return (
+        has_card
         and not getattr(game, "two_player", False)
         and getattr(game, "rogue_quickthink_stage", 0) > 0
         and not getattr(game, "game_over", False)

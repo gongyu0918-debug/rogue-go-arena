@@ -302,22 +302,22 @@
           "de-DE": "Tiefe Linie"
         },
         "desc": {
-          "zh-CN": "AI 前 5 手偏向二三路低位。",
-          "en-US": "For its first 5 moves, the AI prefers low 2nd- and 3rd-line points.",
-          "ja-JP": "AIの序盤5手は二線・三線の低い着点を好みます。",
-          "ko-KR": "AI의 초반 5수는 2선과 3선의 낮은 착점을 선호합니다.",
-          "zh-TW": "AI 前 5 手偏向二三路低位。",
-          "fr-FR": "Pendant ses 5 premiers coups, l'IA préfère les points bas de 2e et 3e lignes.",
-          "de-DE": "In den ersten 5 Zügen bevorzugt die KI niedrige Punkte auf der 2. und 3. Linie."
+          "zh-CN": "AI 前 5 手必须落在二三路低位。",
+          "en-US": "For its first 5 moves, the AI must play on the 2nd or 3rd line.",
+          "ja-JP": "AIの序盤5手は必ず二線・三線の低い着点に打ちます。",
+          "ko-KR": "AI의 초반 5수는 반드시 2선이나 3선의 낮은 자리에 착수합니다.",
+          "zh-TW": "AI 前 5 手必須落在二三路低位。",
+          "fr-FR": "Pendant ses 5 premiers coups, l'IA doit jouer sur les 2e et 3e lignes.",
+          "de-DE": "In seinen ersten 5 Zügen muss die KI auf der 2. oder 3. Linie spielen."
         },
         "summary": {
-          "zh-CN": "AI 前 5 手偏爱二、三线的低位。",
-          "en-US": "The AI's first 5 moves lean toward the low 2nd and 3rd lines.",
-          "ja-JP": "AIの最初の5手は2・3線の低い位置に寄ります。",
-          "ko-KR": "AI의 처음 5수는 2, 3선의 낮은 자리로 쏠려요.",
-          "zh-TW": "AI 前 5 手偏愛二、三線的低位。",
-          "fr-FR": "Les 5 premiers coups de l'IA tirent vers les 2e et 3e lignes.",
-          "de-DE": "Die ersten 5 KI-Züge tendieren zur niedrigen 2. und 3. Linie."
+          "zh-CN": "AI 前 5 手必须下在二、三线低位。",
+          "en-US": "The AI's first 5 moves must stay on the low 2nd and 3rd lines.",
+          "ja-JP": "AIの最初の5手は必ず2・3線の低い位置に打ちます。",
+          "ko-KR": "AI의 처음 5수는 2·3선의 낮은 자리에만 둬요.",
+          "zh-TW": "AI 前 5 手必須下在二、三線低位。",
+          "fr-FR": "Les 5 premiers coups de l'IA restent sur les 2e et 3e lignes.",
+          "de-DE": "Die ersten 5 KI-Züge müssen auf der 2. oder 3. Linie bleiben."
         },
         "icon": "🦊"
       },
@@ -447,12 +447,12 @@
       "exchange": {
         "name": {
           "zh-CN": "乾坤挪移",
-          "en-US": "Turn Steal",
-          "ja-JP": "手番奪取",
-          "ko-KR": "차례 강탈",
+          "en-US": "Stone Shift",
+          "ja-JP": "石移し",
+          "ko-KR": "돌 옮기기",
           "zh-TW": "乾坤挪移",
-          "fr-FR": "Vol de tour",
-          "de-DE": "Zugdiebstahl"
+          "fr-FR": "Déplacement de pierre",
+          "de-DE": "Steinverschiebung"
         },
         "desc": {
           "zh-CN": "主动效果，限 1 次：你可以把对方一颗棋子摆动到你指定的空点，不消耗你的落子权。",
@@ -487,13 +487,13 @@
           "de-DE": "Nebel des Krieges"
         },
         "desc": {
-          "zh-CN": "AI 前 11 手每手前刷新一个 3×3 禁区；之后每回合随机封锁 1 个 AI 禁着点，且禁着点位于 AI 上一手落子的 3×3 菱形区域。",
-          "en-US": "For the AI's first 11 moves, refresh a 3x3 no-go zone. After that, block 1 AI-forbidden point each turn inside the 3x3 diamond around the AI's previous move.",
-          "ja-JP": "AIの序盤11手は毎手3×3の禁区を更新します。その後は各手番で、AIの前手周囲3×3菱形内の1点を禁着にします。",
-          "ko-KR": "AI의 초반 11수마다 3x3 금지 구역을 새로 고칩니다. 이후 매 턴 AI 이전 착수 주변 3x3 마름모 안에서 금지점 1곳을 봉쇄합니다.",
-          "zh-TW": "AI 前 11 手每手前重新整理一個 3×3 禁區；之後每回合隨機封鎖 1 個 AI 禁著點，且禁著點位於 AI 上一手落子的 3×3 菱形區域。",
-          "fr-FR": "Pendant les 11 premiers coups de l'IA, renouvelle une zone interdite 3x3. Ensuite, bloque chaque tour 1 point interdit dans le diamant 3x3 autour du coup précédent de l'IA.",
-          "de-DE": "Für die ersten 11 KI-Züge wird eine 3x3-Sperrzone erneuert. Danach wird pro Runde 1 KI-verbotener Punkt im 3x3-Diamanten um den vorigen KI-Zug blockiert."
+          "zh-CN": "AI 前 11 手每手前刷新一个 3×3 禁区；之后每回合随机封锁 1 个 AI 禁着点（50% 封锁 AI 最佳点，否则封锁上一手 3×3 菱形区域内空点）。",
+          "en-US": "For the AI's first 11 moves, refresh a 3x3 no-go zone. After that, block 1 AI-forbidden point each turn (50% chance the AI's best point, otherwise inside the 3x3 diamond around the AI's previous move).",
+          "ja-JP": "AIの序盤11手は毎手3×3の禁区を更新します。その後は各手番で1点を禁着にします（50%でAIの最善点、それ以外は前手周囲3×3菱形内の空点）。",
+          "ko-KR": "AI의 초반 11수마다 3x3 금지 구역을 새로 고칩니다. 이후 매 턴 금지점 1곳을 봉쇄합니다(50% 확률로 AI 최선점, 아니면 직전 수 주변 3x3 마름모 내 빈 점).",
+          "zh-TW": "AI 前 11 手每手前重新整理一個 3×3 禁區；之後每回合隨機封鎖 1 個 AI 禁著點（50% 封鎖 AI 最佳點，否則封鎖上一手 3×3 菱形區域內空點）。",
+          "fr-FR": "Pendant les 11 premiers coups de l'IA, renouvelle une zone interdite 3x3. Ensuite, bloque 1 point par tour (50 % le meilleur coup de l'IA, sinon dans le diamant 3x3 autour de son coup précédent).",
+          "de-DE": "Für die ersten 11 KI-Züge wird eine 3x3-Sperrzone erneuert. Danach wird pro Runde 1 KI-Punkt blockiert (zu 50 % der beste KI-Punkt, sonst im 3x3-Diamanten um den vorigen KI-Zug)."
         },
         "summary": {
           "zh-CN": "不断变化的禁区挡住 AI，开局时最明显。",
@@ -888,22 +888,22 @@
           "de-DE": "Schnelles Denken"
         },
         "desc": {
-          "zh-CN": "每 5 回合有一次机会：2 秒内落子可再下一手（每局最多 4 次）；这一回合超时就算虚手。禁用推荐点与悔棋。",
-          "en-US": "Every 5th turn you get 2 seconds: move in time for a bonus move (up to 4 per game). Too slow on that turn and you pass. Hints and undo are disabled.",
-          "ja-JP": "5ターンに1回、2秒以内に着手するともう1手打てます（1局最大4回）。そのターンに時間切れならパス扱い。ヒントと待ったは使用不可。",
-          "ko-KR": "5차례마다 한 번, 2초 안에 두면 한 수를 더 둡니다(판당 최대 4회). 그 차례에 시간을 넘기면 패스가 됩니다. 추천점과 되돌리기는 비활성화됩니다.",
-          "zh-TW": "每 5 回合有一次機會：2 秒內落子可再下一手（每局最多 4 次）；這一回合超時就算虛手。禁用推薦點與悔棋。",
-          "fr-FR": "Un tour sur 5, vous avez 2 secondes : jouez à temps pour un coup bonus (4 par partie au plus). Trop lent ce tour-là : vous passez. Suggestions et annulation désactivées.",
-          "de-DE": "Jeden 5. Zug hast du 2 Sekunden: Ziehst du rechtzeitig, bekommst du einen Bonuszug (höchstens 4 pro Partie). Zu langsam in diesem Zug heißt Passen. Tipps und Zurücknehmen sind deaktiviert."
+          "zh-CN": "每 5 回合触发 1 次：2 秒内落子可开启 1 秒追加手（每局最多 4 次）；这一回合任意阶段超时就算虚手。禁用推荐点与悔棋。",
+          "en-US": "Every 5th turn, you get 2 seconds: move in time to unlock a 1-second bonus move (up to 4 per game). Timing out in either stage counts as a pass. Hints and undo are disabled.",
+          "ja-JP": "5ターンごとに発動：2秒以内に着手すると1秒の追加手を得ます（1局最大4回）。いずれかの段階で時間切れになるとパス扱い。ヒントと待ったは使用不可。",
+          "ko-KR": "5차례마다 발동: 2초 안에 착수하면 1초 추가 수를 얻습니다(판당 최대 4회). 어느 단계든 시간 초과 시 패스가 됩니다. 추천점과 되돌리기는 비활성화됩니다.",
+          "zh-TW": "每 5 回合觸發 1 次：2 秒內落子可開啟 1 秒追加手（每局最多 4 次）；這一回合任意階段超時就算虛手。禁用推薦點與悔棋。",
+          "fr-FR": "Tous les 5 tours, vous avez 2 secondes : jouez à temps pour débloquer un coup bonus de 1 seconde (4 par partie au plus). Dépasser le délai à l'une des phases équivaut à passer. Suggestions et annulation désactivées.",
+          "de-DE": "Alle 5 Züge hast du 2 Sekunden: Ziehst du rechtzeitig, öffnet sich ein 1-Sekunden-Bonuszug (höchstens 4 pro Partie). Zeitüberschreitung in einer der Phasen zählt als Passen. Tipps und Zurücknehmen sind deaktiviert."
         },
         "summary": {
-          "zh-CN": "每 5 回合一次：2 秒内落子可再下一手（每局 4 次），超时算虚手；不能用提示和悔棋。",
-          "en-US": "Every 5th turn: move within 2 seconds for a bonus move (4 per game); too slow and you pass. No hints or undo.",
-          "ja-JP": "5ターンに1回：2秒以内に打つともう1手（1局4回）。遅れるとパス。ヒントと待ったは使えません。",
-          "ko-KR": "5차례마다: 2초 안에 두면 한 수 더(판당 4회), 늦으면 패스. 힌트와 무르기는 못 써요.",
-          "zh-TW": "每 5 回合一次：2 秒內落子可再下一手（每局 4 次），超時算虛手；不能用提示和悔棋。",
-          "fr-FR": "Un tour sur 5 : jouez en moins de 2 secondes pour un coup bonus (4 par partie) ; trop lent, vous passez. Ni indices ni annulation.",
-          "de-DE": "Jeden 5. Zug: Zieh in 2 Sekunden für einen Bonuszug (4 pro Partie); zu langsam heißt Passen. Keine Tipps, kein Zurück."
+          "zh-CN": "每 5 回合一次：2 秒内落子可开启 1 秒追加手（每局 4 次），超时算虚手；不能用提示和悔棋。",
+          "en-US": "Every 5th turn: move within 2s to open a 1s bonus move (4 per game); timeout counts as pass. No hints or undo.",
+          "ja-JP": "5ターンに1回：2秒以内に打つと1秒追加手（1局4回）。遅れるとパス。ヒントと待ったは不可。",
+          "ko-KR": "5차례마다: 2초 안에 두면 1초 추가 수(판당 4회), 늦으면 패스. 힌트와 무르기는 못 써요.",
+          "zh-TW": "每 5 回合一次：2 秒內落子可開啟 1 秒追加手（每局 4 次），超時算虛手；不能用提示和悔棋。",
+          "fr-FR": "Tous les 5 tours : jouez en 2 s pour un coup bonus d'1 s (4 par partie) ; trop lent = passe. Ni indices ni annulation.",
+          "de-DE": "Alle 5 Züge: Zieh in 2 s für einen 1-s-Bonuszug (4 pro Partie); zu langsam heißt Passen. Keine Tipps, kein Zurück."
         },
         "icon": "⚡",
         "value_points": 67.0,
@@ -1700,7 +1700,7 @@
       "min": 0,
       "max": 4,
       "step": 1,
-      "value": 2
+      "value": 1
     },
     "ROGUE_FOG_AI_MOVES": {
       "group": "Rogue",
@@ -1735,40 +1735,6 @@
       "max": 12,
       "step": 1,
       "value": 1
-    },
-    "ROGUE_BLACKHOLE_AI_MOVES": {
-      "group": "Rogue",
-      "card": "blackhole",
-      "label": {
-        "zh-CN": "黑洞禁入手数",
-        "en-US": "Rogue Blackhole Ai Moves",
-        "ja-JP": "黑洞禁入手数",
-        "ko-KR": "黑洞禁入手数",
-        "zh-TW": "黑洞禁入手數",
-        "fr-FR": "Rogue Trou noir - coups IA",
-        "de-DE": "Rogue Schwarzes Loch - KI-Züge"
-      },
-      "min": 1,
-      "max": 80,
-      "step": 1,
-      "value": 6
-    },
-    "ROGUE_GOLDEN_CORNER_AI_MOVES": {
-      "group": "Rogue",
-      "card": "golden_corner",
-      "label": {
-        "zh-CN": "黄金角禁入手数",
-        "en-US": "Rogue Golden Corner Ai Moves",
-        "ja-JP": "黄金角禁入手数",
-        "ko-KR": "黄金角禁入手数",
-        "zh-TW": "黃金角禁入手數",
-        "fr-FR": "Rogue Coin doré - coups IA",
-        "de-DE": "Rogue Goldene Ecke - KI-Züge"
-      },
-      "min": 1,
-      "max": 80,
-      "step": 1,
-      "value": 10
     },
     "ROGUE_GOLDEN_CORNER_SPAN": {
       "group": "Rogue",

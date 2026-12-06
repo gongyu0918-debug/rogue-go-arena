@@ -201,7 +201,7 @@
     "主动技能：代练上号": "Compétence active : Coach",
     "主动技能：傀儡术": "Compétence active : Marionnette",
     "主动技能：连击": "Compétence active : Combo",
-    "主动技能：乾坤挪移": "Compétence active : Vol de tour",
+    "主动技能：乾坤挪移": "Compétence active : Déplacement de pierre",
     "主时": "Temps principal",
     "自适应": "Auto",
     "自由落子": "Libre",
@@ -288,9 +288,9 @@
     "目标点超出棋盘范围": "Le point cible est hors du goban.",
     "傀儡术已用完": "Marionnette épuisée.",
     "双子星辰已用完": "Combo épuisé.",
-    "乾坤挪移已用完": "Vol de tour épuisé.",
+    "乾坤挪移已用完": "Déplacement de pierre épuisé.",
     "请选择对方棋子和目标空点": "Choisissez une pierre adverse puis un point vide.",
-    "乾坤挪移只能移动对方棋子": "Vol de tour ne peut déplacer que des pierres adverses.",
+    "乾坤挪移只能移动对方棋子": "Déplacement de pierre ne peut déplacer que des pierres adverses.",
     "目标位置必须是空点": "La cible doit être un point vide.",
     "代练上号已经在接管中": "Le coach joue déjà pour vous.",
     "测试版闯关：代下次数已用完": "Défi : plus aucun tour de coach disponible.",
@@ -451,8 +451,8 @@
       },
       "lowline": {
         "name": "Jeu bas",
-        "desc": "Pendant ses 5 premiers coups, l'IA préfère les points bas de 2e et 3e lignes.",
-        "summary": "Les 5 premiers coups de l'IA tirent vers les 2e et 3e lignes."
+        "desc": "Pendant ses 5 premiers coups, l'IA doit jouer sur les 2e et 3e lignes.",
+        "summary": "Les 5 premiers coups de l'IA restent sur les 2e et 3e lignes."
       },
       "suboptimal": {
         "name": "Second choix",
@@ -475,13 +475,13 @@
         "summary": "L'IA ne peut jamais jouer dans la zone du trou noir, au centre."
       },
       "exchange": {
-        "name": "Vol de tour",
+        "name": "Déplacement de pierre",
         "desc": "Actif, une fois par partie : déplacez une pierre adverse vers un point vide de votre choix sans consommer votre coup.",
         "summary": "Une fois : déplacez une pierre ennemie sur un point vide, gratuitement."
       },
       "fog": {
         "name": "Brouillard de guerre",
-        "desc": "Pendant les 11 premiers coups de l'IA, renouvelle une zone interdite 3x3. Ensuite, bloque chaque tour 1 point interdit dans le diamant 3x3 autour du coup précédent de l'IA.",
+        "desc": "Pendant les 11 premiers coups de l'IA, renouvelle une zone interdite 3x3. Ensuite, bloque 1 point par tour (50 % le meilleur coup de l'IA, sinon dans le diamant 3x3 autour de son coup précédent).",
         "summary": "Des zones interdites mouvantes gênent l'IA, surtout en ouverture."
       },
       "gravity": {
@@ -546,8 +546,8 @@
       },
       "quickthink": {
         "name": "Réflexe rapide",
-        "desc": "Un tour sur 5, vous avez 2 secondes : jouez à temps pour un coup bonus (4 par partie au plus). Trop lent ce tour-là : vous passez. Suggestions et annulation désactivées.",
-        "summary": "Un tour sur 5 : jouez en moins de 2 secondes pour un coup bonus (4 par partie) ; trop lent, vous passez. Ni indices ni annulation."
+        "desc": "Tous les 5 tours, vous avez 2 secondes : jouez à temps pour débloquer un coup bonus de 1 seconde (4 par partie au plus). Dépasser le délai à l'une des phases équivaut à passer. Suggestions et annulation désactivées.",
+        "summary": "Tous les 5 tours : jouez en 2 s pour un coup bonus d'1 s (4 par partie) ; trop lent = passe. Ni indices ni annulation."
       },
       "foolish_wisdom": {
         "name": "Sagesse lourde",
@@ -603,112 +603,6 @@
         "name": "Chaîne de captures",
         "desc": "Capturez à des tours consécutifs pour enchaîner : dès la 2e capture d'affilée, des pierres à vous tombent autour de la prise (1, puis 2). Un tour sans capture remet la chaîne à zéro. 5 fois max par partie.",
         "summary": "Capturez à des tours consécutifs pour des pierres bonus : 1, puis 2."
-      }
-    },
-    "ultimate": {
-      "chain": {
-        "name": "Frappe en chaîne",
-        "desc": "Chaque coup a 80 % de chances d'accorder un tour supplémentaire."
-      },
-      "proliferate": {
-        "name": "Floraison infinie",
-        "desc": "Après votre coup, 5 pierres de même couleur fleurissent dans une zone 5x5."
-      },
-      "double": {
-        "name": "Deux lames",
-        "desc": "Chaque tour devient un combo de 2 coups, mais toute la rafale ne compte que pour 1 coup."
-      },
-      "wildgrow": {
-        "name": "Croissance sauvage",
-        "desc": "4 de vos pierres se propagent vers les libertés vides."
-      },
-      "rejection": {
-        "name": "Répulsion",
-        "desc": "Les pierres ennemies dans la zone 5x5 sont repoussées ou détruites."
-      },
-      "territory": {
-        "name": "Zone absolue",
-        "desc": "Crée une barrière interdite de 4 pas autour de votre coup."
-      },
-      "shadow_clone": {
-        "name": "Clone d'ombre",
-        "desc": "Crée maintenant une pierre miroir. Un tour plus tard, le point original et le miroir forment une ligne complète même si une extrémité a été retirée.",
-        "summary": "Créez une pierre miroir ; au tour suivant, une ligne entière la relie à l'originale."
-      },
-      "plague": {
-        "name": "Peste",
-        "desc": "Convertit toutes les pierres ennemies de la zone 5x5 à votre couleur."
-      },
-      "meteor": {
-        "name": "Impact météore",
-        "desc": "Oblitère au hasard 5 pierres ennemies n'importe où sur le goban."
-      },
-      "quantum": {
-        "name": "Poussée quantique",
-        "desc": "5 pierres de même couleur se matérialisent sur des positions aléatoires."
-      },
-      "devour": {
-        "name": "Dévoration",
-        "desc": "Efface toutes les pierres ennemies dans la zone 5x5 environnante."
-      },
-      "timewarp": {
-        "name": "Faille temporelle",
-        "desc": "85 % de chances d'effacer de l'existence les 2 derniers coups adverses."
-      },
-      "blackout": {
-        "name": "Cataclysme",
-        "desc": "Balaye toutes les pierres ennemies sur la croix partant de votre coup."
-      },
-      "magnet": {
-        "name": "Attraction magnétique",
-        "desc": "Vos pierres foncent vers le point et écrasent les ennemies sur leur chemin."
-      },
-      "necro": {
-        "name": "Nécromancie",
-        "desc": "Invoque 3 pierres amies et convertit 2 pierres ennemies."
-      },
-      "wall": {
-        "name": "Grande muraille",
-        "desc": "60 % de chances de déclencher. Remplit une ligne ou une colonne entière d'un mur de pierres infranchissable."
-      },
-      "joseki_burst": {
-        "name": "Explosion joseki",
-        "desc": "Complétez les points de joseki, puis faites exploser 50 pierres bonus."
-      },
-      "god_hand": {
-        "name": "Main de Dieu",
-        "desc": "Touchez le diamant caché pour faire apparaître 3 de vos pierres dans la zone 5x5 autour, sur des points vides."
-      },
-      "corner_helper": {
-        "name": "Forteresse de coin",
-        "desc": "Chaque coin peut déclencher une fois. Si le 5x5 d'un coin contient 2 de vos pierres, sa bordure 8x8 est remplie et les ennemies à l'intérieur sont nettoyées.",
-        "summary": "2 de vos pierres dans un coin le remplissent en entier et chassent l'ennemi."
-      },
-      "sanrensei": {
-        "name": "Ignition sanrensei",
-        "desc": "Jouez vos 3 premiers coups sur des hoshi pour embraser l'influence des points étoile sur tout le goban."
-      },
-      "quickthink": {
-        "name": "Tempête de vitesse",
-        "desc": "Placez des pierres sans limite pendant 5 secondes ; ensuite l'IA lit le goban. Toute la rafale compte pour 1 coup."
-      },
-      "foolish_wisdom": {
-        "name": "Chaîne de formes lourdes",
-        "desc": "Une réaction en chaîne de mauvaises formes génère jusqu'à 20 pierres avant de s'arrêter."
-      },
-      "five_in_row": {
-        "name": "Explosion cinq d'affilée",
-        "desc": "C'est du gomoku, pas du go. Quand vos pierres forment exactement 5 d'affilée, retire 30 pierres ennemies et dépose 30 pierres amies sur le goban. L'effet peut enchaîner.",
-        "summary": "Chaque alignement exact de 5 efface 30 pierres ennemies et pose 30 des vôtres."
-      },
-      "capture_foul": {
-        "name": "Faute de capture",
-        "desc": "Quand l'adversaire capture ou retire plus de 5 pierres, effets de cartes inclus, la faute se déclenche à coup sûr. Le fautif perd immédiatement 50 points, puis le compteur repart.",
-        "summary": "Si l'adversaire retire plus de 5 pierres d'un coup, il perd 50 points."
-      },
-      "last_stand": {
-        "name": "Baroud final",
-        "desc": "Si votre winrate passe sous 30 %, nettoie 30 pierres ennemies et ajoute 30 pierres amies sur tout le goban."
       }
     }
   },

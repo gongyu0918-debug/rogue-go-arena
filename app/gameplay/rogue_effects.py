@@ -11,6 +11,7 @@ from app.data.cards import challenge_card_category, challenge_category_counts
 from app.domain.event_text import CORNER_IDS, event_text
 from app.gameplay.effect_utils import (
     adjacent8_points,
+    adjacent_points,
     clear_random_enemy_stones,
     diamond_points,
     find_corner_with_min_stones,
@@ -145,7 +146,7 @@ def apply_rogue_card_activation(
     sync_komi = False
     if card_id == "komi_relief":
         if game.player_color == "B":
-            game.komi = max(0.5, game.komi - 7.0)
+            game.komi = game.komi - 7.0
         else:
             game.komi = game.komi + 7.0
         sync_komi = True
@@ -294,7 +295,7 @@ def apply_challenge_rogue_loadout(
 
         if card_id == "komi_relief":
             if game.player_color == "B":
-                game.komi = max(0.5, game.komi - 7.0)
+                game.komi = game.komi - 7.0
             else:
                 game.komi = game.komi + 7.0
         elif card_id == "blackhole":
@@ -916,9 +917,15 @@ def apply_player_rogue_board_effects(
         trigger_color = "W" if color == "B" else "B"
         nearby = [
             (nx, ny)
-            for nx, ny in adjacent8_points(x, y, game.size)
+            for nx, ny in adjacent_points(x, y, game.size)
             if game.board[ny][nx] == 0
         ]
+        if not nearby:
+            nearby = [
+                (nx, ny)
+                for nx, ny in adjacent8_points(x, y, game.size)
+                if game.board[ny][nx] == 0
+            ]
         random.shuffle(nearby)
         changed = spawn_bonus_points(
             game,
@@ -1258,9 +1265,15 @@ def apply_ai_rogue_response_board_effects(
 
     nearby = [
         (nx, ny)
-        for nx, ny in adjacent8_points(coord[0], coord[1], game.size)
+        for nx, ny in adjacent_points(coord[0], coord[1], game.size)
         if game.board[ny][nx] == 0
     ]
+    if not nearby:
+        nearby = [
+            (nx, ny)
+            for nx, ny in adjacent8_points(coord[0], coord[1], game.size)
+            if game.board[ny][nx] == 0
+        ]
     shuffle_points(nearby)
     changed = spawn_bonus_points(
         game,

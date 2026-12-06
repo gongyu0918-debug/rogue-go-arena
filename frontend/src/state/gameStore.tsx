@@ -127,7 +127,7 @@ export interface GameContextValue {
   requestHint: () => void;
   scoreGame: () => void;
   resignGame: () => void;
-  triggerActiveSkill: () => void;
+  triggerActiveSkill: (cardId?: string) => void;
   cancelTargeting: () => void;
   proceedNextChallengeStage: () => void;
   restartKataGo: () => Promise<void>;
@@ -455,7 +455,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       Boolean(game) &&
       !game!.two_player &&
       !game!.game_over &&
-      game!.rogue_card === "quickthink" &&
+      (game!.rogue_card === "quickthink" || game!.challenge_cards.includes("quickthink")) &&
       game!.rogue_quickthink_stage > 0 &&
       game!.current_player === game!.player_color;
     if (!active) {
@@ -626,20 +626,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
     socketRef.current?.send({ action: "resign" });
   }, []);
 
-  const triggerActiveSkill = useCallback(() => {
-    if (!game || !game.rogue_card) return;
-    const cid = game.rogue_card;
-    if (cid === "twin") {
-      socketRef.current?.send({ action: "rogue_use_twin" });
-    } else if (cid === "coach_mode") {
-      socketRef.current?.send({ action: "rogue_use_coach" });
-    } else if (cid === "puppet") {
-      setTargetingMode((prev) => (prev === "puppet" ? "none" : "puppet"));
-    } else if (cid === "exchange") {
-      setExchangeFrom(null);
-      setTargetingMode((prev) => (prev === "exchange_from" ? "none" : "exchange_from"));
-    }
-  }, [game]);
+  const triggerActiveSkill = useCallback(
+    (cardId?: string) => {
+      const cid = cardId ?? game?.rogue_card;
+      if (!game || !cid) return;
+      if (cid === "twin") {
+        socketRef.current?.send({ action: "rogue_use_twin" });
+      } else if (cid === "coach_mode") {
+        socketRef.current?.send({ action: "rogue_use_coach" });
+      } else if (cid === "puppet") {
+        setTargetingMode((prev) => (prev === "puppet" ? "none" : "puppet"));
+      } else if (cid === "exchange") {
+        setExchangeFrom(null);
+        setTargetingMode((prev) => (prev === "exchange_from" ? "none" : "exchange_from"));
+      }
+    },
+    [game]
+  );
 
   const cancelTargeting = useCallback(() => {
     setTargetingMode("none");

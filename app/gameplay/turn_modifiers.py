@@ -57,7 +57,10 @@ def get_player_bonus_forbidden_points(game: Any, color: str) -> set[tuple[int, i
 
 
 def has_methodical_card(game: Any) -> bool:
-    return game.rogue_card == "methodical"
+    return bool(
+        game.rogue_card == "methodical"
+        or "methodical" in getattr(game, "challenge_cards", [])
+    )
 
 
 def prepare_methodical_turn(game: Any) -> None:
@@ -106,7 +109,7 @@ def prepare_player_turn_modifiers(game: Any) -> None:
     if game.two_player or game.current_player != game.player_color:
         return
     refresh_ai_rogue_player_turn(game)
-    if game.rogue_card == "quickthink":
+    if game.rogue_card == "quickthink" or "quickthink" in getattr(game, "challenge_cards", []):
         arm_quickthink_window(game)
     prepare_methodical_turn(game)
 

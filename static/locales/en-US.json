@@ -201,7 +201,7 @@
     "主动技能：代练上号": "Active Skill: Coach Mode",
     "主动技能：傀儡术": "Active Skill: Puppet",
     "主动技能：连击": "Active Skill: Combo",
-    "主动技能：乾坤挪移": "Active Skill: Turn Steal",
+    "主动技能：乾坤挪移": "Active Skill: Stone Shift",
     "主时": "Main Time",
     "自适应": "Auto",
     "自由落子": "Free",
@@ -288,9 +288,9 @@
     "目标点超出棋盘范围": "The target point is off the board.",
     "傀儡术已用完": "Puppet is used up.",
     "双子星辰已用完": "Combo is used up.",
-    "乾坤挪移已用完": "Turn Steal is used up.",
+    "乾坤挪移已用完": "Stone Shift is used up.",
     "请选择对方棋子和目标空点": "Pick an enemy stone, then an empty target point.",
-    "乾坤挪移只能移动对方棋子": "Turn Steal can only move enemy stones.",
+    "乾坤挪移只能移动对方棋子": "Stone Shift can only move enemy stones.",
     "目标位置必须是空点": "The target must be an empty point.",
     "代练上号已经在接管中": "The coach is already playing for you.",
     "测试版闯关：代下次数已用完": "Challenge run: no coach turns left.",
@@ -411,7 +411,7 @@
       },
       "dice": {
         "name": "Dice Roll",
-        "desc": "Each AI move has a 10% chance of being skipped entirely.",
+        "desc": "Each AI move has a 6% chance of becoming a pass.",
         "summary": "Each AI move has a 6% chance to become a pass."
       },
       "erosion": {
@@ -451,8 +451,8 @@
       },
       "lowline": {
         "name": "Low Sweep",
-        "desc": "For its first 5 moves, the AI prefers low 2nd- and 3rd-line points.",
-        "summary": "The AI's first 5 moves lean toward the low 2nd and 3rd lines."
+        "desc": "For its first 5 moves, the AI must play on the 2nd or 3rd line.",
+        "summary": "The AI's first 5 moves must stay on the low 2nd and 3rd lines."
       },
       "suboptimal": {
         "name": "Second Best",
@@ -466,42 +466,42 @@
       },
       "slip": {
         "name": "Butterfingers",
-        "desc": "14% chance the AI slips to a straight-adjacent point.",
+        "desc": "The AI has a 12% chance to slip to an adjacent point.",
         "summary": "12% chance each AI move slips to a neighboring point."
       },
       "blackhole": {
         "name": "Black Hole",
-        "desc": "The central 13-point zone is off-limits to the AI for its first 6 moves.",
+        "desc": "The central black-hole zone is forbidden to the AI for the whole game.",
         "summary": "The AI can never play in the central black-hole zone."
       },
       "exchange": {
-        "name": "Turn Steal",
-        "desc": "Force the AI to pass — you keep playing (once per game).",
+        "name": "Stone Shift",
+        "desc": "Active, once per game: move one opponent stone to an empty point you choose without consuming your move.",
         "summary": "Once: move one enemy stone to any empty point, for free."
       },
       "fog": {
         "name": "Fog of War",
-        "desc": "For the AI's first 11 moves, refresh a 3x3 no-go zone. After that, block 1 AI-forbidden point each turn inside the 3x3 diamond around the AI's previous move.",
+        "desc": "For the AI's first 11 moves, refresh a 3x3 no-go zone. After that, block 1 AI-forbidden point each turn (50% chance the AI's best point, otherwise inside the 3x3 diamond around the AI's previous move).",
         "summary": "Shifting no-go zones block the AI, mostly in the opening."
       },
       "gravity": {
         "name": "Gravity Well",
-        "desc": "The AI is pulled toward star points for 5 moves.",
+        "desc": "Star-point gravity: the AI must play its first 6 moves on star points.",
         "summary": "The AI's first 6 moves must be on star points."
       },
       "golden_corner": {
         "name": "Golden Corner",
-        "desc": "A random 4×4 corner is sealed off from the AI for its first 10 moves.",
+        "desc": "Randomly locks one 4x4 corner zone; the AI is forbidden from it for the whole game.",
         "summary": "One random corner is off-limits to the AI all game."
       },
       "sansan": {
         "name": "3-3 Rush",
-        "desc": "For its first 2 moves, the AI is forced to open on the four 3-3 points, then avoids corner 4×4 zones for 2 moves.",
+        "desc": "The AI must play its first 3 moves inside the 3x3 corner zones.",
         "summary": "The AI's first 3 moves must go in the 3-3 corner zones."
       },
       "shadow": {
         "name": "Shadow",
-        "desc": "On its first 2 moves, the AI has a high chance to cling to its previous stone.",
+        "desc": "Throughout the game, each AI move has an 18% chance to follow adjacent to its previous stone.",
         "summary": "18% chance each AI move must stay next to its last one."
       },
       "sprout": {
@@ -521,12 +521,12 @@
       },
       "god_hand": {
         "name": "Hand of God",
-        "desc": "Step on a hidden diamond zone — 3 friendly stones burst into nearby empty points inside a 3×3 area.",
+        "desc": "Hit the hidden diamond to spawn 3 of your stones in the surrounding 5x5 area on empty points.",
         "summary": "Find the hidden spot to get 3 free stones around it."
       },
       "sansan_trap": {
         "name": "3-3 Trap",
-        "desc": "Only if the opponent's very first move lands on any 3-3 point, you immediately gain 8 nearby counter-stones.",
+        "desc": "Whenever the AI plays one of the four 3-3 points, 1 of your stones appears on an adjacent point without consuming your move.",
         "summary": "Whenever the AI takes a 3-3 point, you get a free stone beside it."
       },
       "corner_helper": {
@@ -541,13 +541,13 @@
       },
       "no_regret": {
         "name": "No Regrets",
-        "desc": "Undo disabled — but each move has a 12% chance to add a free stone.",
+        "desc": "Undo is disabled; after the opponent moves, there is an 8% chance to gift one stone on your best next point without consuming your move.",
         "summary": "No undo, but after each AI move there's an 8% chance of a free stone."
       },
       "quickthink": {
         "name": "Quick Think",
-        "desc": "Every 5th turn you get 2 seconds: move in time for a bonus move (up to 4 per game). Too slow on that turn and you pass. Hints and undo are disabled.",
-        "summary": "Every 5th turn: move within 2 seconds for a bonus move (4 per game); too slow and you pass. No hints or undo."
+        "desc": "Every 5th turn, you get 2 seconds: move in time to unlock a 1-second bonus move (up to 4 per game). Timing out in either stage counts as a pass. Hints and undo are disabled.",
+        "summary": "Every 5th turn: move within 2s to open a 1s bonus move (4 per game); timeout counts as pass. No hints or undo."
       },
       "foolish_wisdom": {
         "name": "Wise Fool",
@@ -603,112 +603,6 @@
         "name": "Capture Chain",
         "desc": "Capture on consecutive turns to chain: from the 2nd capture in a row, extra stones of yours drop around the captured spot (1, then 2). A turn without a capture resets the chain. Up to 5 times per game.",
         "summary": "Capture on back-to-back turns for bonus stones: 1, then 2."
-      }
-    },
-    "ultimate": {
-      "chain": {
-        "name": "Chain Strike",
-        "desc": "Every move has an 80% chance to grant an extra turn."
-      },
-      "proliferate": {
-        "name": "Infinite Bloom",
-        "desc": "After you play, 5 same-color stones bloom in a 5×5 zone."
-      },
-      "double": {
-        "name": "Dual Blades",
-        "desc": "Every turn becomes a 2-move combo, but the whole burst only counts as 1 move."
-      },
-      "wildgrow": {
-        "name": "Wild Growth",
-        "desc": "4 of your stones spread outward into empty space."
-      },
-      "rejection": {
-        "name": "Repulsion",
-        "desc": "Enemy stones in the 5×5 zone are pushed away or destroyed."
-      },
-      "territory": {
-        "name": "Absolute Zone",
-        "desc": "Create a 4-step forbidden barrier around your move."
-      },
-      "shadow_clone": {
-        "name": "Shadow Clone",
-        "desc": "Create a mirrored stone now. One turn later, the original point and mirror point are forced into a full line even if either endpoint was removed.",
-        "summary": "Make a mirror stone; next turn a full line joins it to the original."
-      },
-      "plague": {
-        "name": "Plague",
-        "desc": "Convert every enemy stone in the 5x5 area to your color."
-      },
-      "meteor": {
-        "name": "Meteor Strike",
-        "desc": "Randomly obliterate 5 enemy stones anywhere on the board."
-      },
-      "quantum": {
-        "name": "Quantum Surge",
-        "desc": "5 same-color stones materialize at random positions."
-      },
-      "devour": {
-        "name": "Devour",
-        "desc": "Erase every enemy stone in the surrounding 5×5 area."
-      },
-      "timewarp": {
-        "name": "Time Rift",
-        "desc": "85% chance to erase the opponent's last 2 moves from existence."
-      },
-      "blackout": {
-        "name": "Cataclysm",
-        "desc": "Wipe all enemy stones in a cross pattern from your move."
-      },
-      "magnet": {
-        "name": "Magnet Pull",
-        "desc": "Your stones rush toward the point, crushing enemies in their path."
-      },
-      "necro": {
-        "name": "Necromancy",
-        "desc": "Summon 3 friendly stones and convert 2 enemy stones."
-      },
-      "wall": {
-        "name": "Great Wall",
-        "desc": "60% chance to trigger. Fill an entire row or column with an impassable stone wall."
-      },
-      "joseki_burst": {
-        "name": "Joseki Burst",
-        "desc": "Complete joseki points, then detonate 50 bonus stones."
-      },
-      "god_hand": {
-        "name": "Hand of God",
-        "desc": "Trigger the hidden diamond — wipe enemies and flood the board with 50 stones."
-      },
-      "corner_helper": {
-        "name": "Corner Fortress",
-        "desc": "Each corner can trigger once. If a corner's 5×5 area has 2 of your stones, that corner's 8×8 boundary is filled and enemies inside are cleared.",
-        "summary": "2 of your stones in a corner fill the whole corner and clear the enemy."
-      },
-      "sanrensei": {
-        "name": "Star Ignition",
-        "desc": "Play your first 3 moves on star points to ignite star-point influence across the board."
-      },
-      "quickthink": {
-        "name": "Speed Storm",
-        "desc": "Place unlimited stones for 5 seconds — then the AI reads the board. The whole burst counts as 1 move."
-      },
-      "foolish_wisdom": {
-        "name": "Fool's Chain",
-        "desc": "Ugly-shape chain reaction spawns up to 20 stones until it stops."
-      },
-      "five_in_row": {
-        "name": "Five in a Row Burst",
-        "desc": "This is Gomoku, not Go. Whenever your stones form exactly 5 in a row, remove 30 enemy stones and drop 30 friendly stones across the board. This effect can chain.",
-        "summary": "Each exact 5 in a row wipes 30 enemy stones and drops 30 of yours."
-      },
-      "capture_foul": {
-        "name": "Capture Foul",
-        "desc": "Whenever the opponent captures or removes more than 5 stones (including card effects), the foul triggers with 100% certainty. The offender immediately loses 50 points, then the counter resets and can trigger again.",
-        "summary": "If the opponent removes more than 5 stones at once, they lose 50 points."
-      },
-      "last_stand": {
-        "name": "Last Stand",
-        "desc": "If your winrate drops below 30%, clear 30 enemy stones and add 30 friendly stones across the entire board."
       }
     }
   },

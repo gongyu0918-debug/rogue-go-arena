@@ -201,7 +201,7 @@
     "主动技能：代练上号": "Aktive Fähigkeit: Coach",
     "主动技能：傀儡术": "Aktive Fähigkeit: Marionette",
     "主动技能：连击": "Aktive Fähigkeit: Combo",
-    "主动技能：乾坤挪移": "Aktive Fähigkeit: Zugdiebstahl",
+    "主动技能：乾坤挪移": "Aktive Fähigkeit: Steinverschiebung",
     "主时": "Hauptzeit",
     "自适应": "Auto",
     "自由落子": "Frei",
@@ -288,9 +288,9 @@
     "目标点超出棋盘范围": "Der Zielpunkt liegt außerhalb des Bretts.",
     "傀儡术已用完": "Marionette ist aufgebraucht.",
     "双子星辰已用完": "Combo ist aufgebraucht.",
-    "乾坤挪移已用完": "Zugdiebstahl ist aufgebraucht.",
+    "乾坤挪移已用完": "Steinverschiebung ist aufgebraucht.",
     "请选择对方棋子和目标空点": "Wähle einen gegnerischen Stein und dann einen freien Zielpunkt.",
-    "乾坤挪移只能移动对方棋子": "Zugdiebstahl kann nur gegnerische Steine versetzen.",
+    "乾坤挪移只能移动对方棋子": "Steinverschiebung kann nur gegnerische Steine versetzen.",
     "目标位置必须是空点": "Das Ziel muss ein freier Punkt sein.",
     "代练上号已经在接管中": "Der Coach spielt bereits für dich.",
     "测试版闯关：代下次数已用完": "Herausforderung: keine Coach-Einsätze mehr.",
@@ -451,8 +451,8 @@
       },
       "lowline": {
         "name": "Tiefe Linie",
-        "desc": "In den ersten 5 Zügen bevorzugt die KI niedrige Punkte auf der 2. und 3. Linie.",
-        "summary": "Die ersten 5 KI-Züge tendieren zur niedrigen 2. und 3. Linie."
+        "desc": "In seinen ersten 5 Zügen muss die KI auf der 2. oder 3. Linie spielen.",
+        "summary": "Die ersten 5 KI-Züge müssen auf der 2. oder 3. Linie bleiben."
       },
       "suboptimal": {
         "name": "Zweite Wahl",
@@ -475,13 +475,13 @@
         "summary": "Die KI darf nie in die Schwarzloch-Zone in der Mitte spielen."
       },
       "exchange": {
-        "name": "Zugdiebstahl",
+        "name": "Steinverschiebung",
         "desc": "Aktiv, einmal pro Partie: Bewege einen gegnerischen Stein auf einen leeren Punkt deiner Wahl, ohne deinen Zug zu verbrauchen.",
         "summary": "Einmal: Versetze einen gegnerischen Stein auf einen freien Punkt, gratis."
       },
       "fog": {
         "name": "Nebel des Krieges",
-        "desc": "Für die ersten 11 KI-Züge wird eine 3x3-Sperrzone erneuert. Danach wird pro Runde 1 KI-verbotener Punkt im 3x3-Diamanten um den vorigen KI-Zug blockiert.",
+        "desc": "Für die ersten 11 KI-Züge wird eine 3x3-Sperrzone erneuert. Danach wird pro Runde 1 KI-Punkt blockiert (zu 50 % der beste KI-Punkt, sonst im 3x3-Diamanten um den vorigen KI-Zug).",
         "summary": "Wandernde Sperrzonen behindern die KI, vor allem in der Eröffnung."
       },
       "gravity": {
@@ -546,8 +546,8 @@
       },
       "quickthink": {
         "name": "Schnelles Denken",
-        "desc": "Jeden 5. Zug hast du 2 Sekunden: Ziehst du rechtzeitig, bekommst du einen Bonuszug (höchstens 4 pro Partie). Zu langsam in diesem Zug heißt Passen. Tipps und Zurücknehmen sind deaktiviert.",
-        "summary": "Jeden 5. Zug: Zieh in 2 Sekunden für einen Bonuszug (4 pro Partie); zu langsam heißt Passen. Keine Tipps, kein Zurück."
+        "desc": "Alle 5 Züge hast du 2 Sekunden: Ziehst du rechtzeitig, öffnet sich ein 1-Sekunden-Bonuszug (höchstens 4 pro Partie). Zeitüberschreitung in einer der Phasen zählt als Passen. Tipps und Zurücknehmen sind deaktiviert.",
+        "summary": "Alle 5 Züge: Zieh in 2 s für einen 1-s-Bonuszug (4 pro Partie); zu langsam heißt Passen. Keine Tipps, kein Zurück."
       },
       "foolish_wisdom": {
         "name": "Schwere Weisheit",
@@ -603,112 +603,6 @@
         "name": "Schlagkette",
         "desc": "Schlage in aufeinanderfolgenden Zügen, um eine Kette zu bilden: ab dem 2. Schlagen in Folge fallen eigene Steine um die geschlagene Stelle (1, dann 2). Ein Zug ohne Schlagen setzt die Kette zurück. Höchstens 5-mal pro Partie.",
         "summary": "Fange in aufeinanderfolgenden Runden für Bonussteine: 1, dann 2."
-      }
-    },
-    "ultimate": {
-      "chain": {
-        "name": "Kettenschlag",
-        "desc": "Jeder Zug hat 80 % Chance, einen Extrazug zu geben."
-      },
-      "proliferate": {
-        "name": "Endlose Blüte",
-        "desc": "Nach deinem Zug blühen 5 gleichfarbige Steine in einer 5x5-Zone."
-      },
-      "double": {
-        "name": "Doppelklinge",
-        "desc": "Jede Runde wird zu einer 2-Zug-Combo, aber der ganze Ausbruch zählt nur als 1 Zug."
-      },
-      "wildgrow": {
-        "name": "Wildwuchs",
-        "desc": "4 deiner Steine breiten sich nach außen in leeren Raum aus."
-      },
-      "rejection": {
-        "name": "Abstoßung",
-        "desc": "Gegnerische Steine in der 5x5-Zone werden weggedrückt oder zerstört."
-      },
-      "territory": {
-        "name": "Absolute Zone",
-        "desc": "Errichtet eine verbotene Barriere mit 4 Schritten um deinen Zug."
-      },
-      "shadow_clone": {
-        "name": "Schattenklon",
-        "desc": "Erzeugt sofort einen Spiegelstein. Einen Zug später werden Original- und Spiegelpunkt zu einer vollen Linie gezwungen, selbst wenn ein Endpunkt entfernt wurde.",
-        "summary": "Erzeuge einen Spiegelstein; nächste Runde verbindet ihn eine volle Linie mit dem Original."
-      },
-      "plague": {
-        "name": "Seuche",
-        "desc": "Wandelt alle gegnerischen Steine in der 5x5-Zone in deine Farbe um."
-      },
-      "meteor": {
-        "name": "Meteorschlag",
-        "desc": "Vernichtet zufällig 5 gegnerische Steine irgendwo auf dem Goban."
-      },
-      "quantum": {
-        "name": "Quantenschub",
-        "desc": "5 gleichfarbige Steine materialisieren an zufälligen Punkten."
-      },
-      "devour": {
-        "name": "Verschlingen",
-        "desc": "Löscht alle gegnerischen Steine in der umliegenden 5x5-Zone."
-      },
-      "timewarp": {
-        "name": "Zeitriss",
-        "desc": "85 % Chance, die letzten 2 gegnerischen Züge aus der Existenz zu löschen."
-      },
-      "blackout": {
-        "name": "Kataklysmus",
-        "desc": "Räumt alle gegnerischen Steine in einem Kreuzmuster von deinem Zug aus."
-      },
-      "magnet": {
-        "name": "Magnetzug",
-        "desc": "Deine Steine stürmen zum Punkt und zerquetschen Gegner auf ihrem Weg."
-      },
-      "necro": {
-        "name": "Nekromantie",
-        "desc": "Beschwört 3 freundliche Steine und wandelt 2 gegnerische Steine um."
-      },
-      "wall": {
-        "name": "Große Mauer",
-        "desc": "60 % Auslösechance. Füllt eine ganze Reihe oder Spalte mit einer unpassierbaren Steinmauer."
-      },
-      "joseki_burst": {
-        "name": "Joseki-Ausbruch",
-        "desc": "Vervollständige die Joseki-Punkte und zünde danach 50 Bonussteine."
-      },
-      "god_hand": {
-        "name": "Hand Gottes",
-        "desc": "Triff den versteckten Diamanten, um 3 deiner Steine auf leeren Punkten im umliegenden 5x5 entstehen zu lassen."
-      },
-      "corner_helper": {
-        "name": "Eckfestung",
-        "desc": "Jede Ecke kann einmal auslösen. Hat eine 5x5-Eckzone 2 deiner Steine, wird ihre 8x8-Grenze gefüllt und Gegner darin werden entfernt.",
-        "summary": "2 deiner Steine in einer Ecke füllen die ganze Ecke und räumen den Gegner ab."
-      },
-      "sanrensei": {
-        "name": "Sanrensei-Zündung",
-        "desc": "Spiele deine ersten 3 Züge auf Hoshi, um Sternpunkt-Einfluss über das ganze Goban zu entfachen."
-      },
-      "quickthink": {
-        "name": "Geschwindigkeitssturm",
-        "desc": "Setze 5 Sekunden lang unbegrenzt Steine; danach liest die KI das Goban. Der ganze Ausbruch zählt als 1 Zug."
-      },
-      "foolish_wisdom": {
-        "name": "Kette schlechter Formen",
-        "desc": "Eine Reaktion schlechter Formen erzeugt bis zu 20 Steine, bis sie stoppt."
-      },
-      "five_in_row": {
-        "name": "Fünfer-Ausbruch",
-        "desc": "Das ist Gomoku, nicht Go. Wenn deine Steine exakt 5 in Folge bilden, entferne 30 gegnerische Steine und verteile 30 freundliche Steine auf dem Goban. Der Effekt kann ketten.",
-        "summary": "Jede genaue Fünferreihe löscht 30 gegnerische Steine und setzt 30 deiner."
-      },
-      "capture_foul": {
-        "name": "Fangfoul",
-        "desc": "Wenn der Gegner mehr als 5 Steine fängt oder entfernt, Karteneffekte eingeschlossen, löst das Foul sicher aus. Der Täter verliert sofort 50 Punkte; danach startet der Zähler neu.",
-        "summary": "Entfernt der Gegner mehr als 5 Steine auf einmal, verliert er 50 Punkte."
-      },
-      "last_stand": {
-        "name": "Letztes Aufbäumen",
-        "desc": "Fällt deine Winrate unter 30 %, räumt es 30 gegnerische Steine ab und fügt 30 freundliche Steine auf dem ganzen Goban hinzu."
       }
     }
   },

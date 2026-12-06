@@ -1,5 +1,5 @@
 import { useRef, type ChangeEvent } from "react";
-import { getCardText, uiLabel } from "../i18n/locale";
+import { getCardText, listUsableSkills, uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
 function WinrateSparkline({ history }: { history: number[] }) {
@@ -63,11 +63,10 @@ export function SidePanel() {
 
   const activeCardId = game?.rogue_card ?? null;
   const activeCardText = activeCardId ? getCardText(localePack, activeCardId, catalogCards[activeCardId]) : null;
-  const activeUses = activeCardId ? game?.rogue_uses?.[activeCardId] ?? 0 : 0;
-  const canTriggerSkill =
-    Boolean(game && !game.game_over && !game.two_player && activeCardId) &&
-    ["twin", "puppet", "exchange", "coach_mode"].includes(activeCardId!) &&
-    activeUses > 0;
+  const usableSkills = listUsableSkills(game, localePack, catalogCards);
+  const challengeNames = (game?.challenge_cards ?? [])
+    .map((cid) => getCardText(localePack, cid, catalogCards[cid]).name)
+    .join(" · ");
 
   const evo = game?.rogue_evolution;
   const evoPct =
@@ -142,16 +141,19 @@ export function SidePanel() {
               </div>
             )}
 
-            {canTriggerSkill && (
+            {usableSkills.map((skill, idx) => (
               <button
                 className="btn-skill"
-                data-testid="activate-skill-btn"
-                onClick={triggerActiveSkill}
+                data-testid={idx === 0 ? "activate-skill-btn" : `activate-skill-btn-${skill.id}`}
+                key={skill.id}
+                onClick={() => triggerActiveSkill(skill.id)}
                 type="button"
               >
-                发动技能（剩余 {activeUses} 次）
+                {usableSkills.length > 1 || skill.id !== activeCardId
+                  ? `发动「${skill.name}」（剩余 ${skill.uses} 次）`
+                  : `发动技能（剩余 ${skill.uses} 次）`}
               </button>
-            )}
+            ))}
 
             {lastImpact && (
               <div className="impact-strip tabular">
@@ -175,6 +177,7 @@ export function SidePanel() {
                 残局让子 {game.target.stones} · 贴目 {game.komi}
               </span>
             )}
+            {challengeNames && <span>阵容：{challengeNames}</span>}
           </div>
         )}
 

@@ -446,7 +446,7 @@ class GameSession:
         if not game or game.game_over:
             await self.send_error(event_text("error.game.none", "暂无进行中的对局"))
             return
-        if not game.two_player and game.rogue_card == "coach_mode" and game.rogue_coach_moves_left > 0:
+        if not game.two_player and rogue_has(game, "coach_mode") and game.rogue_coach_moves_left > 0:
             await self.send_error(event_text("card.coach_mode.busy", "代练上号接管中，请等待强化 AI 完成代打", card="coach_mode"))
             return
         if game.ai_observer:
@@ -471,7 +471,7 @@ class GameSession:
             return
 
         if (
-            game.rogue_card == "handicap_quest"
+            rogue_has(game, "handicap_quest")
             and not game.two_player
             and game.rogue_handicap_passes < gameplay_config.ROGUE_HANDICAP_REQUIRED_PASSES
         ):
@@ -504,7 +504,7 @@ class GameSession:
         if not game.two_player and (x, y) in get_ai_rogue_forbidden_points(game):
             await self.send_error(event_text("error.move.ai_card_blocked", "这里已被 AI 的 Rogue 卡限制，当前不能落子"))
             return
-        if not game.two_player and game.rogue_card == "puppet" and game.rogue_puppet_target == (x, y):
+        if not game.two_player and rogue_has(game, "puppet") and game.rogue_puppet_target == (x, y):
             await self.send_error(event_text("card.puppet.reserved", "该点已被傀儡术预留给 AI", card="puppet"))
             return
 
@@ -543,7 +543,7 @@ class GameSession:
         )
 
         quickthink_bonus = False
-        if game.rogue_card == "quickthink" and not game.two_player:
+        if rogue_has(game, "quickthink") and not game.two_player:
             if game.rogue_quickthink_stage == 1:
                 game.rogue_quickthink_stage = 2
                 game.current_player = game.player_color
@@ -563,7 +563,12 @@ class GameSession:
                 "exchange": event_text("card.exchange.extra", "🔄 乾坤挪移！你可以继续落子", card="exchange"),
                 "handicap_quest": event_text("card.handicap_quest.extra", "🏋️ 奖励回合！你可以继续落子", card="handicap_quest"),
             }
-            await self.send({"type": "rogue_event", "msg": skip_msgs.get(game.rogue_card, event_text("turn.play_again", "你可以继续落子"))})
+            skip_source = (
+                "twin" if rogue_has(game, "twin")
+                else "handicap_quest" if rogue_has(game, "handicap_quest")
+                else game.rogue_card
+            )
+            await self.send({"type": "rogue_event", "msg": skip_msgs.get(skip_source, event_text("turn.play_again", "你可以继续落子"))})
         elif methodical_bonus:
             await self.send(
                 {
@@ -610,7 +615,7 @@ class GameSession:
         if game.ai_observer:
             await self.send_error(event_text("error.study.no_actions", "AI 学习模式不接受人工操作"))
             return
-        if not game.two_player and game.rogue_card == "coach_mode" and game.rogue_coach_moves_left > 0:
+        if not game.two_player and rogue_has(game, "coach_mode") and game.rogue_coach_moves_left > 0:
             await self.send_error(event_text("card.coach_mode.busy", "代练上号接管中，请等待强化 AI 完成代打", card="coach_mode"))
             return
 
@@ -628,13 +633,13 @@ class GameSession:
         game.ko_point = None
         game.last_captured_points = []
         game.current_player = "W" if color == "B" else "B"
-        if game.rogue_card == "quickthink":
+        if rogue_has(game, "quickthink"):
             game.rogue_quickthink_stage = 0
         if has_methodical_card(game):
             game.rogue_methodical_remaining = 0
 
         if (
-            game.rogue_card == "handicap_quest"
+            rogue_has(game, "handicap_quest")
             and not game.two_player
             and color == game.player_color
             and not game.rogue_handicap_active
@@ -776,7 +781,7 @@ class GameSession:
         level = str(data.get("level", gameplay_config.STANDARD_AI_LEVEL))
         game.level = level
         if self.engine.ready:
-            mode = "rogue" if game.rogue_card else "normal"
+            mode = "rogue" if (game.rogue_card or game.challenge_cards) else "normal"
             self.engine.set_visits(compute_game_visits(level, len(game.moves), mode=mode, cpu_mode=self.engine.cpu_only))
         await self.send({"type": "level_set", "level": level})
 
@@ -944,10 +949,10 @@ class GameSession:
         game = self.restore_game()
         if not game or game.game_over or not self.engine.ready:
             return
-        if game.rogue_card == "coach_mode" and game.rogue_coach_moves_left > 0:
+        if rogue_has(game, "coach_mode") and game.rogue_coach_moves_left > 0:
             await self.send_error(event_text("card.coach_mode.busy", "代练上号接管中，请等待强化 AI 完成代打", card="coach_mode"))
             return
-        if game.rogue_card != "puppet" or game.rogue_uses.get("puppet", 0) <= 0:
+        if not rogue_has(game, "puppet") or game.rogue_uses.get("puppet", 0) <= 0:
             await self.send_error(event_text("card.puppet.used_up", "傀儡术已用完", card="puppet"))
             return
         if game.current_player != game.player_color:
@@ -976,10 +981,10 @@ class GameSession:
         game = self.restore_game()
         if not game or game.game_over:
             return
-        if game.rogue_card == "coach_mode" and game.rogue_coach_moves_left > 0:
+        if rogue_has(game, "coach_mode") and game.rogue_coach_moves_left > 0:
             await self.send_error(event_text("card.coach_mode.busy", "代练上号接管中，请等待强化 AI 完成代打", card="coach_mode"))
             return
-        if game.rogue_card != "twin" or game.rogue_uses.get("twin", 0) <= 0:
+        if not rogue_has(game, "twin") or game.rogue_uses.get("twin", 0) <= 0:
             await self.send_error(event_text("card.twin.used_up", "双子星辰已用完", card="twin"))
             return
         game.rogue_uses["twin"] -= 1
@@ -997,10 +1002,10 @@ class GameSession:
         game = self.restore_game()
         if not game or game.game_over:
             return
-        if game.rogue_card == "coach_mode" and game.rogue_coach_moves_left > 0:
+        if rogue_has(game, "coach_mode") and game.rogue_coach_moves_left > 0:
             await self.send_error(event_text("card.coach_mode.busy", "代练上号接管中，请等待强化 AI 完成代打", card="coach_mode"))
             return
-        if game.rogue_card != "exchange" or game.rogue_uses.get("exchange", 0) <= 0:
+        if not rogue_has(game, "exchange") or game.rogue_uses.get("exchange", 0) <= 0:
             await self.send_error(event_text("card.exchange.used_up", "乾坤挪移已用完", card="exchange"))
             return
         if game.current_player != game.player_color:
@@ -1050,17 +1055,17 @@ class GameSession:
             return
         if not await self._ensure_engine(game, "coach_mode"):
             return
-        if game.rogue_card == "coach_mode" and game.rogue_coach_moves_left > 0:
+        if rogue_has(game, "coach_mode") and game.rogue_coach_moves_left > 0:
             await self.send_error(event_text("card.coach_mode.already", "代练上号已经在接管中", card="coach_mode"))
+            return
+        if not rogue_has(game, "coach_mode") or game.rogue_uses.get("coach_mode", 0) <= 0:
+            await self.send_error(event_text("card.coach_mode.used_up", "代练上号已经用完了", card="coach_mode"))
             return
         if game.challenge_beta:
             if challenge_remaining(game, "coach") <= 0:
                 await self.send_error(event_text("error.challenge.no_coach", "测试版闯关：代下次数已用完"))
                 return
             game.challenge_usage["coach"] += 1
-        if game.rogue_card != "coach_mode" or game.rogue_uses.get("coach_mode", 0) <= 0:
-            await self.send_error(event_text("card.coach_mode.used_up", "代练上号已经用完了", card="coach_mode"))
-            return
         if game.current_player != game.player_color:
             await self.send_error(event_text("error.game.not_your_turn", "还没轮到你"))
             return

@@ -116,6 +116,7 @@ export interface CardOfferItem {
 export interface CatalogCardConfig {
   name?: Record<string, string> | string;
   desc?: Record<string, string> | string;
+  summary?: Record<string, string> | string;
   icon?: string;
   uses?: number;
   enabled?: boolean;

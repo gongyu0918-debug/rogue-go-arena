@@ -5,6 +5,7 @@ from typing import Any
 
 import app.config.gameplay as gameplay_config
 from app.domain.event_text import event_text
+from app.gameplay.rogue_effects import rogue_has
 
 
 @dataclass(frozen=True)
@@ -15,7 +16,9 @@ class CaptureFoulResult:
 
 
 def check_capture_foul(game: Any, offender: str, captured: int) -> CaptureFoulResult:
-    if captured <= 0 or game.rogue_card != "capture_foul" or offender != game.ai_color:
+    if captured <= 0 or not rogue_has(game, "capture_foul"):
+        return CaptureFoulResult(False)
+    if not game.two_player and offender != game.ai_color:
         return CaptureFoulResult(False)
 
     progress = game.rogue_capture_foul_progress
@@ -25,6 +28,7 @@ def check_capture_foul(game: Any, offender: str, captured: int) -> CaptureFoulRe
         return CaptureFoulResult(False)
 
     progress[offender] = 0
+    beneficiary = ("W" if offender == "B" else "B") if game.two_player else game.player_color
     color_label = "黑棋" if offender == "B" else "白棋"
     return CaptureFoulResult(
         True,
@@ -35,5 +39,5 @@ def check_capture_foul(game: Any, offender: str, captured: int) -> CaptureFoulRe
             color=offender,
             count=threshold,
         ),
-        beneficiary=game.player_color,
+        beneficiary=beneficiary,
     )

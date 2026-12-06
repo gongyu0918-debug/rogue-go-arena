@@ -102,8 +102,6 @@ ROGUE_FOG_MASK_RADIUS = 1
 ROGUE_FOG_AI_MOVES = 11
 ROGUE_FOG_POST_MASK_POINTS = 1
 ROGUE_FOG_POST_BEST_POINT_CHANCE = 0.5
-ROGUE_BLACKHOLE_AI_MOVES = 6
-ROGUE_GOLDEN_CORNER_AI_MOVES = 10
 ROGUE_GOLDEN_CORNER_SPAN = 4
 ROGUE_GRAVITY_AI_MOVES = 6
 ROGUE_LOWLINE_AI_MOVES = 5
@@ -257,8 +255,6 @@ BALANCE_TUNABLES = {
     "ROGUE_FOG_MASK_RADIUS": {"group": "Rogue", "card": "fog", "label": "战争迷雾半径", "min": 0, "max": 4, "step": 1},
     "ROGUE_FOG_AI_MOVES": {"group": "Rogue", "card": "fog", "label": "战争迷雾前期手数", "min": 1, "max": 80, "step": 1},
     "ROGUE_FOG_POST_MASK_POINTS": {"group": "Rogue", "card": "fog", "label": "战争迷雾后期禁点", "min": 0, "max": 12, "step": 1},
-    "ROGUE_BLACKHOLE_AI_MOVES": {"group": "Rogue", "card": "blackhole", "label": "黑洞禁入手数", "min": 1, "max": 80, "step": 1},
-    "ROGUE_GOLDEN_CORNER_AI_MOVES": {"group": "Rogue", "card": "golden_corner", "label": "黄金角禁入手数", "min": 1, "max": 80, "step": 1},
     "ROGUE_GOLDEN_CORNER_SPAN": {"group": "Rogue", "card": "golden_corner", "label": "黄金角封锁宽度", "min": 1, "max": 9, "step": 1},
     "ROGUE_GRAVITY_AI_MOVES": {"group": "Rogue", "card": "gravity", "label": "星位引力手数", "min": 1, "max": 80, "step": 1},
     "ROGUE_LOWLINE_AI_MOVES": {"group": "Rogue", "card": "lowline", "label": "低空飞行手数", "min": 1, "max": 80, "step": 1},

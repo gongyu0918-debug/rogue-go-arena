@@ -17,7 +17,7 @@ from app.gameplay.challenge_effects import (
     apply_challenge_trap_bonus,
     challenge_set_bonus_status_message,
 )
-from app.gameplay.effect_utils import spawn_bonus_points
+from app.gameplay.effect_utils import get_star_points, is_safe_bonus_point, spawn_bonus_points
 from app.gameplay.rogue_effects import (
     apply_ai_rogue_card_activation,
     apply_ai_rogue_response_board_effects,
@@ -97,6 +97,34 @@ async def apply_challenge_loadout(game: Any, send_fn: SendFn) -> None:
         await send_fn({"type": "rogue_event", "msg": bonus_msg})
 
 
+def _offline_capture_foul_point(game: Any, color: str) -> tuple[int, int] | None:
+    forbidden = get_player_bonus_forbidden_points(game, color)
+    own = 1 if color == "B" else 2
+    candidates: list[tuple[int, int]] = []
+    for y in range(game.size):
+        for x in range(game.size):
+            if game.board[y][x] != own:
+                continue
+            for nx, ny in game.neighbors(x, y):
+                if is_safe_bonus_point(game, nx, ny, color, forbidden):
+                    candidates.append((nx, ny))
+    if candidates:
+        return random.choice(candidates)
+    star_candidates = [
+        pt for pt in get_star_points(game.size)
+        if is_safe_bonus_point(game, pt[0], pt[1], color, forbidden)
+    ]
+    if star_candidates:
+        return random.choice(star_candidates)
+    empty = [
+        (x, y)
+        for y in range(game.size)
+        for x in range(game.size)
+        if is_safe_bonus_point(game, x, y, color, forbidden)
+    ]
+    return random.choice(empty) if empty else None
+
+
 async def handle_capture_foul(
     game: Any,
     send_fn: SendFn,
@@ -112,7 +140,7 @@ async def handle_capture_foul(
         bonus = (
             await engine.pick_best_point(game, result.beneficiary)
             if engine and engine.ready
-            else None
+            else _offline_capture_foul_point(game, result.beneficiary)
         )
         changed = spawn_bonus_points(game, [bonus], result.beneficiary) if bonus else []
         params = getattr(result.message, "params", {})

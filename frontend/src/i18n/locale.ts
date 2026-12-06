@@ -1,4 +1,4 @@
-import type { CatalogCardConfig, LocaleCode } from "../contracts/protocol";
+import type { CatalogCardConfig, GameState, LocaleCode } from "../contracts/protocol";
 
 export interface LocalePack {
   locale: LocaleCode;
@@ -71,10 +71,43 @@ export function getCardText(
     return field[locale] ?? field["zh-CN"] ?? field["en-US"] ?? Object.values(field)[0] ?? "";
   };
   return {
-    name: fromPack?.name || offerFallback?.name || pickFromCatalog(catalogCard?.name) || cardId,
-    desc: fromPack?.desc || offerFallback?.desc || pickFromCatalog(catalogCard?.desc) || "",
-    summary: fromPack?.summary || ""
+    name: pickFromCatalog(catalogCard?.name) || offerFallback?.name || fromPack?.name || cardId,
+    desc: pickFromCatalog(catalogCard?.desc) || offerFallback?.desc || fromPack?.desc || "",
+    summary: pickFromCatalog(catalogCard?.summary) || fromPack?.summary || ""
   };
+}
+
+const ACTIVE_SKILL_CARDS = new Set(["twin", "puppet", "exchange", "coach_mode"]);
+
+export interface UsableSkill {
+  id: string;
+  name: string;
+  uses: number;
+}
+
+export function listUsableSkills(
+  game: GameState | null,
+  pack: LocalePack | null,
+  catalogCards: Record<string, CatalogCardConfig>
+): UsableSkill[] {
+  if (!game || game.game_over || game.two_player) return [];
+  const held = [game.rogue_card, ...(game.challenge_cards ?? [])].filter(
+    (cid): cid is string => Boolean(cid)
+  );
+  const seen = new Set<string>();
+  const skills: UsableSkill[] = [];
+  for (const cid of held) {
+    if (seen.has(cid)) continue;
+    seen.add(cid);
+    const uses = game.rogue_uses?.[cid] ?? 0;
+    if (!ACTIVE_SKILL_CARDS.has(cid) || uses <= 0) continue;
+    skills.push({
+      id: cid,
+      name: getCardText(pack, cid, catalogCards[cid]).name,
+      uses
+    });
+  }
+  return skills;
 }
 
 function formatParam(
