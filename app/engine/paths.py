@@ -9,7 +9,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from platformdirs import user_data_dir
+try:
+    from platformdirs import user_data_dir
+except ImportError:  # pragma: no cover - stdlib fallback for minimal embedded Python
+    def user_data_dir(appname: str, appauthor: str | bool | None = None) -> str:
+        del appauthor
+        if sys.platform == "darwin":
+            return str(Path.home() / "Library" / "Application Support" / appname)
+        if sys.platform == "win32":
+            base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+            return str(Path(base) / appname)
+        base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+        return str(Path(base) / appname)
 
 APP_DIR_NAME = "rogue-go-arena"
 DEFAULT_IDLE_TIMEOUT_SECONDS = 300.0

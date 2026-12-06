@@ -14,9 +14,13 @@ from pathlib import Path
 
 import uvicorn
 
-from app.api.app import create_app
-from app.api.container import AppContainer
-from app.engine.paths import resolve_user_katago_paths
+_REPO_ROOT = Path(__file__).resolve().parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from app.api.app import create_app  # noqa: E402
+from app.api.container import AppContainer  # noqa: E402
+from app.engine.paths import resolve_user_katago_paths  # noqa: E402
 
 
 def _configure_logging() -> Path:
@@ -65,7 +69,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--no-katago", action="store_true")
     parser.add_argument("--cpu", action="store_true")
     parser.add_argument("--browser", action="store_true", help="Open system browser instead of webview")
-    args = parser.parse_args(argv)
+    args, _unknown = parser.parse_known_args(argv)
 
     log_file = _configure_logging()
     repo_root = Path(__file__).resolve().parent
@@ -74,6 +78,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     control_token = secrets.token_urlsafe(24)
 
     server_ref: dict[str, uvicorn.Server | None] = {"server": None}
+    window_ref: dict[str, object | None] = {"window": None}
     stop_event = threading.Event()
 
     def _request_shutdown() -> dict[str, object]:
@@ -81,7 +86,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         srv = server_ref.get("server")
         if srv is not None:
             srv.should_exit = True
+        win = window_ref.pop("window", None)
+        if win is not None:
+            destroy = getattr(win, "destroy", None)
+            if callable(destroy):
+                try:
+                    destroy()
+                except Exception:
+                    pass
         return {"ok": True}
+
+    def _on_window_closed() -> None:
+        window_ref["window"] = None
+        _request_shutdown()
 
     container = AppContainer(
         repo_root=repo_root,
@@ -111,8 +128,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             import webview  # type: ignore[import-untyped]
 
             window = webview.create_window("Rogue Go Arena", url, width=1280, height=820, min_size=(840, 600))
-            window.events.closed += _request_shutdown
+            window_ref["window"] = window
+            window.events.closed += _on_window_closed
             webview.start()
+            window_ref["window"] = None
             _request_shutdown()
             thread.join(timeout=5)
             return 0

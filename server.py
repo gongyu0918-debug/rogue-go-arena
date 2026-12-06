@@ -9,8 +9,12 @@ from typing import Any
 
 import uvicorn
 
-from app.api.app import create_app
-from app.api.container import AppContainer
+_REPO_ROOT = Path(__file__).resolve().parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from app.api.app import create_app  # noqa: E402
+from app.api.container import AppContainer  # noqa: E402
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
