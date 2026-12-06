@@ -573,10 +573,8 @@
     function unsavedCount() {
       if (!state.config || !state.saved) return 0;
       let count = 0;
-      for (const mode of ["rogue", "ultimate"]) {
-        for (const id of Object.keys(state.config.cards?.[mode] || {})) {
-          if (!same(cardSnapshot(state.config, mode, id), cardSnapshot(state.saved, mode, id))) count += 1;
-        }
+      for (const id of Object.keys(state.config.cards?.rogue || {})) {
+        if (!same(cardSnapshot(state.config, "rogue", id), cardSnapshot(state.saved, "rogue", id))) count += 1;
       }
       for (const key of Object.keys(state.config.tuning || {})) {
         if (!same(state.config.tuning[key], state.saved.tuning?.[key])) count += 1;
@@ -596,12 +594,6 @@
       state.jsonDirty = false;
     }
     async function loadPayload() {
-      try {
-        const status = await (await fetch("/status", { cache: "no-store" })).json();
-        state.ultimateEnabled = !!status?.features?.ultimate;
-      } catch (_) {
-        state.ultimateEnabled = false;
-      }
       const response = await fetch("/api/card-config", { cache: "no-store" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       adoptPayload(await response.json());
@@ -697,11 +689,10 @@
 
       const counts = {
         rogue: Object.keys(state.config?.cards?.rogue || {}).length,
-        ultimate: Object.keys(state.config?.cards?.ultimate || {}).length,
         tuning: Object.keys(state.config?.tuning || {}).length
       };
-      if (state.tab === "ultimate" && !state.ultimateEnabled) state.tab = "rogue";
-      els.tabs.innerHTML = ["rogue", ...(state.ultimateEnabled ? ["ultimate"] : []), "tuning"].map(key =>
+      if (state.tab !== "rogue" && state.tab !== "tuning" && state.tab !== "json") state.tab = "rogue";
+      els.tabs.innerHTML = ["rogue", "tuning"].map(key =>
         `<button type="button" data-tab="${key}" class="${state.tab === key ? "active" : ""}" aria-current="${state.tab === key}">${t(key)}<span class="count">${counts[key]}</span></button>`
       ).join("") + `<span class="spacer"></span><button type="button" data-tab="json" id="advancedJsonBtn" class="${state.tab === "json" ? "active" : ""}">${t("json")}</button>`;
 
@@ -912,9 +903,9 @@
       const groups = new Map();
       for (const entry of entries) {
         const spec = entry[1];
-        const cardName = spec.card ? textOf(state.config.cards?.rogue?.[spec.card]?.name || state.config.cards?.ultimate?.[spec.card]?.name) : "";
+        const cardName = spec.card ? textOf(state.config.cards?.rogue?.[spec.card]?.name) : "";
         const groupKey = spec.card ? `${spec.group || ""}:${spec.card}` : `${spec.group || ""}:`;
-        const icon = state.config.cards?.rogue?.[spec.card]?.icon || state.config.cards?.ultimate?.[spec.card]?.icon || "⚙";
+        const icon = state.config.cards?.rogue?.[spec.card]?.icon || "⚙";
         const label = spec.card ? `${spec.group ? spec.group + " · " : ""}${cardName || spec.card}` : (spec.group || t("general"));
         if (!groups.has(groupKey)) groups.set(groupKey, { label, icon, entries: [] });
         groups.get(groupKey).entries.push(entry);
@@ -1021,7 +1012,7 @@
 
     function renderContent() {
       if (!state.config) return;
-      if (state.tab === "rogue" || state.tab === "ultimate") renderCards(state.tab);
+      if (state.tab === "rogue") renderCards("rogue");
       else if (state.tab === "tuning") renderTuning();
       else renderJson();
     }

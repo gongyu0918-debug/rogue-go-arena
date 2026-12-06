@@ -87,11 +87,7 @@ RANK_LABELS = {
 }
 
 MAX_GAME_VISITS = 20000
-# Ultimate mode is archived: hidden in the UI and refused by the server, with
-# its code, data and tests kept. Set to True to bring it back.
-ULTIMATE_ENABLED = False
 ROGUE_MAX_VISITS = 800
-ULTIMATE_MAX_VISITS = 400
 CPU_MAX_VISITS = 250
 
 ROGUE_DICE_PASS_CHANCE = 0.06
@@ -119,8 +115,6 @@ ROGUE_TIME_PRESS_MAX_VISITS = 20
 ROGUE_TIME_PRESS_BACKUP_CHANCE = 0.60
 ROGUE_TIME_PRESS_BACKUP_AI_MOVES = 12
 ROGUE_FOOLISH_FILL_COUNT = 1
-ULTIMATE_FOOLISH_FILL_COUNT = 20
-ULTIMATE_FOOLISH_CHAIN_DELAY = 1.0
 ROGUE_HANDICAP_REQUIRED_PASSES = 1
 ROGUE_HANDICAP_BONUS_INTERVAL = 8
 ROGUE_HANDICAP_MAX_BONUSES = 3
@@ -165,26 +159,9 @@ ROGUE_METHODICAL_BASE_PLAYS = 2
 ROGUE_METHODICAL_BONUS_INTERVAL = 10
 ROGUE_METHODICAL_BONUS_PLAYS = 3
 
-ULTIMATE_CHAIN_EXTRA_TURN_CHANCE = 0.80
-ULTIMATE_WILDGROW_MAX_GROWTH = 4
-ULTIMATE_METEOR_DESTROY_COUNT = 5
-ULTIMATE_QUANTUM_PLACE_COUNT = 5
-ULTIMATE_TIMEWARP_TRIGGER_CHANCE = 0.85
-ULTIMATE_TERRITORY_RADIUS = 4
-ULTIMATE_JOSEKI_TARGET_COUNT = 7
-ULTIMATE_JOSEKI_REQUIRED_HITS = 3
-ULTIMATE_JOSEKI_BONUS_STONES = 50
-ULTIMATE_GODHAND_FILL_COUNT = 50
-ULTIMATE_QUICKTHINK_SECONDS = 5
-ULTIMATE_WALL_TRIGGER_CHANCE = 0.60
 ROGUE_LAST_STAND_THRESHOLD = 0.26
-ULTIMATE_LAST_STAND_THRESHOLD = 0.30
 ROGUE_LAST_STAND_CLEAR_COUNT = 1
 ROGUE_LAST_STAND_SPAWN_COUNT = 1
-ULTIMATE_LAST_STAND_CLEAR_COUNT = 30
-ULTIMATE_LAST_STAND_SPAWN_COUNT = 30
-ULTIMATE_FIVE_IN_ROW_CLEAR_COUNT = 30
-ULTIMATE_FIVE_IN_ROW_SPAWN_COUNT = 30
 
 MAX_MOVE_TIME = 12.0
 OPENING_MOVE_THRESHOLD = 50
@@ -195,8 +172,6 @@ ROGUE_CAPTURE_FOUL_BASE = 1.00
 ROGUE_CAPTURE_FOUL_STEP = 0.00
 ROGUE_CAPTURE_FOUL_THRESHOLD = 4
 ROGUE_CAPTURE_FOUL_KOMI_PENALTY = 4.0
-ULTIMATE_CAPTURE_FOUL_THRESHOLD = 5
-ULTIMATE_CAPTURE_FOUL_SCORE_PENALTY = 50.0
 ROGUE_COACH_BASE_TURNS = 30
 ROGUE_COACH_BONUS_TURNS = 10
 ROGUE_COACH_BONUS_THRESHOLD = 0.50
@@ -270,7 +245,6 @@ AI_RALLY_STAGE_BONUS = 1
 BALANCE_TUNABLES = {
     "STANDARD_AI_VISITS": {"group": "Engine", "card": "", "label": "标准 AI 搜索量", "min": 20, "max": 5000, "step": 10},
     "ROGUE_MAX_VISITS": {"group": "Engine", "card": "", "label": "Rogue 搜索上限", "min": 50, "max": 5000, "step": 50},
-    "ULTIMATE_MAX_VISITS": {"group": "Engine", "card": "", "label": "Ultimate 搜索上限", "min": 50, "max": 5000, "step": 50},
     "CPU_MAX_VISITS": {"group": "Engine", "card": "", "label": "CPU 搜索上限", "min": 20, "max": 2000, "step": 10},
     "ROGUE_DICE_PASS_CHANCE": {"group": "Rogue", "card": "dice", "label": "掷骰虚手概率", "min": 0, "max": 1, "step": 0.01},
     "ROGUE_SLIP_CHANCE": {"group": "Rogue", "card": "slip", "label": "手滑偏移概率", "min": 0, "max": 1, "step": 0.01},
@@ -324,25 +298,6 @@ BALANCE_TUNABLES = {
     "ROGUE_LAST_STAND_THRESHOLD": {"group": "Rogue", "card": "last_stand", "label": "起死回生胜率阈值", "min": 0, "max": 1, "step": 0.01},
     "ROGUE_LAST_STAND_CLEAR_COUNT": {"group": "Rogue", "card": "last_stand", "label": "起死回生清子", "min": 0, "max": 30, "step": 1},
     "ROGUE_LAST_STAND_SPAWN_COUNT": {"group": "Rogue", "card": "last_stand", "label": "起死回生补子", "min": 0, "max": 30, "step": 1},
-    "ULTIMATE_CHAIN_EXTRA_TURN_CHANCE": {"group": "Ultimate", "card": "chain", "label": "连珠棋追加概率", "min": 0, "max": 1, "step": 0.01},
-    "ULTIMATE_WILDGROW_MAX_GROWTH": {"group": "Ultimate", "card": "wildgrow", "label": "狂野生长扩张数", "min": 0, "max": 30, "step": 1},
-    "ULTIMATE_METEOR_DESTROY_COUNT": {"group": "Ultimate", "card": "meteor", "label": "陨石雨摧毁数", "min": 0, "max": 80, "step": 1},
-    "ULTIMATE_QUANTUM_PLACE_COUNT": {"group": "Ultimate", "card": "quantum", "label": "量子纠缠落子数", "min": 0, "max": 80, "step": 1},
-    "ULTIMATE_TIMEWARP_TRIGGER_CHANCE": {"group": "Ultimate", "card": "timewarp", "label": "时空裂缝概率", "min": 0, "max": 1, "step": 0.01},
-    "ULTIMATE_TERRITORY_RADIUS": {"group": "Ultimate", "card": "territory", "label": "绝对领地半径", "min": 1, "max": 10, "step": 1},
-    "ULTIMATE_JOSEKI_TARGET_COUNT": {"group": "Ultimate", "card": "joseki_burst", "label": "定式爆发目标数", "min": 1, "max": 30, "step": 1},
-    "ULTIMATE_JOSEKI_REQUIRED_HITS": {"group": "Ultimate", "card": "joseki_burst", "label": "定式爆发命中数", "min": 1, "max": 30, "step": 1},
-    "ULTIMATE_JOSEKI_BONUS_STONES": {"group": "Ultimate", "card": "joseki_burst", "label": "定式爆发补子", "min": 0, "max": 160, "step": 1},
-    "ULTIMATE_GODHAND_FILL_COUNT": {"group": "Ultimate", "card": "god_hand", "label": "神之一手铺子", "min": 0, "max": 160, "step": 1},
-    "ULTIMATE_QUICKTHINK_SECONDS": {"group": "Ultimate", "card": "quickthink", "label": "极速风暴秒数", "min": 1, "max": 30, "step": 1},
-    "ULTIMATE_WALL_TRIGGER_CHANCE": {"group": "Ultimate", "card": "wall", "label": "万里长城概率", "min": 0, "max": 1, "step": 0.01},
-    "ULTIMATE_CAPTURE_FOUL_THRESHOLD": {"group": "Ultimate", "card": "capture_foul", "label": "提子犯规阈值", "min": 1, "max": 80, "step": 1},
-    "ULTIMATE_CAPTURE_FOUL_SCORE_PENALTY": {"group": "Ultimate", "card": "capture_foul", "label": "提子犯规罚目", "min": 0, "max": 200, "step": 1},
-    "ULTIMATE_LAST_STAND_THRESHOLD": {"group": "Ultimate", "card": "last_stand", "label": "起死回生胜率阈值", "min": 0, "max": 1, "step": 0.01},
-    "ULTIMATE_LAST_STAND_CLEAR_COUNT": {"group": "Ultimate", "card": "last_stand", "label": "起死回生清子", "min": 0, "max": 160, "step": 1},
-    "ULTIMATE_LAST_STAND_SPAWN_COUNT": {"group": "Ultimate", "card": "last_stand", "label": "起死回生补子", "min": 0, "max": 160, "step": 1},
-    "ULTIMATE_FIVE_IN_ROW_CLEAR_COUNT": {"group": "Ultimate", "card": "five_in_row", "label": "五子连珠清子", "min": 0, "max": 160, "step": 1},
-    "ULTIMATE_FIVE_IN_ROW_SPAWN_COUNT": {"group": "Ultimate", "card": "five_in_row", "label": "五子连珠补子", "min": 0, "max": 160, "step": 1},
     "CHALLENGE_STAGE_BIAS_WEIGHT": {"group": "Challenge", "card": "", "label": "闯关阶段权重", "min": 0, "max": 10, "step": 0.1},
     "CHALLENGE_SET_MIN_COUNT": {"group": "Challenge", "card": "", "label": "闯关套组保底", "min": 0, "max": 10, "step": 1},
     "CHALLENGE_DERIVATIVE_BONUS_CHANCE": {"group": "Challenge", "card": "", "label": "闯关衍生奖励概率", "min": 0, "max": 1, "step": 0.01},

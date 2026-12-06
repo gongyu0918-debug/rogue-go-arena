@@ -87,10 +87,6 @@ chinesesimplified.RoguePlayable=✓ Rogue 模式 — 流畅
 english.RoguePlayable=✓ Rogue mode — smooth
 japanese.RoguePlayable=✓ Rogue モード — 快適
 korean.RoguePlayable=✓ Rogue 모드 — 원활
-chinesesimplified.UltimatePlayable=✓ Ultimate 模式 — 流畅
-english.UltimatePlayable=✓ Ultimate mode — smooth
-japanese.UltimatePlayable=✓ Ultimate モード — 快適
-korean.UltimatePlayable=✓ Ultimate 모드 — 원활
 chinesesimplified.DanSlow=⚠ 段位对弈 — 推理较慢
 english.DanSlow=⚠ Dan games — slower analysis
 japanese.DanSlow=⚠ 段位対局 — 解析は遅め
@@ -163,7 +159,6 @@ chinesetraditional.GpuMissing=⚠ 未偵測到 NVIDIA 顯示卡
 chinesetraditional.CpuFallback=不用擔心，內建 CPU 引擎仍可執行：
 chinesetraditional.KyuPlayable=✓ 級位對局 (18級~1級) — 流暢
 chinesetraditional.RoguePlayable=✓ Rogue 模式 — 流暢
-chinesetraditional.UltimatePlayable=✓ Ultimate 模式 — 流暢
 chinesetraditional.DanSlow=⚠ 段位對局 — 分析較慢
 chinesetraditional.CheckDriver=如有 NVIDIA 顯示卡，請確認已安裝驅動程式。
 chinesetraditional.ContinueInstall=是否繼續安裝？
@@ -188,7 +183,6 @@ french.GpuMissing=⚠ Aucun GPU NVIDIA détecté
 french.CpuFallback=Le moteur CPU intégré peut quand même fonctionner :
 french.KyuPlayable=✓ Parties kyu (18k à 1k) — fluide
 french.RoguePlayable=✓ Mode Rogue — fluide
-french.UltimatePlayable=✓ Mode Ultimate — fluide
 french.DanSlow=⚠ Parties dan — analyse plus lente
 french.CheckDriver=Si cette machine possède un GPU NVIDIA, vérifiez que le pilote est installé.
 french.ContinueInstall=Continuer l'installation ?
@@ -213,7 +207,6 @@ german.GpuMissing=⚠ Kein NVIDIA-GPU erkannt
 german.CpuFallback=Die integrierte CPU-Engine kann trotzdem laufen:
 german.KyuPlayable=✓ Kyu-Partien (18k bis 1k) — flüssig
 german.RoguePlayable=✓ Rogue-Modus — flüssig
-german.UltimatePlayable=✓ Ultimate-Modus — flüssig
 german.DanSlow=⚠ Dan-Partien — langsamere Analyse
 german.CheckDriver=Falls dieser Rechner einen NVIDIA-GPU hat, prüfen Sie bitte den installierten Treiber.
 german.ContinueInstall=Installation fortsetzen?
@@ -234,8 +227,11 @@ german.RemoveUserDataPrompt=Auch lokale Benutzerdaten löschen?%n%nDies entfernt
 [Files]
 Source: "{#DistDir}\rogue-go-arena.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#DistDir}\rogue-go-arena-server\*"; DestDir: "{app}\rogue-go-arena-server"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#RepoRoot}\app\*"; DestDir: "{app}\app"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "__pycache__\*,*.pyc,*.pyo"
-Source: "{#RepoRoot}\static\*"; DestDir: "{app}\static"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "assets\icons\cards-tech-featured\*,assets\icons\cards-tech\*-sheet.png,assets\icons\cards-tech\featured-card-sheet-tech-v1.png,assets\icons\toolbar-tech\toolbar-sheet-tech-*.png,assets\textures\board-tech-classic-v1.png,assets\textures\stone-materials-tech-v2.png"
+Source: "{#RepoRoot}\static\dist\*"; DestDir: "{app}\static\dist"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#RepoRoot}\static\assets\*"; DestDir: "{app}\static\assets"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#RepoRoot}\static\locales\*"; DestDir: "{app}\static\locales"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#RepoRoot}\static\card_editor.html"; DestDir: "{app}\static"; Flags: ignoreversion
+Source: "{#RepoRoot}\static\manifest.webmanifest"; DestDir: "{app}\static"; Flags: ignoreversion
 ; No createallsubdirs here: it would create the excluded folders below as
 ; empty directories. KataGo creates its own data folders at runtime.
 Source: "{#RepoRoot}\katago\*"; DestDir: "{app}\katago"; Flags: ignoreversion recursesubdirs; Excludes: "katago.exe.new,kata_log.txt,\_test\*,\_downloads\*,\gtp_logs\*"
@@ -488,7 +484,6 @@ begin
            T('CpuFallback') + #13#10 +
            '  ' + T('KyuPlayable') + #13#10 +
            '  ' + T('RoguePlayable') + #13#10 +
-           '  ' + T('UltimatePlayable') + #13#10 +
            '  ' + T('DanSlow') + #13#10#13#10 +
            T('CheckDriver') + #13#10#13#10 +
            T('ContinueInstall');

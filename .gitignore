@@ -35,9 +35,8 @@ desktop.ini
 # KataGo binaries, models, runtimes, tuning data
 katago/*
 !katago/README.md
-!katago/config.cfg
-!katago/config_cpu.cfg
-!katago/default_gtp.cfg
+!katago/analysis.cfg
+!katago/analysis_cpu.cfg
 
 # Local test artifacts
 /.playwright-cli/

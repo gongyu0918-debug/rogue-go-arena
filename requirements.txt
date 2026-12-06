@@ -1,4 +1,5 @@
+# Core runtime dependencies (see pyproject.toml for optional desktop/dev extras)
 fastapi>=0.115,<1
 uvicorn[standard]>=0.35,<1
 websockets>=15,<16
-pywebview>=6.2,<7
+platformdirs>=4.2,<5

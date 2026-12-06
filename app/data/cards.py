@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from platformdirs import user_data_dir
+
 SUPPORTED_LOCALES = ("zh-CN", "en-US", "ja-JP", "ko-KR", "zh-TW", "fr-FR", "de-DE")
 CARD_REQUIRED_FIELDS = ("name", "desc", "icon")
 CHALLENGE_CATEGORIES = ("derivative", "trap", "zone", "restriction", "active")
@@ -25,7 +27,7 @@ def _local_card_config_path() -> Path:
     local_appdata = os.environ.get("LOCALAPPDATA")
     if local_appdata:
         return Path(local_appdata) / "rogue-go-arena" / "cards.json"
-    return Path.home() / ".rogue-go-arena" / "cards.json"
+    return Path(user_data_dir("rogue-go-arena")) / "cards.json"
 
 
 CARD_CONFIG_USER_PATH = _local_card_config_path()
@@ -34,23 +36,18 @@ CARD_CONFIG_ERRORS: list[str] = []
 ACTIVE_CARD_CONFIG: dict[str, Any] = {}
 
 ROGUE_CARDS: dict[str, dict[str, Any]] = {}
-ULTIMATE_CARDS: dict[str, dict[str, Any]] = {}
 ROGUE_FEATURED_CARDS: set[str] = set()
-ULTIMATE_FEATURED_CARDS: set[str] = set()
 CHALLENGE_BETA_POOL: list[str] = []
 CHALLENGE_BETA_HANDICAPS: dict[int, int] = {}
 CHALLENGE_CATEGORY_MAP: dict[str, str] = {}
 TWO_PLAYER_ROGUE_POOL: list[str] = []
 AI_ROGUE_POOL: list[str] = []
-AI_ULTIMATE_POOL: list[str] = []
 ROGUE_CARD_META: dict[str, dict[str, str]] = {}
 # Player-facing offer tuning: disabled cards are never offered to the player
 # (they stay in the catalog, wiki and AI pools); weights bias the draft.
 ROGUE_DISABLED_CARDS: set[str] = set()
 ROGUE_OFFER_WEIGHTS: dict[str, float] = {}
-ULTIMATE_CARD_META: dict[str, dict[str, str]] = {}
 DEFAULT_ROGUE_META = {"tier": "B", "category": "规则改写", "complexity": "中"}
-DEFAULT_ULTIMATE_META = {"tier": "S", "category": "大招", "complexity": "中"}
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -237,27 +234,22 @@ def validate_card_config(config: dict[str, Any]) -> list[str]:
         errors.append("cards must be an object")
         return errors
     _validate_card_map(config, "rogue", errors)
-    _validate_card_map(config, "ultimate", errors)
 
     rogue_cards = cards_root.get("rogue", {}) if isinstance(cards_root.get("rogue"), dict) else {}
-    ultimate_cards = cards_root.get("ultimate", {}) if isinstance(cards_root.get("ultimate"), dict) else {}
     pools = config.get("pools", {})
     if not isinstance(pools, dict):
         errors.append("pools must be an object")
         pools = {}
     _validate_pool("rogue_featured", pools.get("rogue_featured", []), rogue_cards, errors)
-    _validate_pool("ultimate_featured", pools.get("ultimate_featured", []), ultimate_cards, errors)
     _validate_pool("challenge_beta", pools.get("challenge_beta", []), rogue_cards, errors)
     _validate_pool("two_player_rogue", pools.get("two_player_rogue", []), rogue_cards, errors)
     _validate_pool("ai_rogue", pools.get("ai_rogue", []), rogue_cards, errors)
-    _validate_pool("ai_ultimate", pools.get("ai_ultimate", []), ultimate_cards, errors)
 
     meta = config.get("meta", {})
     if not isinstance(meta, dict):
         errors.append("meta must be an object")
         meta = {}
     _validate_meta_map("rogue", meta.get("rogue"), rogue_cards, errors)
-    _validate_meta_map("ultimate", meta.get("ultimate"), ultimate_cards, errors)
 
     challenge = config.get("challenge", {})
     if not isinstance(challenge, dict):
@@ -308,7 +300,7 @@ def _validate_offers(offers: Any, rogue_cards: dict[str, Any], errors: list[str]
 
 
 def _apply_config(config: dict[str, Any], source_path: Path) -> None:
-    global CARD_CONFIG_SOURCE_PATH, DEFAULT_ROGUE_META, DEFAULT_ULTIMATE_META
+    global CARD_CONFIG_SOURCE_PATH, DEFAULT_ROGUE_META
 
     cards = config["cards"]
     pools = config.get("pools", {})
@@ -317,13 +309,9 @@ def _apply_config(config: dict[str, Any], source_path: Path) -> None:
 
     ROGUE_CARDS.clear()
     ROGUE_CARDS.update({card_id: _runtime_card(card) for card_id, card in cards["rogue"].items()})
-    ULTIMATE_CARDS.clear()
-    ULTIMATE_CARDS.update({card_id: _runtime_card(card) for card_id, card in cards["ultimate"].items()})
 
     ROGUE_FEATURED_CARDS.clear()
     ROGUE_FEATURED_CARDS.update(pools.get("rogue_featured", []))
-    ULTIMATE_FEATURED_CARDS.clear()
-    ULTIMATE_FEATURED_CARDS.update(pools.get("ultimate_featured", []))
 
     CHALLENGE_BETA_POOL.clear()
     CHALLENGE_BETA_POOL.extend(pools.get("challenge_beta", []))
@@ -331,8 +319,6 @@ def _apply_config(config: dict[str, Any], source_path: Path) -> None:
     TWO_PLAYER_ROGUE_POOL.extend(pools.get("two_player_rogue", []))
     AI_ROGUE_POOL.clear()
     AI_ROGUE_POOL.extend(pools.get("ai_rogue", []))
-    AI_ULTIMATE_POOL.clear()
-    AI_ULTIMATE_POOL.extend(pools.get("ai_ultimate", []))
 
     offers = config.get("offers", {})
     ROGUE_DISABLED_CARDS.clear()
@@ -346,11 +332,8 @@ def _apply_config(config: dict[str, Any], source_path: Path) -> None:
     CHALLENGE_CATEGORY_MAP.update(challenge.get("categories", {}))
 
     DEFAULT_ROGUE_META = copy.deepcopy(meta.get("rogue_defaults", DEFAULT_ROGUE_META))
-    DEFAULT_ULTIMATE_META = copy.deepcopy(meta.get("ultimate_defaults", DEFAULT_ULTIMATE_META))
     ROGUE_CARD_META.clear()
     ROGUE_CARD_META.update(copy.deepcopy(meta.get("rogue", {})))
-    ULTIMATE_CARD_META.clear()
-    ULTIMATE_CARD_META.update(copy.deepcopy(meta.get("ultimate", {})))
 
     ACTIVE_CARD_CONFIG.clear()
     ACTIVE_CARD_CONFIG.update(copy.deepcopy(config))
@@ -368,12 +351,11 @@ def _merge_base_defaults(config: dict[str, Any]) -> dict[str, Any]:
     except Exception:
         return config
     merged = copy.deepcopy(config)
-    for mode in ("rogue", "ultimate"):
-        base_cards = base.get("cards", {}).get(mode, {})
-        user_cards = merged.get("cards", {}).get(mode)
-        if isinstance(user_cards, dict):
-            for card_id, card in base_cards.items():
-                user_cards.setdefault(card_id, copy.deepcopy(card))
+    base_cards = base.get("cards", {}).get("rogue", {})
+    user_cards = merged.get("cards", {}).get("rogue")
+    if isinstance(user_cards, dict):
+        for card_id, card in base_cards.items():
+            user_cards.setdefault(card_id, copy.deepcopy(card))
     if "offers" not in merged and "offers" in base:
         merged["offers"] = copy.deepcopy(base["offers"])
     return merged
@@ -531,16 +513,8 @@ def get_rogue_card(card_id: str) -> dict[str, Any]:
     return ROGUE_CARDS[card_id]
 
 
-def get_ultimate_card(card_id: str) -> dict[str, Any]:
-    return ULTIMATE_CARDS[card_id]
-
-
 def rogue_card_meta(card_id: str) -> dict[str, str]:
     return {**DEFAULT_ROGUE_META, **ROGUE_CARD_META.get(card_id, {})}
-
-
-def ultimate_card_meta(card_id: str) -> dict[str, str]:
-    return {**DEFAULT_ULTIMATE_META, **ULTIMATE_CARD_META.get(card_id, {})}
 
 
 def rogue_card_summary(card_id: str, locale: str = "zh-CN") -> dict[str, Any]:
@@ -552,19 +526,6 @@ def rogue_card_summary(card_id: str, locale: str = "zh-CN") -> dict[str, Any]:
         "desc": _localized_value(source.get("desc"), locale) or card["desc"],
         "icon": card["icon"],
         "meta": rogue_card_meta(card_id),
-        "i18n": _card_i18n(source),
-    }
-
-
-def ultimate_card_summary(card_id: str, locale: str = "zh-CN") -> dict[str, Any]:
-    source = ACTIVE_CARD_CONFIG["cards"]["ultimate"][card_id]
-    card = get_ultimate_card(card_id)
-    return {
-        "id": card_id,
-        "name": _localized_value(source.get("name"), locale) or card["name"],
-        "desc": _localized_value(source.get("desc"), locale) or card["desc"],
-        "icon": card["icon"],
-        "meta": ultimate_card_meta(card_id),
         "i18n": _card_i18n(source),
     }
 
@@ -584,19 +545,9 @@ def rogue_offer_weight(card_id: str) -> float:
     return ROGUE_OFFER_WEIGHTS.get(card_id, 1.0)
 
 
-def ultimate_card_ids(exclude: Iterable[str] | None = None) -> list[str]:
-    excluded = set(exclude or [])
-    return [card_id for card_id in ULTIMATE_CARDS if card_id not in excluded]
-
-
 def featured_rogue_cards(pool: Iterable[str] | None = None) -> list[str]:
     source = rogue_card_ids(pool)
     return [card_id for card_id in source if card_id in ROGUE_FEATURED_CARDS]
-
-
-def featured_ultimate_cards(pool: Iterable[str] | None = None) -> list[str]:
-    source = list(pool) if pool is not None else list(ULTIMATE_CARDS.keys())
-    return [card_id for card_id in source if card_id in ULTIMATE_CARDS and card_id in ULTIMATE_FEATURED_CARDS]
 
 
 def challenge_card_category(card_id: str) -> str | None:
@@ -615,11 +566,6 @@ def challenge_category_counts(cards: Iterable[str]) -> dict[str, int]:
 
 def ai_rogue_cards(exclude: Iterable[str] | None = None) -> list[str]:
     return rogue_card_ids(AI_ROGUE_POOL, exclude=exclude)
-
-
-def ai_ultimate_cards(exclude: Iterable[str] | None = None) -> list[str]:
-    excluded = set(exclude or [])
-    return [card_id for card_id in AI_ULTIMATE_POOL if card_id in ULTIMATE_CARDS and card_id not in excluded]
 
 
 _startup_errors = reload_card_catalog()
