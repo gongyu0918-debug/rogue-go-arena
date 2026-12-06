@@ -1,0 +1,15 @@
+{
+  "name": "Rogue Go Arena",
+  "short_name": "Rogue Go",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#13110e",
+  "theme_color": "#13110e",
+  "icons": [
+    {
+      "src": "/static/assets/rogue-go-arena-favicon.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    }
+  ]
+}

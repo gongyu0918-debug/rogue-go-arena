@@ -1,62 +1,135 @@
-import { useCallback, useEffect, useReducer } from "react";
-import { getStatus } from "./api/client";
 import { BoardCanvas } from "./board/BoardCanvas";
-import { PreviewSidePanel, PreviewTopbar } from "./components/PreviewShell";
-import { initialPreviewState, previewReducer } from "./state/previewReducer";
-import type { BoardClick } from "./types/game";
+import { CardDraftModal } from "./components/CardDraftModal";
+import { ConfirmMoveBar } from "./components/ConfirmMoveBar";
+import { GameOverModal } from "./components/GameOverModal";
+import { MobileDock } from "./components/MobileDock";
+import { MobileSheet } from "./components/MobileSheet";
+import { NewGameModal } from "./components/NewGameModal";
+import { ReviewBar } from "./components/ReviewBar";
+import { SettingsModal } from "./components/SettingsModal";
+import { SidePanel } from "./components/SidePanel";
+import { ToastStack } from "./components/ToastStack";
+import { TopBar } from "./components/TopBar";
+import { WikiModal } from "./components/WikiModal";
+import { getCardText } from "./i18n/locale";
+import { useGame } from "./state/gameStore";
 
 export function App() {
-  const [state, dispatch] = useReducer(previewReducer, initialPreviewState);
+  const {
+    game,
+    catalogCards,
+    localePack,
+    settings,
+    analysis,
+    targetingMode,
+    exchangeFrom,
+    pendingPoint,
+    quickthinkLeft,
+    reviewIndex,
+    reviewSize,
+    displayedBoard,
+    displayedLastMove,
+    displayedMovesList,
+    handleBoardSelect,
+    setMobileSheetOpen
+  } = useGame();
 
-  useEffect(() => {
-    let cancelled = false;
-    getStatus()
-      .then((status) => {
-        if (!cancelled) {
-          dispatch({ type: "set-server-status", status });
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          dispatch({
-            type: "set-server-status-error",
-            error: error instanceof Error ? error.message : String(error)
-          });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const interactive = Boolean(
+    game &&
+      reviewIndex === null &&
+      !game.game_over &&
+      !game.ai_observer &&
+      (targetingMode !== "none" || game.two_player || game.current_player === game.player_color)
+  );
 
-  const handlePointClick = useCallback((point: BoardClick) => {
-    dispatch({ type: "place-stone", point });
-  }, []);
-
-  const handleBoardSizeChange = useCallback((size: number) => {
-    dispatch({ type: "set-board-size", size });
-  }, []);
-
-  const handleClearBoard = useCallback(() => {
-    dispatch({ type: "clear-board" });
-  }, []);
+  const activeCardId = game?.rogue_card ?? null;
+  const activeCardText = activeCardId
+    ? getCardText(localePack, activeCardId, catalogCards[activeCardId])
+    : null;
 
   return (
-    <main className="app">
-      <PreviewTopbar routeLabel="/react-preview" />
+    <div className="app-shell">
+      <TopBar />
 
-      <section className="workspace">
-        <BoardCanvas
-          boardSize={state.boardSize}
-          onPointClick={handlePointClick}
-          stones={state.stones}
-        />
-        <PreviewSidePanel
-          onBoardSizeChange={handleBoardSizeChange}
-          onClearBoard={handleClearBoard}
-          state={state}
-        />
-      </section>
-    </main>
+      {/* Mobile compact status & held-card bar */}
+      <button
+        className="mobile-strip"
+        data-testid="mobile-card-strip"
+        onClick={() => setMobileSheetOpen(true)}
+        type="button"
+      >
+        <div className="mobile-strip-left">
+          {activeCardId && activeCardText ? (
+            <>
+              <img
+                alt={activeCardText.name}
+                className="mobile-strip-medal"
+                src={`/static/assets/icons/cards-medal/${activeCardId}.webp`}
+              />
+              <span className="mobile-strip-card">{activeCardText.name}</span>
+              {game?.rogue_evolution && (
+                <span className="evo-badge">Lv.{game.rogue_evolution.level}</span>
+              )}
+            </>
+          ) : (
+            <span className="mobile-strip-empty">
+              {game ? (game.two_player ? "本地双人对弈" : "标准对弈") : "准备开始对局"}
+            </span>
+          )}
+        </div>
+        <div className="mobile-strip-right tabular">
+          {quickthinkLeft !== null ? (
+            <span className="qt-pill">⚡ {quickthinkLeft.toFixed(1)}s</span>
+          ) : analysis?.analysis_ready ? (
+            <span>黑胜率 {Math.round(analysis.winrate * 100)}%</span>
+          ) : (
+            <span>详情 ▾</span>
+          )}
+        </div>
+      </button>
+
+      <main className="workspace">
+        <section className="board-column">
+          <BoardCanvas
+            aiRogueSealPoints={reviewIndex === null ? game?.ai_rogue_seal_points ?? [] : []}
+            board={displayedBoard}
+            boardSize={reviewIndex !== null ? reviewSize : game?.size ?? 19}
+            exchangeSource={exchangeFrom}
+            interactive={interactive}
+            josekiDone={Boolean(game?.rogue_joseki_done)}
+            josekiTargets={reviewIndex === null ? game?.rogue_joseki_targets ?? [] : []}
+            koPoint={reviewIndex === null ? game?.ko_point ?? null : null}
+            lastMove={displayedLastMove}
+            movesList={displayedMovesList}
+            nextColor={game?.current_player ?? "B"}
+            onSelectPoint={handleBoardSelect}
+            ownership={analysis?.ownership ?? []}
+            pendingPoint={pendingPoint}
+            puppetTarget={reviewIndex === null ? game?.rogue_puppet_target ?? null : null}
+            rogueSealPoints={reviewIndex === null ? game?.rogue_seal_points ?? [] : []}
+            showCoords={settings.showCoords}
+            showHints={settings.showHints}
+            showMoveNumbers={settings.showMoveNumbers}
+            showOwnership={settings.showOwnership}
+            theme={settings.theme}
+            topMoves={reviewIndex === null ? analysis?.top_moves ?? [] : []}
+          />
+          <ReviewBar />
+        </section>
+
+        <SidePanel />
+      </main>
+
+      <ConfirmMoveBar />
+      <MobileDock />
+      <MobileSheet />
+
+      <NewGameModal />
+      <CardDraftModal />
+      <SettingsModal />
+      <WikiModal />
+      <GameOverModal />
+      <ToastStack />
+    </div>
   );
 }

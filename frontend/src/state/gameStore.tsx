@@ -1,0 +1,840 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode
+} from "react";
+import {
+  fetchCardConfig,
+  fetchGpu,
+  fetchRanks,
+  fetchStatus,
+  GameSocket,
+  postControlAction,
+  postIdleTimeout,
+  type SocketStatus
+} from "../api/client";
+import { playStoneSound } from "../audio/stoneSound";
+import type { BoardHit } from "../board/input";
+import type {
+  AnalysisResult,
+  BoardSize,
+  CardImpactPayload,
+  CardOfferItem,
+  CatalogCardConfig,
+  GameState,
+  GpuInfo,
+  NewGameOptions,
+  RankOption,
+  ServerStatus,
+  StoneColor,
+  UiSettings,
+  WsIncomingMessage
+} from "../contracts/protocol";
+import {
+  detectDefaultLocale,
+  formatEventMessage,
+  loadLocalePack,
+  type LocalePack
+} from "../i18n/locale";
+import { replayGoHistory } from "../utils/goReplay";
+import { buildClientSgf, downloadSgfFile, parseSgf } from "../utils/sgf";
+
+const SETTINGS_STORAGE_KEY = "rga.ui.settings.v2";
+const GAME_ID_STORAGE_KEY = "rga.active.game_id.v2";
+
+export interface EventEntry {
+  id: number;
+  time: string;
+  text: string;
+  tone: "info" | "rogue" | "error" | "good";
+}
+
+export interface PendingOffer {
+  cards: CardOfferItem[];
+  challengeBeta: boolean;
+  challengeStage: number;
+  refreshRemaining: number;
+}
+
+export type TargetingMode = "none" | "seal" | "puppet" | "exchange_from" | "exchange_to";
+
+export interface GameContextValue {
+  status: ServerStatus | null;
+  gpu: GpuInfo | null;
+  ranks: RankOption[];
+  catalogCards: Record<string, CatalogCardConfig>;
+  localePack: LocalePack | null;
+  settings: UiSettings;
+  updateSettings: (patch: Partial<UiSettings>) => void;
+  socketStatus: SocketStatus;
+  gameId: string;
+  game: GameState | null;
+  analysis: AnalysisResult | null;
+  winrateHistory: number[];
+  pendingOffer: PendingOffer | null;
+  sealRemaining: number;
+  targetingMode: TargetingMode;
+  exchangeFrom: [number, number] | null;
+  pendingPoint: BoardHit | null;
+  quickthinkLeft: number | null;
+  lastImpact: CardImpactPayload | null;
+  evolvedBanner: { card_id: string | null; level: number } | null;
+  events: EventEntry[];
+  toasts: EventEntry[];
+  dismissToast: (id: number) => void;
+  gameOverInfo: { winner: StoneColor | "draw"; score?: string | null; reason?: string } | null;
+  lastNewGameOpts: NewGameOptions;
+
+  // Review / SGF
+  reviewMoves: [StoneColor, string][] | null;
+  reviewSize: BoardSize;
+  reviewKomi: number;
+  reviewIndex: number | null;
+  displayedBoard: number[][];
+  displayedCaptures: { B: number; W: number };
+  displayedLastMove: [StoneColor, string] | null;
+  displayedMovesList: [StoneColor, string][];
+  setReviewStep: (step: number | null) => void;
+  analyzeCurrentReview: () => void;
+  importSgfText: (text: string) => void;
+  exportCurrentSgf: () => void;
+
+  // Modals / Sheets
+  newGameOpen: boolean;
+  setNewGameOpen: (open: boolean) => void;
+  settingsOpen: boolean;
+  setSettingsOpen: (open: boolean) => void;
+  wikiOpen: boolean;
+  setWikiOpen: (open: boolean) => void;
+  mobileSheetOpen: boolean;
+  setMobileSheetOpen: (open: boolean) => void;
+  closeGameOverModal: () => void;
+
+  // Actions
+  startNewGame: (opts: NewGameOptions) => void;
+  selectDraftCard: (cardId: string) => void;
+  rerollDraftOffer: () => void;
+  handleBoardSelect: (hit: BoardHit, isTouchPointer: boolean) => void;
+  confirmPendingMove: () => void;
+  cancelPendingMove: () => void;
+  undoMove: () => void;
+  passTurn: () => void;
+  requestHint: () => void;
+  scoreGame: () => void;
+  resignGame: () => void;
+  triggerActiveSkill: () => void;
+  cancelTargeting: () => void;
+  proceedNextChallengeStage: () => void;
+  restartKataGo: () => Promise<void>;
+  stopKataGo: () => Promise<void>;
+  updateIdleTimeout: (seconds: number) => Promise<void>;
+  exitDesktopApp: () => Promise<void>;
+}
+
+const DEFAULT_SETTINGS: UiSettings = {
+  locale: detectDefaultLocale(),
+  theme: "kaya",
+  showCoords: true,
+  showMoveNumbers: false,
+  soundEnabled: true,
+  touchConfirm: "auto",
+  showOwnership: false,
+  showHints: true
+};
+
+function loadInitialSettings(): UiSettings {
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<UiSettings>) };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+function getOrCreateGameId(): string {
+  try {
+    const existing = window.sessionStorage.getItem(GAME_ID_STORAGE_KEY);
+    if (existing) return existing;
+    const generated = `g-${Math.random().toString(36).slice(2, 10)}`;
+    window.sessionStorage.setItem(GAME_ID_STORAGE_KEY, generated);
+    return generated;
+  } catch {
+    return `g-${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+function emptyBoard(size: BoardSize): number[][] {
+  return Array.from({ length: size }, () => Array.from({ length: size }, () => 0));
+}
+
+const GameContext = createContext<GameContextValue | null>(null);
+
+export function GameProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<UiSettings>(loadInitialSettings);
+  const [localePack, setLocalePack] = useState<LocalePack | null>(null);
+  const [status, setStatus] = useState<ServerStatus | null>(null);
+  const [gpu, setGpu] = useState<GpuInfo | null>(null);
+  const [ranks, setRanks] = useState<RankOption[]>([]);
+  const [catalogCards, setCatalogCards] = useState<Record<string, CatalogCardConfig>>({});
+  const [socketStatus, setSocketStatus] = useState<SocketStatus>("connecting");
+  const [gameId] = useState<string>(getOrCreateGameId);
+
+  const [game, setGame] = useState<GameState | null>(null);
+  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [winrateHistory, setWinrateHistory] = useState<number[]>([]);
+  const [pendingOffer, setPendingOffer] = useState<PendingOffer | null>(null);
+  const [sealRemaining, setSealRemaining] = useState(0);
+  const [targetingMode, setTargetingMode] = useState<TargetingMode>("none");
+  const [exchangeFrom, setExchangeFrom] = useState<[number, number] | null>(null);
+  const [pendingPoint, setPendingPoint] = useState<BoardHit | null>(null);
+  const [quickthinkLeft, setQuickthinkLeft] = useState<number | null>(null);
+  const [lastImpact, setLastImpact] = useState<CardImpactPayload | null>(null);
+  const [evolvedBanner, setEvolvedBanner] = useState<{ card_id: string | null; level: number } | null>(null);
+  const [events, setEvents] = useState<EventEntry[]>([]);
+  const [toasts, setToasts] = useState<EventEntry[]>([]);
+  const [gameOverInfo, setGameOverInfo] = useState<{
+    winner: StoneColor | "draw";
+    score?: string | null;
+    reason?: string;
+  } | null>(null);
+
+  const [importedSgf, setImportedSgf] = useState<{
+    size: BoardSize;
+    komi: number;
+    moves: [StoneColor, string][];
+  } | null>(null);
+  const [reviewIndex, setReviewIndex] = useState<number | null>(null);
+
+  const [newGameOpen, setNewGameOpen] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [wikiOpen, setWikiOpen] = useState(false);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [lastNewGameOpts, setLastNewGameOpts] = useState<NewGameOptions>({
+    mode: "rogue",
+    size: 19,
+    player_color: "B",
+    difficulty: "normal",
+    level: "standard",
+    komi: 7.5,
+    handicap: 0,
+    rules: "chinese",
+    ai_rogue: false,
+    twoPlayerRogue: true,
+    ai_style: "balanced",
+    ai_level_black: "standard",
+    ai_level_white: "standard",
+    ai_style_black: "balanced",
+    ai_style_white: "balanced"
+  });
+
+  const socketRef = useRef<GameSocket | null>(null);
+  const packRef = useRef<LocalePack | null>(null);
+  const settingsRef = useRef(settings);
+  const seqRef = useRef(1);
+  const armedQuickthinkKeyRef = useRef<string>("");
+
+  packRef.current = localePack;
+  settingsRef.current = settings;
+
+  const pushEvent = useCallback(
+    (text: string, tone: EventEntry["tone"] = "info", toast = true) => {
+      const id = seqRef.current++;
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
+      const entry: EventEntry = { id, time, text, tone };
+      setEvents((prev) => [entry, ...prev].slice(0, 80));
+      if (toast) {
+        setToasts((prev) => [...prev.slice(-3), entry]);
+        window.setTimeout(() => {
+          setToasts((prev) => prev.filter((item) => item.id !== id));
+        }, 4200);
+      }
+    },
+    []
+  );
+
+  const dismissToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
+  const updateSettings = useCallback((patch: Partial<UiSettings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  // Load locale pack dynamically whenever language changes
+  useEffect(() => {
+    let active = true;
+    void loadLocalePack(settings.locale).then((pack) => {
+      if (active && pack) {
+        setLocalePack(pack);
+        document.documentElement.lang = pack.locale;
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [settings.locale]);
+
+  // Initial server metadata + periodic engine readiness poll while starting
+  const refreshStatus = useCallback(async () => {
+    try {
+      const s = await fetchStatus();
+      setStatus(s);
+      return s;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshStatus();
+    void fetchGpu().then(setGpu).catch(() => undefined);
+    void fetchRanks()
+      .then((res) => setRanks(res.ranks))
+      .catch(() => undefined);
+    void fetchCardConfig()
+      .then((res) => setCatalogCards(res.config?.cards?.rogue ?? {}))
+      .catch(() => undefined);
+  }, [refreshStatus]);
+
+  useEffect(() => {
+    if (!status || status.no_katago || status.katago_ready) return;
+    const timer = window.setInterval(() => {
+      void refreshStatus();
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [refreshStatus, status]);
+
+  // WebSocket lifecycle
+  useEffect(() => {
+    const handleMsg = (msg: WsIncomingMessage) => {
+      const pack = packRef.current;
+      switch (msg.type) {
+        case "game_start":
+        case "reconnected": {
+          setGame(msg);
+          setAnalysis(null);
+          setPendingOffer(null);
+          setPendingPoint(null);
+          setTargetingMode("none");
+          setExchangeFrom(null);
+          setSealRemaining(0);
+          setGameOverInfo(null);
+          setImportedSgf(null);
+          setReviewIndex(null);
+          setWinrateHistory([]);
+          setLastImpact(null);
+          if (msg.type === "reconnected") {
+            setNewGameOpen(false);
+          }
+          break;
+        }
+        case "game_state": {
+          setGame(msg);
+          setPendingPoint(null);
+          break;
+        }
+        case "rogue_offer": {
+          setPendingOffer({
+            cards: msg.cards,
+            challengeBeta: Boolean(msg.challenge_beta),
+            challengeStage: Number(msg.challenge_stage ?? 0),
+            refreshRemaining: Number(msg.refresh_remaining ?? 0)
+          });
+          break;
+        }
+        case "rogue_card_selected": {
+          setPendingOffer(null);
+          setGame(msg);
+          if (msg.waiting_seal) {
+            setTargetingMode("seal");
+            setSealRemaining(msg.rogue_seal_required ?? 4);
+          } else {
+            setTargetingMode("none");
+            setSealRemaining(0);
+          }
+          break;
+        }
+        case "rogue_ai_selected": {
+          setGame(msg);
+          const aiName = pack?.cards?.rogue?.[msg.card_id]?.name || msg.name || msg.card_id;
+          pushEvent(`AI 获得卡牌：${aiName}`, "rogue", true);
+          break;
+        }
+        case "rogue_seal_update": {
+          setSealRemaining(msg.remaining);
+          setGame((prev) => (prev ? { ...prev, rogue_seal_points: msg.points } : prev));
+          break;
+        }
+        case "rogue_seal_done": {
+          setSealRemaining(0);
+          setTargetingMode("none");
+          break;
+        }
+        case "rogue_uses_update": {
+          setGame((prev) => (prev ? { ...prev, rogue_uses: msg.uses } : prev));
+          break;
+        }
+        case "rogue_event": {
+          const rendered = formatEventMessage(pack, msg.msg, msg.key, msg.params);
+          pushEvent(rendered, "rogue", true);
+          break;
+        }
+        case "ai_move": {
+          if (settingsRef.current.soundEnabled && msg.gtp.toLowerCase() !== "pass") {
+            playStoneSound(false);
+          }
+          break;
+        }
+        case "analysis": {
+          setAnalysis(msg);
+          if (msg.analysis_ready) {
+            setWinrateHistory((prev) => [...prev.slice(-120), msg.winrate]);
+          }
+          break;
+        }
+        case "card_impact": {
+          setLastImpact(msg);
+          break;
+        }
+        case "card_evolved": {
+          setEvolvedBanner({ card_id: msg.card_id, level: msg.level });
+          window.setTimeout(() => setEvolvedBanner(null), 4000);
+          break;
+        }
+        case "quickthink_armed": {
+          setQuickthinkLeft(msg.seconds);
+          break;
+        }
+        case "game_over": {
+          setGame((prev) => (prev ? { ...prev, game_over: true, winner: msg.winner } : prev));
+          setGameOverInfo({ winner: msg.winner, score: msg.score, reason: msg.reason });
+          break;
+        }
+        case "engine_not_ready": {
+          if (msg.message) {
+            pushEvent(formatEventMessage(pack, msg.message), "info", true);
+          }
+          break;
+        }
+        case "error": {
+          const rendered = formatEventMessage(pack, msg.message, msg.key, msg.params);
+          pushEvent(rendered, "error", true);
+          break;
+        }
+        default:
+          break;
+      }
+    };
+
+    const sock = new GameSocket(gameId, handleMsg, setSocketStatus);
+    socketRef.current = sock;
+    return () => {
+      sock.close();
+      socketRef.current = null;
+    };
+  }, [gameId, pushEvent]);
+
+  // QuickThink prompt reporting & countdown ticker
+  useEffect(() => {
+    const active =
+      Boolean(game) &&
+      !game!.two_player &&
+      !game!.game_over &&
+      game!.rogue_card === "quickthink" &&
+      game!.rogue_quickthink_stage > 0 &&
+      game!.current_player === game!.player_color;
+    if (!active) {
+      armedQuickthinkKeyRef.current = "";
+      setQuickthinkLeft(null);
+      return;
+    }
+    const qtKey = `rq:${game!.move_number}:${game!.rogue_quickthink_stage}`;
+    if (armedQuickthinkKeyRef.current !== qtKey) {
+      armedQuickthinkKeyRef.current = qtKey;
+      socketRef.current?.send({ action: "quickthink_shown", key: qtKey });
+    }
+  }, [game]);
+
+  useEffect(() => {
+    if (quickthinkLeft === null || quickthinkLeft <= 0) return;
+    const timer = window.setInterval(() => {
+      setQuickthinkLeft((prev) => {
+        if (prev === null) return null;
+        const next = Math.max(0, Number((prev - 0.1).toFixed(1)));
+        return next;
+      });
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [quickthinkLeft !== null]);
+
+  const startNewGame = useCallback((opts: NewGameOptions) => {
+    setLastNewGameOpts(opts);
+    setNewGameOpen(false);
+    setMobileSheetOpen(false);
+    setGameOverInfo(null);
+    setPendingPoint(null);
+    setTargetingMode("none");
+    setImportedSgf(null);
+    setReviewIndex(null);
+
+    const payload: Record<string, unknown> = {
+      action: "new_game",
+      size: opts.size,
+      komi: opts.komi,
+      handicap: opts.handicap,
+      player_color: opts.player_color,
+      level: opts.level,
+      rules: opts.rules,
+      difficulty: opts.mode === "normal" || opts.mode === "rogue" || opts.mode === "challenge" ? opts.difficulty : null,
+      two_player: opts.mode === "two_player",
+      ai_observer: opts.mode === "study",
+      rogue:
+        opts.mode === "rogue" ||
+        opts.mode === "challenge" ||
+        (opts.mode === "two_player" && Boolean(opts.twoPlayerRogue ?? true)),
+      ai_rogue: opts.mode === "rogue" ? opts.ai_rogue : false,
+      challenge_beta: opts.mode === "challenge",
+      ai_style: opts.ai_style,
+      ai_level_black: opts.ai_level_black,
+      ai_level_white: opts.ai_level_white,
+      ai_style_black: opts.ai_style_black,
+      ai_style_white: opts.ai_style_white
+    };
+    if (opts.mode === "challenge") {
+      payload.challenge_stage = opts.challenge_stage ?? 1;
+      payload.challenge_cards = opts.challenge_cards ?? [];
+      payload.challenge_refreshes = opts.challenge_refreshes ?? 2;
+      payload.challenge_limits = opts.challenge_limits ?? { undo: 3, hint: 3, coach: 2 };
+    }
+    socketRef.current?.send(payload);
+  }, []);
+
+  const selectDraftCard = useCallback((cardId: string) => {
+    socketRef.current?.send({ action: "rogue_select_card", card_id: cardId });
+  }, []);
+
+  const rerollDraftOffer = useCallback(() => {
+    socketRef.current?.send({ action: "challenge_refresh_offer" });
+  }, []);
+
+  const commitPlayPoint = useCallback((hit: BoardHit) => {
+    if (settingsRef.current.soundEnabled) {
+      playStoneSound(false);
+    }
+    setPendingPoint(null);
+    socketRef.current?.send({ action: "play", x: hit.x, y: hit.y });
+  }, []);
+
+  const handleBoardSelect = useCallback(
+    (hit: BoardHit, isTouchPointer: boolean) => {
+      if (!game || reviewIndex !== null || game.game_over || game.ai_observer) return;
+
+      if (targetingMode === "seal") {
+        socketRef.current?.send({ action: "rogue_seal_point", x: hit.x, y: hit.y });
+        return;
+      }
+      if (targetingMode === "puppet") {
+        setTargetingMode("none");
+        socketRef.current?.send({ action: "rogue_use_puppet", x: hit.x, y: hit.y });
+        return;
+      }
+      if (targetingMode === "exchange_from") {
+        const oppVal = game.player_color === "B" ? 2 : 1;
+        if (game.board[hit.y]?.[hit.x] !== oppVal) {
+          pushEvent("请选择一颗对方棋子", "error", true);
+          return;
+        }
+        setExchangeFrom([hit.x, hit.y]);
+        setTargetingMode("exchange_to");
+        return;
+      }
+      if (targetingMode === "exchange_to" && exchangeFrom) {
+        if (game.board[hit.y]?.[hit.x] !== 0) {
+          pushEvent("请选择一个空点放置", "error", true);
+          return;
+        }
+        const [fx, fy] = exchangeFrom;
+        setExchangeFrom(null);
+        setTargetingMode("none");
+        socketRef.current?.send({
+          action: "rogue_use_exchange",
+          from_x: fx,
+          from_y: fy,
+          to_x: hit.x,
+          to_y: hit.y
+        });
+        return;
+      }
+
+      if (!game.two_player && game.current_player !== game.player_color) return;
+      if (game.board[hit.y]?.[hit.x] !== 0) return;
+
+      const isCoarsePointer =
+        typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+      const needsConfirm =
+        settings.touchConfirm === "always" ||
+        (settings.touchConfirm === "auto" && (isTouchPointer || isCoarsePointer));
+
+      if (!needsConfirm) {
+        commitPlayPoint(hit);
+        return;
+      }
+      if (pendingPoint && pendingPoint.x === hit.x && pendingPoint.y === hit.y) {
+        commitPlayPoint(hit);
+        return;
+      }
+      setPendingPoint(hit);
+    },
+    [commitPlayPoint, exchangeFrom, game, pendingPoint, pushEvent, reviewIndex, settings.touchConfirm, targetingMode]
+  );
+
+  const confirmPendingMove = useCallback(() => {
+    if (pendingPoint) commitPlayPoint(pendingPoint);
+  }, [commitPlayPoint, pendingPoint]);
+
+  const cancelPendingMove = useCallback(() => setPendingPoint(null), []);
+  const undoMove = useCallback(() => {
+    setPendingPoint(null);
+    socketRef.current?.send({ action: "undo" });
+  }, []);
+  const passTurn = useCallback(() => {
+    setPendingPoint(null);
+    socketRef.current?.send({ action: "pass" });
+  }, []);
+  const requestHint = useCallback(() => {
+    socketRef.current?.send({ action: "request_hint" });
+  }, []);
+  const scoreGame = useCallback(() => {
+    socketRef.current?.send({ action: "score" });
+  }, []);
+  const resignGame = useCallback(() => {
+    socketRef.current?.send({ action: "resign" });
+  }, []);
+
+  const triggerActiveSkill = useCallback(() => {
+    if (!game || !game.rogue_card) return;
+    const cid = game.rogue_card;
+    if (cid === "twin") {
+      socketRef.current?.send({ action: "rogue_use_twin" });
+    } else if (cid === "coach_mode") {
+      socketRef.current?.send({ action: "rogue_use_coach" });
+    } else if (cid === "puppet") {
+      setTargetingMode((prev) => (prev === "puppet" ? "none" : "puppet"));
+    } else if (cid === "exchange") {
+      setExchangeFrom(null);
+      setTargetingMode((prev) => (prev === "exchange_from" ? "none" : "exchange_from"));
+    }
+  }, [game]);
+
+  const cancelTargeting = useCallback(() => {
+    setTargetingMode("none");
+    setExchangeFrom(null);
+  }, []);
+
+  const proceedNextChallengeStage = useCallback(() => {
+    if (!game || !game.challenge_beta) return;
+    const nextStage = Math.min(5, (game.challenge_stage || 1) + 1);
+    startNewGame({
+      ...lastNewGameOpts,
+      mode: "challenge",
+      challenge_stage: nextStage,
+      challenge_cards: game.challenge_cards,
+      challenge_refreshes: game.challenge_refreshes,
+      challenge_limits: game.challenge_limits
+    });
+  }, [game, lastNewGameOpts, startNewGame]);
+
+  // Review / SGF display computation
+  const reviewMoves = importedSgf ? importedSgf.moves : game?.moves_list ?? null;
+  const reviewSize: BoardSize = importedSgf ? importedSgf.size : game?.size ?? 19;
+  const reviewKomi = importedSgf ? importedSgf.komi : game?.komi ?? 7.5;
+
+  const { displayedBoard, displayedCaptures, displayedLastMove, displayedMovesList } = useMemo(() => {
+    if (reviewIndex !== null && reviewMoves) {
+      const replayed = replayGoHistory(
+        reviewSize,
+        importedSgf ? 0 : game?.handicap ?? 0,
+        reviewMoves,
+        reviewIndex
+      );
+      return {
+        displayedBoard: replayed.board,
+        displayedCaptures: replayed.captures,
+        displayedLastMove: replayed.lastMove,
+        displayedMovesList: reviewMoves.slice(0, reviewIndex)
+      };
+    }
+    if (!game) {
+      return {
+        displayedBoard: emptyBoard(19),
+        displayedCaptures: { B: 0, W: 0 },
+        displayedLastMove: null,
+        displayedMovesList: [] as [StoneColor, string][]
+      };
+    }
+    return {
+      displayedBoard: game.board,
+      displayedCaptures: game.captures,
+      displayedLastMove: game.last_move,
+      displayedMovesList: game.moves_list
+    };
+  }, [game, importedSgf, reviewIndex, reviewMoves, reviewSize]);
+
+  const setReviewStep = useCallback(
+    (step: number | null) => {
+      if (step === null) {
+        if (importedSgf) setImportedSgf(null);
+        setReviewIndex(null);
+        return;
+      }
+      const total = reviewMoves?.length ?? 0;
+      setReviewIndex(Math.max(0, Math.min(total, step)));
+    },
+    [importedSgf, reviewMoves]
+  );
+
+  const analyzeCurrentReview = useCallback(() => {
+    if (reviewIndex === null || !reviewMoves) return;
+    socketRef.current?.send({
+      action: "load_position",
+      size: reviewSize,
+      komi: reviewKomi,
+      moves: reviewMoves.slice(0, reviewIndex)
+    });
+  }, [reviewIndex, reviewKomi, reviewMoves, reviewSize]);
+
+  const importSgfText = useCallback(
+    (text: string) => {
+      const parsed = parseSgf(text);
+      if (parsed.moves.length === 0) {
+        pushEvent("未在 SGF 文件中解析到有效手顺", "error", true);
+        return;
+      }
+      setImportedSgf(parsed);
+      setReviewIndex(parsed.moves.length);
+      setNewGameOpen(false);
+      setMobileSheetOpen(false);
+      pushEvent(`已加载 SGF 棋谱（${parsed.size} 路，共 ${parsed.moves.length} 手）`, "good", true);
+    },
+    [pushEvent]
+  );
+
+  const exportCurrentSgf = useCallback(() => {
+    const moves = reviewMoves ?? game?.moves_list ?? [];
+    const content = buildClientSgf(reviewSize, reviewKomi, moves);
+    downloadSgfFile(`rogue-go-${gameId}.sgf`, content);
+  }, [game?.moves_list, gameId, reviewKomi, reviewMoves, reviewSize]);
+
+  const restartKataGo = useCallback(async () => {
+    await postControlAction("/restart_katago", status?.desktop_exit_token);
+    await refreshStatus();
+  }, [refreshStatus, status?.desktop_exit_token]);
+
+  const stopKataGo = useCallback(async () => {
+    await postControlAction("/stop_katago", status?.desktop_exit_token);
+    await refreshStatus();
+  }, [refreshStatus, status?.desktop_exit_token]);
+
+  const updateIdleTimeout = useCallback(
+    async (seconds: number) => {
+      await postIdleTimeout(seconds, status?.desktop_exit_token);
+      await refreshStatus();
+    },
+    [refreshStatus, status?.desktop_exit_token]
+  );
+
+  const exitDesktopApp = useCallback(async () => {
+    if (!status?.desktop_exit_token) return;
+    await postControlAction("/desktop_exit", status.desktop_exit_token);
+  }, [status?.desktop_exit_token]);
+
+  const value: GameContextValue = {
+    status,
+    gpu,
+    ranks,
+    catalogCards,
+    localePack,
+    settings,
+    updateSettings,
+    socketStatus,
+    gameId,
+    game,
+    analysis,
+    winrateHistory,
+    pendingOffer,
+    sealRemaining,
+    targetingMode,
+    exchangeFrom,
+    pendingPoint,
+    quickthinkLeft,
+    lastImpact,
+    evolvedBanner,
+    events,
+    toasts,
+    dismissToast,
+    gameOverInfo,
+    lastNewGameOpts,
+    reviewMoves,
+    reviewSize,
+    reviewKomi,
+    reviewIndex,
+    displayedBoard,
+    displayedCaptures,
+    displayedLastMove,
+    displayedMovesList,
+    setReviewStep,
+    analyzeCurrentReview,
+    importSgfText,
+    exportCurrentSgf,
+    newGameOpen,
+    setNewGameOpen,
+    settingsOpen,
+    setSettingsOpen,
+    wikiOpen,
+    setWikiOpen,
+    mobileSheetOpen,
+    setMobileSheetOpen,
+    closeGameOverModal: () => setGameOverInfo(null),
+    startNewGame,
+    selectDraftCard,
+    rerollDraftOffer,
+    handleBoardSelect,
+    confirmPendingMove,
+    cancelPendingMove,
+    undoMove,
+    passTurn,
+    requestHint,
+    scoreGame,
+    resignGame,
+    triggerActiveSkill,
+    cancelTargeting,
+    proceedNextChallengeStage,
+    restartKataGo,
+    stopKataGo,
+    updateIdleTimeout,
+    exitDesktopApp
+  };
+
+  return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+}
+
+export function useGame(): GameContextValue {
+  const ctx = useContext(GameContext);
+  if (!ctx) throw new Error("useGame must be used inside GameProvider");
+  return ctx;
+}

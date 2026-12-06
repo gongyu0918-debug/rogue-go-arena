@@ -1,77 +1,399 @@
-import type { Stone } from "../types/game";
+import type { BoardTheme, StoneColor, TopMove } from "../contracts/protocol";
+import { GTP_LETTERS, gtpToCoord } from "./coordinates";
 import type { BoardMetrics } from "./metrics";
 
-export function drawBoard(ctx: CanvasRenderingContext2D, metrics: BoardMetrics, boardSize: number): void {
-  const { size, pad, cell } = metrics;
-  const boardGradient = ctx.createLinearGradient(0, 0, size, size);
-  boardGradient.addColorStop(0, "#c99d56");
-  boardGradient.addColorStop(0.52, "#e4bd73");
-  boardGradient.addColorStop(1, "#9c6b35");
-  ctx.fillStyle = boardGradient;
+export interface BoardRenderState {
+  board: number[][];
+  boardSize: number;
+  theme: BoardTheme;
+  showCoords: boolean;
+  showMoveNumbers: boolean;
+  showOwnership: boolean;
+  showHints: boolean;
+  nextColor: StoneColor;
+  movesList: [StoneColor, string][];
+  lastMoveCoord: { x: number; y: number } | null;
+  koPoint: [number, number] | null;
+  ownership: number[][];
+  topMoves: TopMove[];
+  rogueSealPoints: [number, number][];
+  aiRogueSealPoints: [number, number][];
+  josekiTargets: [number, number][];
+  josekiDone: boolean;
+  puppetTarget: [number, number] | null;
+  exchangeSource: [number, number] | null;
+  previewPoint: { x: number; y: number; confirmPending?: boolean } | null;
+}
+
+const _textureCache = new Map<string, HTMLImageElement | null>();
+
+function getTexture(src: string, onLoad: () => void): HTMLImageElement | null {
+  if (typeof Image === "undefined") return null;
+  if (_textureCache.has(src)) {
+    const img = _textureCache.get(src) ?? null;
+    return img && img.complete && img.naturalWidth > 0 ? img : null;
+  }
+  const img = new Image();
+  _textureCache.set(src, img);
+  img.onload = onLoad;
+  img.onerror = () => _textureCache.set(src, null);
+  img.src = src;
+  return null;
+}
+
+function drawSurface(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  theme: BoardTheme,
+  onTextureLoaded: () => void
+): void {
+  if (theme === "kaya" || theme === "walnut") {
+    const texPath =
+      theme === "kaya"
+        ? "/static/assets/textures/board-kaya-classic-v1.webp"
+        : "/static/assets/textures/ui-dark-wood-v1.webp";
+    const img = getTexture(texPath, onTextureLoaded);
+    if (img) {
+      ctx.drawImage(img, 0, 0, size, size);
+      if (theme === "walnut") {
+        ctx.fillStyle = "rgba(18, 12, 8, 0.22)";
+        ctx.fillRect(0, 0, size, size);
+      } else {
+        ctx.fillStyle = "rgba(235, 198, 130, 0.08)";
+        ctx.fillRect(0, 0, size, size);
+      }
+      return;
+    }
+  }
+
+  const grad = ctx.createLinearGradient(0, 0, size, size);
+  if (theme === "hinoki") {
+    grad.addColorStop(0, "#ead6a7");
+    grad.addColorStop(0.5, "#dfc48a");
+    grad.addColorStop(1, "#cca96a");
+  } else if (theme === "walnut") {
+    grad.addColorStop(0, "#755237");
+    grad.addColorStop(0.55, "#63422a");
+    grad.addColorStop(1, "#4e331f");
+  } else if (theme === "slate") {
+    grad.addColorStop(0, "#d9dfe4");
+    grad.addColorStop(0.5, "#cbd3db");
+    grad.addColorStop(1, "#bac4cf");
+  } else {
+    grad.addColorStop(0, "#dfb772");
+    grad.addColorStop(0.52, "#cfa055");
+    grad.addColorStop(1, "#b8873d");
+  }
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
-  ctx.fillStyle = "rgba(72, 38, 12, 0.16)";
-  for (let i = 0; i < 26; i += 1) {
-    const y = (i / 26) * size;
-    ctx.fillRect(0, y, size, 1);
-  }
-
-  ctx.strokeStyle = "rgba(47, 24, 6, 0.82)";
-  ctx.lineWidth = 1.2;
-  for (let i = 0; i < boardSize; i += 1) {
-    const p = pad + i * cell;
-    ctx.beginPath();
-    ctx.moveTo(p, pad);
-    ctx.lineTo(p, size - pad);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(pad, p);
-    ctx.lineTo(size - pad, p);
-    ctx.stroke();
-  }
-
-  const hoshi = boardSize === 19 ? [3, 9, 15] : boardSize === 13 ? [3, 6, 9] : [2, 4, 6];
-  ctx.fillStyle = "rgba(47, 24, 6, 0.9)";
-  for (const x of hoshi) {
-    for (const y of hoshi) {
-      ctx.beginPath();
-      ctx.arc(pad + x * cell, pad + y * cell, Math.max(2.5, cell * 0.08), 0, Math.PI * 2);
-      ctx.fill();
+  if (theme !== "slate") {
+    ctx.fillStyle = theme === "walnut" ? "rgba(255, 224, 185, 0.04)" : "rgba(92, 52, 16, 0.05)";
+    for (let i = 0; i < 36; i += 1) {
+      const y = (i / 36) * size;
+      ctx.fillRect(0, y, size, 1);
     }
   }
 }
 
-export function drawStone(ctx: CanvasRenderingContext2D, metrics: BoardMetrics, stone: Stone): void {
-  const { pad, cell } = metrics;
-  const cx = pad + stone.x * cell;
-  const cy = pad + stone.y * cell;
-  const radius = cell * 0.43;
-  const gradient = ctx.createRadialGradient(
-    cx - radius * 0.35,
-    cy - radius * 0.45,
-    radius * 0.1,
-    cx,
-    cy,
-    radius
-  );
+export function renderGoBoard(
+  ctx: CanvasRenderingContext2D,
+  metrics: BoardMetrics,
+  state: BoardRenderState,
+  onTextureLoaded: () => void
+): void {
+  const { size, pad, cell } = metrics;
+  const { boardSize, theme } = state;
+  const isDarkSurface = theme === "walnut";
+  const inkColor = isDarkSurface
+    ? "rgba(245, 232, 212, 0.78)"
+    : theme === "slate"
+      ? "rgba(24, 34, 46, 0.86)"
+      : "rgba(44, 24, 8, 0.85)";
+  const coordColor = isDarkSurface
+    ? "rgba(242, 226, 200, 0.72)"
+    : theme === "slate"
+      ? "rgba(42, 56, 72, 0.8)"
+      : "rgba(58, 34, 12, 0.78)";
 
-  if (stone.color === "black") {
-    gradient.addColorStop(0, "#56504a");
-    gradient.addColorStop(0.42, "#181612");
-    gradient.addColorStop(1, "#050403");
-  } else {
-    gradient.addColorStop(0, "#ffffff");
-    gradient.addColorStop(0.55, "#ded8cf");
-    gradient.addColorStop(1, "#9f978d");
+  ctx.clearRect(0, 0, size, size);
+  drawSurface(ctx, size, theme, onTextureLoaded);
+
+  // Subtle inset rim shadow
+  ctx.strokeStyle = isDarkSurface ? "rgba(255, 236, 205, 0.14)" : "rgba(45, 24, 8, 0.18)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, size - 2, size - 2);
+
+  // Ownership heatmap overlay
+  if (state.showOwnership && state.ownership.length === boardSize) {
+    const sq = cell * 0.82;
+    for (let y = 0; y < boardSize; y += 1) {
+      const row = state.ownership[y];
+      if (!row || row.length !== boardSize) continue;
+      for (let x = 0; x < boardSize; x += 1) {
+        const val = row[x];
+        if (Math.abs(val) < 0.12) continue;
+        const alpha = Math.min(0.45, Math.abs(val) * 0.45);
+        ctx.fillStyle = val > 0 ? `rgba(16, 18, 20, ${alpha})` : `rgba(255, 252, 244, ${alpha})`;
+        const cx = pad + x * cell;
+        const cy = pad + y * cell;
+        ctx.fillRect(cx - sq / 2, cy - sq / 2, sq, sq);
+      }
+    }
   }
 
-  ctx.fillStyle = "rgba(0, 0, 0, 0.24)";
-  ctx.beginPath();
-  ctx.ellipse(cx + radius * 0.1, cy + radius * 0.14, radius * 0.96, radius * 0.84, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Grid lines
+  ctx.strokeStyle = inkColor;
+  for (let i = 0; i < boardSize; i += 1) {
+    const p = Math.round(pad + i * cell) + 0.5;
+    const start = Math.round(pad) + 0.5;
+    const end = Math.round(size - pad) + 0.5;
+    ctx.lineWidth = i === 0 || i === boardSize - 1 ? 1.5 : 1;
+    ctx.beginPath();
+    ctx.moveTo(p, start);
+    ctx.lineTo(p, end);
+    ctx.stroke();
 
-  ctx.fillStyle = gradient;
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(start, p);
+    ctx.lineTo(end, p);
+    ctx.stroke();
+  }
+
+  // Star points (Hoshi)
+  const hoshi = boardSize === 19 ? [3, 9, 15] : boardSize === 13 ? [3, 6, 9] : [2, 4, 6];
+  ctx.fillStyle = inkColor;
+  const hoshiR = Math.max(2.2, Math.min(4.2, cell * 0.095));
+  for (const hx of hoshi) {
+    for (const hy of hoshi) {
+      ctx.beginPath();
+      ctx.arc(pad + hx * cell, pad + hy * cell, hoshiR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Coordinates
+  if (state.showCoords) {
+    const fontSize = Math.max(9, Math.min(13, Math.round(cell * 0.34)));
+    ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    ctx.fillStyle = coordColor;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const edgeOffset = Math.max(10, Math.round(pad * 0.45));
+    for (let i = 0; i < boardSize; i += 1) {
+      const p = pad + i * cell;
+      const letter = GTP_LETTERS[i] ?? "";
+      const rowNum = String(boardSize - i);
+      ctx.fillText(letter, p, edgeOffset);
+      ctx.fillText(letter, p, size - edgeOffset);
+      ctx.fillText(rowNum, edgeOffset, p);
+      ctx.fillText(rowNum, size - edgeOffset, p);
+    }
+  }
+
+  // Rogue board point zones
+  const drawCrossZone = (points: [number, number][], stroke: string, fill: string) => {
+    for (const [px, py] of points) {
+      const cx = pad + px * cell;
+      const cy = pad + py * cell;
+      const r = cell * 0.32;
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.45, cy - r * 0.45);
+      ctx.lineTo(cx + r * 0.45, cy + r * 0.45);
+      ctx.moveTo(cx + r * 0.45, cy - r * 0.45);
+      ctx.lineTo(cx - r * 0.45, cy + r * 0.45);
+      ctx.stroke();
+    }
+  };
+
+  drawCrossZone(state.rogueSealPoints, "rgba(220, 62, 62, 0.9)", "rgba(220, 62, 62, 0.14)");
+  drawCrossZone(state.aiRogueSealPoints, "rgba(168, 85, 247, 0.9)", "rgba(168, 85, 247, 0.14)");
+
+  if (!state.josekiDone && state.josekiTargets.length > 0) {
+    ctx.strokeStyle = "rgba(32, 168, 120, 0.92)";
+    ctx.lineWidth = 2;
+    for (const [jx, jy] of state.josekiTargets) {
+      if (state.board[jy]?.[jx] !== 0) continue;
+      const cx = pad + jx * cell;
+      const cy = pad + jy * cell;
+      const r = cell * 0.28;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r, cy);
+      ctx.lineTo(cx, cy + r);
+      ctx.lineTo(cx - r, cy);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  }
+
+  if (state.puppetTarget) {
+    const [tx, ty] = state.puppetTarget;
+    const cx = pad + tx * cell;
+    const cy = pad + ty * cell;
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.95)";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, cell * 0.36, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Build move number lookup if toggled
+  const moveNums = new Map<string, number>();
+  if (state.showMoveNumbers) {
+    state.movesList.forEach(([_, gtp], idx) => {
+      const c = gtpToCoord(gtp, boardSize);
+      if (c) {
+        moveNums.set(`${c.x},${c.y}`, idx + 1);
+      }
+    });
+  }
+
+  // Draw stones
+  const stoneRadius = cell * 0.46;
+  for (let y = 0; y < boardSize; y += 1) {
+    const row = state.board[y];
+    if (!row) continue;
+    for (let x = 0; x < boardSize; x += 1) {
+      const cellVal = row[x];
+      if (cellVal !== 1 && cellVal !== 2) continue;
+      const cx = pad + x * cell;
+      const cy = pad + y * cell;
+      const isBlack = cellVal === 1;
+
+      // Shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(
+        cx + stoneRadius * 0.1,
+        cy + stoneRadius * 0.15,
+        stoneRadius * 0.98,
+        stoneRadius * 0.9,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+
+      // Stone body
+      const grad = ctx.createRadialGradient(
+        cx - stoneRadius * 0.34,
+        cy - stoneRadius * 0.38,
+        stoneRadius * 0.08,
+        cx,
+        cy,
+        stoneRadius
+      );
+      if (isBlack) {
+        grad.addColorStop(0, "#5e5a54");
+        grad.addColorStop(0.35, "#23211e");
+        grad.addColorStop(1, "#090807");
+      } else {
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.65, "#ebe7df");
+        grad.addColorStop(1, "#b8b1a6");
+      }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, stoneRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = isBlack ? "rgba(0,0,0,0.45)" : "rgba(105,96,84,0.45)";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      // Move number OR last move marker
+      const moveNum = moveNums.get(`${x},${y}`);
+      const isLast = state.lastMoveCoord && state.lastMoveCoord.x === x && state.lastMoveCoord.y === y;
+      if (moveNum !== undefined) {
+        const fontPx = Math.max(9, Math.min(13, Math.round(stoneRadius * 0.92)));
+        ctx.font = `700 ${fontPx}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = isLast ? (isBlack ? "#f5c26b" : "#c2410c") : isBlack ? "#f4efe6" : "#1c1917";
+        ctx.fillText(String(moveNum), cx, cy + 0.5);
+      } else if (isLast) {
+        ctx.strokeStyle = isBlack ? "#f5c26b" : "#c2410c";
+        ctx.lineWidth = Math.max(1.6, stoneRadius * 0.14);
+        ctx.beginPath();
+        ctx.arc(cx, cy, stoneRadius * 0.42, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (state.exchangeSource && state.exchangeSource[0] === x && state.exchangeSource[1] === y) {
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, stoneRadius * 1.06, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Ko marker
+  if (state.koPoint) {
+    const [kx, ky] = state.koPoint;
+    if (state.board[ky]?.[kx] === 0) {
+      const cx = pad + kx * cell;
+      const cy = pad + ky * cell;
+      const r = cell * 0.22;
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(cx - r, cy - r, r * 2, r * 2);
+    }
+  }
+
+  // AI hint badges
+  if (state.showHints && state.topMoves.length > 0) {
+    const hints = state.topMoves
+      .filter((m) => m.x !== null && m.y !== null && state.board[m.y!]?.[m.x!] === 0)
+      .slice(0, 3);
+    hints.forEach((hint, idx) => {
+      const cx = pad + hint.x! * cell;
+      const cy = pad + hint.y! * cell;
+      const r = stoneRadius * 0.72;
+      ctx.fillStyle = idx === 0 ? "rgba(34, 197, 94, 0.9)" : "rgba(217, 155, 38, 0.86)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      const fontPx = Math.max(9, Math.round(r * 1.1));
+      ctx.font = `700 ${fontPx}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillStyle = "#08140e";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(idx + 1), cx, cy + 0.5);
+    });
+  }
+
+  // Hover or touch pending preview stone
+  if (state.previewPoint) {
+    const { x, y, confirmPending } = state.previewPoint;
+    if (state.board[y]?.[x] === 0) {
+      const cx = pad + x * cell;
+      const cy = pad + y * cell;
+      const r = stoneRadius;
+      ctx.save();
+      ctx.globalAlpha = confirmPending ? 0.72 : 0.45;
+      ctx.fillStyle = state.nextColor === "B" ? "#151311" : "#f7f4ec";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = confirmPending ? "#22c55e" : "rgba(47, 158, 118, 0.85)";
+      ctx.lineWidth = confirmPending ? 2.4 : 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * (confirmPending ? 1.14 : 1.05), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
 }

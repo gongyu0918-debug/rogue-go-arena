@@ -1,96 +1,227 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { BoardClick, Stone } from "../types/game";
-import { nearestPoint } from "./input";
+import type { BoardTheme, StoneColor, TopMove } from "../contracts/protocol";
+import { gtpToCoord } from "./coordinates";
+import { nearestPoint, type BoardHit } from "./input";
 import { getBoardCssSize, getMetrics } from "./metrics";
-import { drawBoard, drawStone } from "./renderer";
+import { renderGoBoard } from "./renderer";
 
 interface BoardCanvasProps {
+  board: number[][];
   boardSize: number;
-  stones: Stone[];
-  onPointClick: (point: BoardClick) => void;
+  theme: BoardTheme;
+  showCoords: boolean;
+  showMoveNumbers: boolean;
+  showOwnership: boolean;
+  showHints: boolean;
+  nextColor: StoneColor;
+  movesList: [StoneColor, string][];
+  lastMove: [StoneColor, string] | null;
+  koPoint: [number, number, number] | [number, number] | null;
+  ownership: number[][];
+  topMoves: TopMove[];
+  rogueSealPoints: [number, number][];
+  aiRogueSealPoints: [number, number][];
+  josekiTargets: [number, number][];
+  josekiDone: boolean;
+  puppetTarget: [number, number] | null;
+  exchangeSource: [number, number] | null;
+  pendingPoint: { x: number; y: number } | null;
+  interactive: boolean;
+  onSelectPoint: (hit: BoardHit, isTouch: boolean) => void;
 }
 
-export function BoardCanvas({ boardSize, stones, onPointClick }: BoardCanvasProps) {
+export function BoardCanvas({
+  board,
+  boardSize,
+  theme,
+  showCoords,
+  showMoveNumbers,
+  showOwnership,
+  showHints,
+  nextColor,
+  movesList,
+  lastMove,
+  koPoint,
+  ownership,
+  topMoves,
+  rogueSealPoints,
+  aiRogueSealPoints,
+  josekiTargets,
+  josekiDone,
+  puppetTarget,
+  exchangeSource,
+  pendingPoint,
+  interactive,
+  onSelectPoint
+}: BoardCanvasProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const wrapRef = useRef<HTMLDivElement | null>(null);
-  const [hover, setHover] = useState<BoardClick | null>(null);
+  const [hover, setHover] = useState<BoardHit | null>(null);
+  const [textureTick, setTextureTick] = useState(0);
+  const activePointerId = useRef<number | null>(null);
+
+  const drawNow = useCallback(() => {
+    const stage = stageRef.current;
+    const canvas = canvasRef.current;
+    if (!stage || !canvas) return;
+    const rect = stage.getBoundingClientRect();
+    const cssSize = getBoardCssSize(rect.width, rect.height);
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const targetW = Math.round(cssSize * dpr);
+    const targetH = Math.round(cssSize * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    canvas.style.width = `${cssSize}px`;
+    canvas.style.height = `${cssSize}px`;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const lastMoveCoord = lastMove ? gtpToCoord(lastMove[1], boardSize) : null;
+    const preview = pendingPoint
+      ? { x: pendingPoint.x, y: pendingPoint.y, confirmPending: true }
+      : interactive && hover
+        ? { x: hover.x, y: hover.y, confirmPending: false }
+        : null;
+
+    renderGoBoard(
+      ctx,
+      getMetrics(cssSize, boardSize, showCoords),
+      {
+        board,
+        boardSize,
+        theme,
+        showCoords,
+        showMoveNumbers,
+        showOwnership,
+        showHints,
+        nextColor,
+        movesList,
+        lastMoveCoord,
+        koPoint: koPoint ? [koPoint[0], koPoint[1]] : null,
+        ownership,
+        topMoves,
+        rogueSealPoints,
+        aiRogueSealPoints,
+        josekiTargets,
+        josekiDone,
+        puppetTarget,
+        exchangeSource,
+        previewPoint: preview
+      },
+      () => setTextureTick((n) => n + 1)
+    );
+  }, [
+    aiRogueSealPoints,
+    board,
+    boardSize,
+    exchangeSource,
+    hover,
+    interactive,
+    josekiDone,
+    josekiTargets,
+    koPoint,
+    lastMove,
+    movesList,
+    nextColor,
+    ownership,
+    pendingPoint,
+    puppetTarget,
+    rogueSealPoints,
+    showCoords,
+    showHints,
+    showMoveNumbers,
+    showOwnership,
+    theme,
+    topMoves,
+    textureTick
+  ]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const wrap = wrapRef.current;
-    if (!canvas || !wrap) {
-      return;
-    }
+    drawNow();
+  }, [drawNow]);
 
-    const draw = () => {
-      const rect = wrap.getBoundingClientRect();
-      const cssSize = getBoardCssSize(rect.width);
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.round(cssSize * dpr);
-      canvas.height = Math.round(cssSize * dpr);
-      canvas.style.width = `${cssSize}px`;
-      canvas.style.height = `${cssSize}px`;
-
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        return;
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const metrics = getMetrics(cssSize, boardSize);
-      drawBoard(ctx, metrics, boardSize);
-      for (const stone of stones) {
-        drawStone(ctx, metrics, stone);
-      }
-
-      if (hover) {
-        ctx.strokeStyle = "rgba(18, 124, 130, 0.95)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(metrics.pad + hover.x * metrics.cell, metrics.pad + hover.y * metrics.cell, metrics.cell * 0.5, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    };
-
-    draw();
-    const observer = new ResizeObserver(draw);
-    observer.observe(wrap);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const observer = new ResizeObserver(() => drawNow());
+    observer.observe(stage);
     return () => observer.disconnect();
-  }, [boardSize, hover, stones]);
+  }, [drawNow]);
 
-  const handlePointerMove = useCallback(
-    (event: React.PointerEvent<HTMLCanvasElement>) => {
-      const rect = event.currentTarget.getBoundingClientRect();
-      setHover(nearestPoint(event.clientX, event.clientY, rect, boardSize));
+  const hitFromEvent = useCallback(
+    (clientX: number, clientY: number): BoardHit | null => {
+      const canvas = canvasRef.current;
+      if (!canvas) return null;
+      return nearestPoint(clientX, clientY, canvas.getBoundingClientRect(), boardSize, showCoords);
     },
-    [boardSize]
+    [boardSize, showCoords]
   );
-
-  const handlePointerLeave = useCallback(() => {
-    setHover(null);
-  }, []);
 
   const handlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLCanvasElement>) => {
-      const rect = event.currentTarget.getBoundingClientRect();
-      const point = nearestPoint(event.clientX, event.clientY, rect, boardSize);
-      if (point) {
-        onPointClick(point);
+      if (!interactive) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      activePointerId.current = event.pointerId;
+      if (event.pointerType !== "mouse") {
+        const hit = hitFromEvent(event.clientX, event.clientY);
+        setHover(hit);
       }
     },
-    [boardSize, onPointClick]
+    [hitFromEvent, interactive]
   );
 
+  const handlePointerMove = useCallback(
+    (event: React.PointerEvent<HTMLCanvasElement>) => {
+      if (!interactive) {
+        if (hover) setHover(null);
+        return;
+      }
+      if (event.pointerType === "mouse" || activePointerId.current === event.pointerId) {
+        setHover(hitFromEvent(event.clientX, event.clientY));
+      }
+    },
+    [hitFromEvent, hover, interactive]
+  );
+
+  const handlePointerUp = useCallback(
+    (event: React.PointerEvent<HTMLCanvasElement>) => {
+      if (!interactive) return;
+      if (activePointerId.current !== null && activePointerId.current !== event.pointerId) return;
+      activePointerId.current = null;
+      const hit = hitFromEvent(event.clientX, event.clientY);
+      const isTouch = event.pointerType === "touch" || event.pointerType === "pen";
+      if (isTouch) setHover(null);
+      if (hit) {
+        onSelectPoint(hit, isTouch);
+      }
+    },
+    [hitFromEvent, interactive, onSelectPoint]
+  );
+
+  const handlePointerCancel = useCallback(() => {
+    activePointerId.current = null;
+    setHover(null);
+  }, []);
+
   return (
-    <div className="board-shell" ref={wrapRef}>
-      <canvas
-        aria-label="Go board preview"
-        className="board-canvas"
-        data-testid="react-board-canvas"
-        onPointerDown={handlePointerDown}
-        onPointerLeave={handlePointerLeave}
-        onPointerMove={handlePointerMove}
-        ref={canvasRef}
-      />
+    <div className="board-stage" ref={stageRef}>
+      <div className="board-frame">
+        <canvas
+          aria-label="Go board"
+          className="board-canvas"
+          data-testid="go-board-canvas"
+          onPointerCancel={handlePointerCancel}
+          onPointerDown={handlePointerDown}
+          onPointerLeave={() => setHover(null)}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          ref={canvasRef}
+        />
+      </div>
     </div>
   );
 }
