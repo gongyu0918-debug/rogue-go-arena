@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from platformdirs import user_data_dir
+from app.engine.paths import user_data_dir
 
 SUPPORTED_LOCALES = ("zh-CN", "en-US", "ja-JP", "ko-KR", "zh-TW", "fr-FR", "de-DE")
 CARD_REQUIRED_FIELDS = ("name", "desc", "icon")
