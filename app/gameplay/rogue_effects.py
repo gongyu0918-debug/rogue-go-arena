@@ -1,15 +1,16 @@
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass
 import random
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 import app.config.gameplay as gameplay_config
+from app.data.cards import challenge_card_category, challenge_category_counts
+from app.domain.event_text import CORNER_IDS, event_text
 from app.gameplay.effect_utils import (
     adjacent8_points,
-    adjacent_points,
     clear_random_enemy_stones,
     diamond_points,
     find_corner_with_min_stones,
@@ -23,19 +24,16 @@ from app.gameplay.effect_utils import (
     get_star_points,
     is_safe_bonus_point,
     line_endpoints,
-    player_non_pass_coords,
     pick_joseki_targets,
+    player_non_pass_coords,
     random_hidden_center,
     set_points_to_color,
     shape_center,
     spawn_bonus_points,
     spawn_random_owned_stones,
 )
-from app.data.cards import challenge_card_category, challenge_category_counts
-from app.domain.event_text import CORNER_IDS, event_text
 from app.gameplay.quickthink_window import arm_quickthink_window
 from app.gameplay.turn_modifiers import get_player_bonus_forbidden_points
-
 
 ShufflePointsFn = Callable[[list[tuple[int, int]]], None]
 CoordFormatter = Callable[[int, int, int], str | None]
@@ -232,8 +230,9 @@ def apply_ai_rogue_card_activation(
     get_blackhole_points_fn: PointListFn = get_blackhole_points,
     get_golden_corner_points_fn: GoldenCornerFn = get_golden_corner_points,
     refresh_ai_rogue_player_turn_fn: RefreshAiRogueTurnFn,
-    golden_corner_span: int = gameplay_config.ROGUE_GOLDEN_CORNER_SPAN,
+    golden_corner_span: int | None = None,
 ) -> None:
+    span = gameplay_config.ROGUE_GOLDEN_CORNER_SPAN if golden_corner_span is None else golden_corner_span
     game.ai_rogue_enabled = True
     game.ai_rogue_card = card_id
     game.ai_rogue_seal_points = []
@@ -246,7 +245,7 @@ def apply_ai_rogue_card_activation(
         game.ai_rogue_seal_points = get_golden_corner_points_fn(
             game.size,
             corner,
-            golden_corner_span,
+            span,
         )
     elif card_id == "fog":
         refresh_ai_rogue_player_turn_fn(game)
@@ -266,10 +265,13 @@ def apply_challenge_rogue_loadout(
     pick_joseki_targets_fn: JosekiTargetsFn = pick_joseki_targets,
     random_hidden_center_fn: HiddenCenterFn = random_hidden_center,
     diamond_points_fn: DiamondPointsFn = diamond_points,
-    golden_corner_span: int = gameplay_config.ROGUE_GOLDEN_CORNER_SPAN,
-    joseki_target_count: int = gameplay_config.ROGUE_JOSEKI_TARGET_COUNT,
-    godhand_radius: int = gameplay_config.ROGUE_GODHAND_RADIUS,
+    golden_corner_span: int | None = None,
+    joseki_target_count: int | None = None,
+    godhand_radius: int | None = None,
 ) -> ChallengeRogueLoadoutResult:
+    span = gameplay_config.ROGUE_GOLDEN_CORNER_SPAN if golden_corner_span is None else golden_corner_span
+    target_count = gameplay_config.ROGUE_JOSEKI_TARGET_COUNT if joseki_target_count is None else joseki_target_count
+    gh_radius = gameplay_config.ROGUE_GODHAND_RADIUS if godhand_radius is None else godhand_radius
     if active_use_bonus_fn is None:
         active_use_bonus_fn = challenge_active_use_bonus
     if challenge_zone_points_fn is None:
@@ -304,18 +306,18 @@ def apply_challenge_rogue_loadout(
             game.rogue_seal_points.extend(
                 challenge_zone_points_fn(
                     game,
-                    get_golden_corner_points_fn(game.size, corner, golden_corner_span),
+                    get_golden_corner_points_fn(game.size, corner, span),
                 )
             )
         elif card_id == "joseki_ocd" and not game.rogue_joseki_targets:
-            game.rogue_joseki_targets = pick_joseki_targets_fn(game.size, joseki_target_count)
+            game.rogue_joseki_targets = pick_joseki_targets_fn(game.size, target_count)
         elif card_id == "god_hand" and not game.rogue_godhand_trigger:
             rng = make_rng()
             game.rogue_godhand_center = random_hidden_center_fn(game.size, 2, rng)
             game.rogue_godhand_trigger = diamond_points_fn(
                 game.rogue_godhand_center[0],
                 game.rogue_godhand_center[1],
-                godhand_radius,
+                gh_radius,
                 game.size,
             )
         elif card_id == "quickthink" and game.current_player == game.player_color:
@@ -1145,7 +1147,7 @@ def apply_rogue_five_in_row(
     *,
     shuffle_points: ShufflePointsFn = random.shuffle,
     should_bonus_derivative_fn: Callable[[Any], bool] = challenge_should_bonus_derivative,
-    support_stones: int = gameplay_config.ROGUE_FIVE_IN_ROW_SUPPORT_STONES,
+    support_stones: int | None = None,
 ) -> RogueBoardEffectResult:
     del should_bonus_derivative_fn, support_stones
 
@@ -1201,19 +1203,21 @@ def apply_rogue_last_stand(
     *,
     rng: random.Random | None = None,
     forbidden_points: set[tuple[int, int]] | None = None,
-    clear_count: int = gameplay_config.ROGUE_LAST_STAND_CLEAR_COUNT,
-    spawn_count: int = gameplay_config.ROGUE_LAST_STAND_SPAWN_COUNT,
+    clear_count: int | None = None,
+    spawn_count: int | None = None,
 ) -> RogueBoardEffectResult:
     if game.rogue_last_stand_done.get(color):
         return RogueBoardEffectResult(False, [], [])
 
+    eff_clear = gameplay_config.ROGUE_LAST_STAND_CLEAR_COUNT if clear_count is None else clear_count
+    eff_spawn = gameplay_config.ROGUE_LAST_STAND_SPAWN_COUNT if spawn_count is None else spawn_count
     rng = random.Random(time.time_ns()) if rng is None else rng
     area = get_square_points(center[0], center[1], 1, game.size)
-    cleared = clear_random_enemy_stones(game, color, clear_count, rng, area=area)
+    cleared = clear_random_enemy_stones(game, color, eff_clear, rng, area=area)
     changed = spawn_random_owned_stones(
         game,
         color,
-        spawn_count,
+        eff_spawn,
         rng,
         area=area,
         forbidden=forbidden_points,

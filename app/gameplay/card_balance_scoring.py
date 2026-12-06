@@ -4,7 +4,6 @@ from dataclasses import dataclass, field
 from statistics import mean
 from typing import Any
 
-
 BOARD_AREA = 19 * 19
 TARGET_AI_MIN = 42.0
 TARGET_AI_MAX = 72.0

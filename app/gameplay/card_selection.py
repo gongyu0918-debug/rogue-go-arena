@@ -2,26 +2,21 @@ from __future__ import annotations
 
 import random
 import time
-from typing import Optional
 
 from app.config import gameplay as gameplay_config
 from app.data.cards import (
     CHALLENGE_BETA_POOL,
     ROGUE_FEATURED_CARDS,
-    ULTIMATE_FEATURED_CARDS,
     ai_rogue_cards,
-    ai_ultimate_cards,
     challenge_card_category,
     challenge_category_counts,
     featured_rogue_cards,
-    featured_ultimate_cards,
     offerable_rogue_card_ids,
     rogue_offer_weight,
-    ultimate_card_ids,
 )
 
 
-def pick_rogue_choices(n: int = 3, pool: Optional[list[str]] = None) -> list[str]:
+def pick_rogue_choices(n: int = 3, pool: list[str] | None = None) -> list[str]:
     rng = random.Random(time.time_ns())
     keys = offerable_rogue_card_ids(pool)
     rng.shuffle(keys)
@@ -36,7 +31,7 @@ def pick_rogue_choices(n: int = 3, pool: Optional[list[str]] = None) -> list[str
 def pick_challenge_beta_choices(
     selected_cards: list[str],
     n: int = 3,
-    pool: Optional[list[str]] = None,
+    pool: list[str] | None = None,
 ) -> list[str]:
     rng = random.Random(time.time_ns())
     base_pool = offerable_rogue_card_ids(pool or CHALLENGE_BETA_POOL, exclude=selected_cards)
@@ -58,28 +53,10 @@ def pick_challenge_beta_choices(
     return choices
 
 
-def pick_ai_rogue_card(exclude: Optional[list[str]] = None) -> str:
+def pick_ai_rogue_card(exclude: list[str] | None = None) -> str:
     rng = random.Random(time.time_ns())
     pool = ai_rogue_cards(exclude)
     return rng.choice(pool or ai_rogue_cards())
-
-
-def pick_ultimate_choices(n: int = 3, exclude: Optional[list[str]] = None) -> list[str]:
-    rng = random.Random(time.time_ns())
-    keys = ultimate_card_ids(exclude)
-    rng.shuffle(keys)
-    choices = keys[:n]
-    if choices and not any(card in ULTIMATE_FEATURED_CARDS for card in choices):
-        featured_pool = featured_ultimate_cards(keys)
-        if featured_pool:
-            choices[-1] = rng.choice(featured_pool)
-    return _dedupe_fill(choices, keys, n)
-
-
-def pick_ai_ultimate_card(exclude: Optional[list[str]] = None) -> str:
-    rng = random.Random(time.time_ns())
-    pool = ai_ultimate_cards(exclude)
-    return rng.choice(pool or ai_ultimate_cards())
 
 
 def _dedupe_fill(choices: list[str], keys: list[str], n: int) -> list[str]:

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from typing import Any, Optional
+from typing import Any
 
 from app.config import gameplay as gameplay_config
 
@@ -40,7 +40,7 @@ def quickthink_seconds(game: Any) -> float:
     return float(gameplay_config.ROGUE_QUICKTHINK_SECOND_SECONDS)
 
 
-def arm_quickthink(game: Any, key: str, *, clock: Clock = time.monotonic) -> Optional[float]:
+def arm_quickthink(game: Any, key: str, *, clock: Clock = time.monotonic) -> float | None:
     """Arm the deadline for the visible prompt; return seconds granted, else None."""
     if not quickthink_active(game) or key != quickthink_key(game):
         return None

@@ -9,7 +9,6 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 KATAGO_DIR = ROOT / "katago"
 KATAGO_VERSION = "v1.16.4"

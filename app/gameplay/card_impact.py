@@ -11,10 +11,11 @@ from __future__ import annotations
 import random
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
-from app.callback_types import SendFn
 from app.gameplay.effect_utils import is_safe_bonus_point
+
+SendFn = Callable[[dict[str, Any]], Awaitable[None]]
 
 # Charges needed to reach level 2 and level 3.
 EVOLUTION_THRESHOLDS = (3, 6)
@@ -23,7 +24,7 @@ MAX_EVOLUTION_LEVEL = len(EVOLUTION_THRESHOLDS) + 1
 ECHO_KOMI_PER_LEVEL = 1.0
 
 RawEval = tuple[float, float]  # (white win probability, white score lead)
-MeasureFn = Callable[[Any, Any], Awaitable[Optional[tuple[RawEval, RawEval]]]]
+MeasureFn = Callable[[Any, Any], Awaitable[tuple[RawEval, RawEval] | None]]
 
 
 @dataclass(frozen=True)
@@ -45,7 +46,7 @@ def snapshot_game(game: Any, snapshot: ImpactSnapshot) -> Any:
     return clone
 
 
-def parse_raw_nn(response: str) -> Optional[RawEval]:
+def parse_raw_nn(response: str) -> RawEval | None:
     """Parse ``kata-raw-nn 0`` output into (whiteWin, whiteLead)."""
     values: dict[str, float] = {}
     for line in response.splitlines():
@@ -69,8 +70,8 @@ def stone_changes(before: list[list[int]], after: list[list[int]], color: str) -
     """Return (friendly stones gained, enemy stones lost) between two boards."""
     own = 1 if color == "B" else 2
     gained = lost = 0
-    for row_before, row_after in zip(before, after):
-        for was, now in zip(row_before, row_after):
+    for row_before, row_after in zip(before, after, strict=True):
+        for was, now in zip(row_before, row_after, strict=True):
             if was != own and now == own:
                 gained += 1
             if was == 3 - own and now != 3 - own:
@@ -82,8 +83,8 @@ def new_friendly_points(before: list[list[int]], after: list[list[int]], color: 
     own = 1 if color == "B" else 2
     return [
         (x, y)
-        for y, (row_before, row_after) in enumerate(zip(before, after))
-        for x, (was, now) in enumerate(zip(row_before, row_after))
+        for y, (row_before, row_after) in enumerate(zip(before, after, strict=True))
+        for x, (was, now) in enumerate(zip(row_before, row_after, strict=True))
         if was != own and now == own
     ]
 
@@ -135,11 +136,11 @@ def place_echo_stones(
 
 def impact_payload(
     *,
-    card_id: Optional[str],
+    card_id: str | None,
     color: str,
     before: ImpactSnapshot,
     game: Any,
-    evals: Optional[tuple[RawEval, RawEval]],
+    evals: tuple[RawEval, RawEval] | None,
     echo_points: list[tuple[int, int]],
     echo_komi: float,
 ) -> dict[str, Any]:
@@ -176,12 +177,11 @@ async def resolve_card_impact(
     before: ImpactSnapshot,
     color: str,
     *,
-    card_id: Optional[str],
+    card_id: str | None,
     forbidden: set[tuple[int, int]],
-    measure: Optional[MeasureFn],
-    ultimate_twins: set[str],
-    rng: Optional[random.Random] = None,
-) -> Optional[dict[str, Any]]:
+    measure: MeasureFn | None,
+    rng: random.Random | None = None,
+) -> dict[str, Any] | None:
     """Echo, charge, measure and announce a player card trigger.
 
     Does nothing unless the player's card changed the board or komi.
@@ -217,7 +217,6 @@ async def resolve_card_impact(
         await send_fn({
             "type": "card_evolved",
             "card_id": card_id,
-            "ultimate_twin": card_id if card_id in ultimate_twins else None,
             **evolution_state(game),
         })
     return payload

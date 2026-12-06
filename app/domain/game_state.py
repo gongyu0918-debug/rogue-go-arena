@@ -2,17 +2,12 @@ from __future__ import annotations
 
 import copy
 import time
-from typing import Optional
 
-from app.gameplay.run_curve import game_target
-
-from app.config.gameplay import (
-    ROGUE_QUICKTHINK_FIRST_SECONDS,
-    ROGUE_QUICKTHINK_SECOND_SECONDS,
-    ULTIMATE_QUICKTHINK_SECONDS,
-)
+from app.config import gameplay as gameplay_config
 from app.domain.coordinates import gtp_to_coord
 from app.gameplay.card_impact import evolution_state
+from app.gameplay.run_curve import game_target
+
 
 # ─── Game state ──────────────────────────────────────────────────────────────
 class GoGame:
@@ -39,21 +34,21 @@ class GoGame:
         self.territory = None
         # Rogue mode
         self.rogue_enabled: bool = False
-        self.rogue_card: Optional[str] = None
+        self.rogue_card: str | None = None
         self.rogue_offer_cards: list[str] = []
         self.rogue_uses: dict[str, int] = {}     # card_id → remaining uses
         self.rogue_seal_points: list[tuple] = []  # forbidden (x,y) for AI
         self.rogue_waiting_seal: bool = False      # waiting for seal point input
         self.rogue_skip_ai: bool = False           # twin star: skip next AI turn
-        self.rogue_puppet_target: Optional[tuple[int, int]] = None
+        self.rogue_puppet_target: tuple[int, int] | None = None
         self.ai_rogue_enabled: bool = False
-        self.ai_rogue_card: Optional[str] = None
+        self.ai_rogue_card: str | None = None
         self.ai_rogue_seal_points: list[tuple] = []
         # 定式强迫症: 7 random target points, player must hit 4 of them
         self.rogue_joseki_targets: list[tuple] = []
         self.rogue_joseki_hits: int = 0
         self.rogue_joseki_done: bool = False
-        self.rogue_godhand_center: Optional[tuple[int, int]] = None
+        self.rogue_godhand_center: tuple[int, int] | None = None
         self.rogue_godhand_trigger: list[tuple] = []
         self.rogue_godhand_done: bool = False
         self.rogue_sansan_trap_done: bool = False
@@ -76,12 +71,12 @@ class GoGame:
         self.rogue_quickthink_wait: int = 0
         # Quick Think deadline (time.monotonic), armed when the prompt is visible.
         self.rogue_quickthink_armed_key: str = ""
-        self.rogue_quickthink_deadline: Optional[float] = None
+        self.rogue_quickthink_deadline: float | None = None
         self.rogue_fool_shapes: set[tuple[tuple[int, int], ...]] = set()
         # Three Stars constellations (whole-game part of the card).
         self.rogue_constellations: set[tuple[tuple[int, int], ...]] = set()
         self.rogue_constellation_triggers: int = 0
-        self.rogue_constellation_last_move: Optional[int] = None
+        self.rogue_constellation_last_move: int | None = None
         # Streak combo cards, keyed "<card_id>:<color>".
         self.rogue_streaks: dict[str, int] = {}
         self.rogue_streak_triggers: dict[str, int] = {}
@@ -107,38 +102,13 @@ class GoGame:
             "hint": 0,
             "coach": 0,
         }
-        # Ultimate rogue mode (大招模式)
-        self.ultimate: bool = False
-        self.ultimate_player_card: Optional[str] = None
-        self.ultimate_ai_card: Optional[str] = None
-        self.ultimate_offer_cards: list[str] = []
-        self.ultimate_move_count: int = 0          # total moves (both sides)
-        self.ultimate_extra_turn: bool = False     # chain/double: extra turn flag
-        self.ultimate_double_pending: bool = False # double: waiting for 2nd stone
-        self.ultimate_territory_pts: list[tuple] = []  # cached forbidden points
-        self.ultimate_joseki_targets: list[tuple] = []
-        self.ultimate_joseki_hits: int = 0
-        self.ultimate_joseki_done: bool = False
-        self.ultimate_godhand_center: Optional[tuple[int, int]] = None
-        self.ultimate_godhand_trigger: list[tuple] = []
-        self.ultimate_godhand_done: bool = False
-        self.ultimate_corner_helper_done: set[int] = set()
-        self.ultimate_sanrensei_done: bool = False
-        self.ultimate_five_in_row_seen: set[tuple[tuple[int, int], ...]] = set()
-        self.ultimate_last_stand_done: dict[str, bool] = {"B": False, "W": False}
-        self.ultimate_capture_foul_progress: dict[str, int] = {"B": 0, "W": 0}
-        self.ultimate_quickthink_active: bool = False
-        self.ultimate_quickthink_token: int = 0
-        self.ultimate_quickthink_turn_counted: bool = False
-        self.ultimate_fool_shapes: set[tuple[tuple[int, int], ...]] = set()
-        self.ultimate_shadow_clone_links: list[dict] = []
         self.ai_observer: bool = False
         self.ai_rally_count: int = 0
-        self.difficulty: Optional[str] = None
+        self.difficulty: str | None = None
         self.card_komi_points: float = 0.0
         self.stage_komi_points: float = 0.0
         self.difficulty_points: float = 0.0
-        self.ai_rally_last_move: Optional[int] = None
+        self.ai_rally_last_move: int | None = None
         self.ai_style: str = "balanced"
         self.ai_level_black: str = level
         self.ai_level_white: str = level
@@ -147,7 +117,7 @@ class GoGame:
         self.last_analysis: dict = {"winrate": 0.5, "score": 0.0, "top_moves": [], "ownership": []}
         self.last_captured_points: list[tuple[int, int]] = []
         # Ko rule: (x, y, color_value) that is forbidden on the NEXT move
-        self.ko_point: Optional[tuple[int, int, int]] = None
+        self.ko_point: tuple[int, int, int] | None = None
         self.created_at: float = now
         self.updated_at: float = now
         self._history: list[dict] = []
@@ -219,7 +189,7 @@ class GoGame:
         prev_captured_points = list(self.last_captured_points)
         self.board[y][x] = cv
         captured = 0
-        captured_single: Optional[tuple[int, int]] = None
+        captured_single: tuple[int, int] | None = None
         captured_points: list[tuple[int, int]] = []
         for nx, ny in self.neighbors(x, y):
             if self.board[ny][nx] == ov:
@@ -356,9 +326,9 @@ class GoGame:
                 if key.endswith(f":{self.player_color}")
             },
             "rogue_quickthink_seconds": (
-                ROGUE_QUICKTHINK_FIRST_SECONDS
+                gameplay_config.ROGUE_QUICKTHINK_FIRST_SECONDS
                 if self.rogue_quickthink_stage == 1
-                else ROGUE_QUICKTHINK_SECOND_SECONDS
+                else gameplay_config.ROGUE_QUICKTHINK_SECOND_SECONDS
                 if self.rogue_quickthink_stage == 2
                 else 0
             ),
@@ -377,19 +347,4 @@ class GoGame:
                 key: max(0, self.challenge_limits.get(key, 0) - self.challenge_usage.get(key, 0))
                 for key in {"undo", "hint", "coach"}
             },
-            "ultimate": self.ultimate,
-            "ultimate_player_card": self.ultimate_player_card,
-            "ultimate_ai_card": self.ultimate_ai_card,
-            "ultimate_move_count": self.ultimate_move_count,
-            "ultimate_max_moves": 20,
-            "ultimate_extra_turn": self.ultimate_extra_turn,
-            "ultimate_double_pending": self.ultimate_double_pending,
-            "ultimate_joseki_targets": [[x, y] for x, y in self.ultimate_joseki_targets],
-            "ultimate_joseki_hits": self.ultimate_joseki_hits,
-            "ultimate_joseki_done": self.ultimate_joseki_done,
-            "ultimate_quickthink_active": self.ultimate_quickthink_active,
-            "ultimate_quickthink_token": self.ultimate_quickthink_token,
-            "ultimate_quickthink_seconds": (
-                ULTIMATE_QUICKTHINK_SECONDS if self.ultimate_quickthink_active else 0
-            ),
         }

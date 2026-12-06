@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-from PIL import Image
 
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "static" / "assets"

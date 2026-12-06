@@ -11,7 +11,6 @@ from app.gameplay.rogue_effects import (
     challenge_has_set,
 )
 
-
 RandomFloatFn = Callable[[], float]
 WeakenRankFn = Callable[[str], str]
 
@@ -38,11 +37,12 @@ def apply_challenge_trap_bonus(
     source_name: str,
     *,
     roll_random: RandomFloatFn,
-    chance: float = gameplay_config.CHALLENGE_TRAP_EXTRA_TURN_CHANCE,
+    chance: float | None = None,
 ) -> str | None:
     if not challenge_has_set(game, "trap"):
         return None
-    if roll_random() > chance:
+    effective_chance = gameplay_config.CHALLENGE_TRAP_EXTRA_TURN_CHANCE if chance is None else chance
+    if roll_random() > effective_chance:
         return None
     game.rogue_skip_ai = True
     return event_text(
@@ -58,11 +58,12 @@ def apply_challenge_level_decay(
     roll_random: RandomFloatFn,
     weaken_rank_one_step: WeakenRankFn,
     rank_labels: Mapping[str, str],
-    chance: float = gameplay_config.CHALLENGE_RESTRICTION_DECAY_CHANCE,
+    chance: float | None = None,
 ) -> ChallengeLevelDecayResult | None:
     if not challenge_has_set(game, "restriction"):
         return None
-    if roll_random() >= chance:
+    effective_chance = gameplay_config.CHALLENGE_RESTRICTION_DECAY_CHANCE if chance is None else chance
+    if roll_random() >= effective_chance:
         return None
     new_level = weaken_rank_one_step(game.level)
     if new_level == game.level:
@@ -79,12 +80,13 @@ def challenge_set_bonus_status_message(
     game: Any,
     *,
     labels: Mapping[str, str] = CHALLENGE_SET_LABELS,
-    min_count: int = gameplay_config.CHALLENGE_SET_MIN_COUNT,
+    min_count: int | None = None,
 ) -> str | None:
     if not getattr(game, "challenge_beta", False):
         return None
+    effective_min = gameplay_config.CHALLENGE_SET_MIN_COUNT if min_count is None else min_count
     counts = challenge_category_counts_for_game(game)
-    active = [key for key, count in counts.items() if count >= min_count]
+    active = [key for key, count in counts.items() if count >= effective_min]
     if not active:
         return None
     return event_text(

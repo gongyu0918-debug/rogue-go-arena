@@ -12,7 +12,8 @@ card ids, colors as "B"/"W", corners as "tl"/"tr"/"bl"/"br", rank ids such as
 """
 from __future__ import annotations
 
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 CORNER_IDS = ("tl", "tr", "bl", "br")
 
@@ -21,7 +22,7 @@ class EventText(str):
     key: str
     params: dict[str, Any]
 
-    def __new__(cls, key: str, text: str, params: Mapping[str, Any] | None = None) -> "EventText":
+    def __new__(cls, key: str, text: str, params: Mapping[str, Any] | None = None) -> EventText:
         obj = super().__new__(cls, text)
         obj.key = key
         obj.params = dict(params or {})

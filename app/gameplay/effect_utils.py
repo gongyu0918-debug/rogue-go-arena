@@ -3,7 +3,7 @@ from __future__ import annotations
 import random
 import time
 from collections.abc import Callable
-from typing import Any, Optional
+from typing import Any
 
 
 def player_non_pass_coords(
@@ -258,7 +258,7 @@ def find_exact_five_lines(game: Any, color: str) -> list[tuple[tuple[int, int], 
 
 def line_endpoints(
     line: tuple[tuple[int, int], ...],
-) -> tuple[Optional[tuple[int, int]], Optional[tuple[int, int]]]:
+) -> tuple[tuple[int, int] | None, tuple[int, int] | None]:
     if len(line) != 5:
         return None, None
     sorted_line = sorted(line)
@@ -418,8 +418,8 @@ def spawn_random_owned_stones(
     count: int,
     rng: random.Random,
     *,
-    area: Optional[list[tuple[int, int]]] = None,
-    forbidden: Optional[set[tuple[int, int]]] = None,
+    area: list[tuple[int, int]] | None = None,
+    forbidden: set[tuple[int, int]] | None = None,
 ) -> list[tuple[int, int]]:
     forbidden = forbidden or set()
     candidates = list(area) if area is not None else [
@@ -446,7 +446,7 @@ def clear_random_enemy_stones(
     count: int,
     rng: random.Random,
     *,
-    area: Optional[list[tuple[int, int]]] = None,
+    area: list[tuple[int, int]] | None = None,
 ) -> list[tuple[int, int]]:
     ov = 2 if color == "B" else 1
     candidates = list(area) if area is not None else [
@@ -523,8 +523,8 @@ def find_corner_with_min_stones(
     color: str,
     span: int,
     count: int,
-    exclude: Optional[list[int]] = None,
-) -> Optional[int]:
+    exclude: list[int] | None = None,
+) -> int | None:
     cv = 1 if color == "B" else 2
     excluded = set(exclude or [])
     for corner in range(4):

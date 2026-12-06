@@ -52,7 +52,7 @@ def player_lead(game: Any) -> float | None:
 def plan_ai_rally(game: Any) -> RallyPlan | None:
     if not getattr(game, "rogue_enabled", False):
         return None
-    if any(getattr(game, flag, False) for flag in ("two_player", "game_over", "ai_observer", "ultimate")):
+    if any(getattr(game, flag, False) for flag in ("two_player", "game_over", "ai_observer")):
         return None
     stage = rally_stage(game)
     cap = rally_cap(stage)

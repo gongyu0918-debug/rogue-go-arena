@@ -6,7 +6,7 @@ import copy
 import json
 import os
 from collections.abc import Iterable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -441,12 +441,12 @@ def get_card_config_editor_payload() -> dict[str, Any]:
 def _write_card_config(path: Path, config: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+        stamp = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
         backup = path.with_suffix(f".{stamp}.bak.json")
         backup.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
     payload = copy.deepcopy(config)
     payload.setdefault("$schema", "./cards.schema.json")
-    payload["updated_at"] = datetime.now(timezone.utc).isoformat()
+    payload["updated_at"] = datetime.now(UTC).isoformat()
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
@@ -468,7 +468,7 @@ def save_card_config(config: dict[str, Any], *, apply: bool = True) -> dict[str,
 
 def reset_card_config(*, apply: bool = True) -> dict[str, Any]:
     if CARD_CONFIG_USER_PATH.exists():
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+        stamp = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
         backup = CARD_CONFIG_USER_PATH.with_suffix(f".reset-{stamp}.bak.json")
         backup.write_text(CARD_CONFIG_USER_PATH.read_text(encoding="utf-8"), encoding="utf-8")
         CARD_CONFIG_USER_PATH.unlink()
