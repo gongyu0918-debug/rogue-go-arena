@@ -18,7 +18,7 @@ import {
   postIdleTimeout,
   type SocketStatus
 } from "../api/client";
-import { playStoneSound } from "../audio/stoneSound";
+import { playCaptureClink, playStoneSound } from "../audio/stoneSound";
 import type { BoardHit } from "../board/input";
 import type {
   AnalysisResult,
@@ -149,6 +149,7 @@ export interface GameContextValue {
 const DEFAULT_SETTINGS: UiSettings = {
   locale: detectDefaultLocale(),
   theme: "kaya",
+  boardStyle: "kingdom",
   showCoords: true,
   showMoveNumbers: false,
   soundEnabled: true,
@@ -255,6 +256,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const cardBannerTimerRef = useRef<number | null>(null);
   const impactPopupTimerRef = useRef<number | null>(null);
   const evolvedTimerRef = useRef<number | null>(null);
+  const lastCapturedRef = useRef(false);
 
   packRef.current = localePack;
   catalogCardsRef.current = catalogCards;
@@ -381,6 +383,21 @@ export function GameProvider({ children }: { children: ReactNode }) {
           break;
         }
         case "game_state": {
+          const prevGame = gameRef.current;
+          const prevCaps = (prevGame?.captures.B ?? 0) + (prevGame?.captures.W ?? 0);
+          const nextCaps = (msg.captures.B ?? 0) + (msg.captures.W ?? 0);
+          const didCapture = nextCaps > prevCaps;
+          lastCapturedRef.current = didCapture;
+          if (didCapture && settingsRef.current.soundEnabled && msg.two_player) {
+            playCaptureClink();
+          } else if (
+            didCapture &&
+            settingsRef.current.soundEnabled &&
+            prevGame &&
+            msg.last_move?.[0] === prevGame.player_color
+          ) {
+            playCaptureClink();
+          }
           setGame(msg);
           setPendingPoint(null);
           break;
@@ -446,8 +463,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
           break;
         }
         case "ai_move": {
+          const captured = lastCapturedRef.current;
+          lastCapturedRef.current = false;
           if (settingsRef.current.soundEnabled && msg.gtp.toLowerCase() !== "pass") {
-            playStoneSound(false);
+            playStoneSound(captured, msg.color === "W");
           }
           break;
         }
@@ -602,7 +621,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const commitPlayPoint = useCallback((hit: BoardHit) => {
     if (settingsRef.current.soundEnabled) {
-      playStoneSound(false);
+      playStoneSound(false, gameRef.current?.current_player === "W");
     }
     setPendingPoint(null);
     socketRef.current?.send({ action: "play", x: hit.x, y: hit.y });

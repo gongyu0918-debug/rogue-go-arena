@@ -1,4 +1,4 @@
-import { useRef, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import { getCardText, listUsableSkills, uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
@@ -50,6 +50,7 @@ export function SidePanel() {
   } = useGame();
 
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const [cardExpanded, setCardExpanded] = useState(false);
   const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -126,7 +127,20 @@ export function SidePanel() {
                   <span className="rogue-name">{activeCardText.name}</span>
                   {evo && <span className="evo-badge">Lv.{evo.level}</span>}
                 </div>
-                <p className="rogue-desc">{activeCardText.desc}</p>
+                <p
+                  className={`rogue-desc ${
+                    activeCardText.desc && activeCardText.desc !== activeCardText.summary
+                      ? "is-toggleable"
+                      : ""
+                  }`}
+                  onClick={() => {
+                    if (activeCardText.desc && activeCardText.desc !== activeCardText.summary) {
+                      setCardExpanded((v) => !v);
+                    }
+                  }}
+                >
+                  {cardExpanded || !activeCardText.summary ? activeCardText.desc : activeCardText.summary}
+                </p>
               </div>
             </div>
 
@@ -203,6 +217,16 @@ export function SidePanel() {
         </div>
         <WinrateSparkline history={winrateHistory} />
         <div className="overlay-toggles">
+          <label className="chip-toggle">
+            <input
+              checked={settings.boardStyle === "kingdom"}
+              onChange={(e) =>
+                updateSettings({ boardStyle: e.target.checked ? "kingdom" : "traditional" })
+              }
+              type="checkbox"
+            />
+            <span>{uiLabel(settings.locale, "styleKingdom")}</span>
+          </label>
           <label className="chip-toggle">
             <input
               checked={settings.showOwnership}

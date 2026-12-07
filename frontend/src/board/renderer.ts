@@ -1,11 +1,20 @@
-import type { BoardTheme, StoneColor, TopMove } from "../contracts/protocol";
+import type { BoardTheme, BoardVisualStyle, StoneColor, TopMove } from "../contracts/protocol";
 import { GTP_LETTERS, gtpToCoord } from "./coordinates";
+import {
+  drawKingdomFeaturesOverGrid,
+  drawKingdomFrontierWalls,
+  drawKingdomOceanAndIsland,
+  drawKingdomTerritoriesAndLandmarks,
+  isFrontierStone,
+  resolveTerritoryField
+} from "./kingdomMap";
 import type { BoardMetrics } from "./metrics";
 
 export interface BoardRenderState {
   board: number[][];
   boardSize: number;
   theme: BoardTheme;
+  boardStyle: BoardVisualStyle;
   showCoords: boolean;
   showMoveNumbers: boolean;
   showOwnership: boolean;
@@ -96,6 +105,94 @@ function drawSurface(
   }
 }
 
+function drawTerritoryMarks(
+  ctx: CanvasRenderingContext2D,
+  metrics: BoardMetrics,
+  state: BoardRenderState,
+  dotsOnly = false
+): void {
+  const { pad, cell } = metrics;
+  const { boardSize, ownership, board } = state;
+  if (!state.showOwnership || ownership.length !== boardSize) return;
+
+  ctx.save();
+  for (let y = 0; y < boardSize; y += 1) {
+    const row = ownership[y];
+    if (!row || row.length !== boardSize) continue;
+    for (let x = 0; x < boardSize; x += 1) {
+      const val = row[x] ?? 0;
+      const abs = Math.abs(val);
+      if (abs < 0.2) continue;
+      const cellVal = board[y]?.[x] ?? 0;
+      const cx = pad + x * cell;
+      const cy = pad + y * cell;
+      const isBlackOwned = val > 0;
+      const conf = Math.min(1, (abs - 0.2) / 0.8);
+
+      if (cellVal === 1 || cellVal === 2) {
+        // Dead stone captured marker: contrasting territory dot
+        if ((cellVal === 1 && val < -0.45) || (cellVal === 2 && val > 0.45)) {
+          const r = Math.max(2.4, cell * 0.14);
+          ctx.fillStyle = isBlackOwned ? "rgba(18, 19, 22, 0.86)" : "rgba(248, 245, 236, 0.9)";
+          ctx.strokeStyle = isBlackOwned ? "rgba(255, 255, 255, 0.45)" : "rgba(30, 26, 20, 0.45)";
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        continue;
+      }
+
+      if (!dotsOnly && abs >= 0.58) {
+        // High-confidence territory: translucent mini ghost stone
+        const r = Math.max(3.6, cell * (0.24 + conf * 0.11));
+        const alpha = 0.42 + conf * 0.24;
+        const grad = ctx.createRadialGradient(
+          cx - r * 0.32,
+          cy - r * 0.34,
+          r * 0.08,
+          cx,
+          cy,
+          r
+        );
+        if (isBlackOwned) {
+          grad.addColorStop(0, `rgba(92, 88, 82, ${alpha})`);
+          grad.addColorStop(0.5, `rgba(34, 32, 30, ${alpha})`);
+          grad.addColorStop(1, `rgba(12, 11, 10, ${alpha})`);
+        } else {
+          grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+          grad.addColorStop(0.7, `rgba(236, 231, 222, ${alpha})`);
+          grad.addColorStop(1, `rgba(186, 179, 168, ${alpha})`);
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = isBlackOwned
+          ? `rgba(255, 255, 255, ${0.18 * conf})`
+          : `rgba(40, 32, 24, ${0.26 * conf})`;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      } else {
+        // Soft contested/partial territory: sleek dot
+        const r = Math.max(2.2, cell * (0.11 + conf * 0.09));
+        const alpha = 0.4 + conf * 0.32;
+        ctx.fillStyle = isBlackOwned
+          ? `rgba(20, 22, 26, ${alpha})`
+          : `rgba(252, 248, 238, ${alpha + 0.1})`;
+        ctx.strokeStyle = isBlackOwned ? "rgba(255, 255, 255, 0.24)" : "rgba(44, 34, 22, 0.32)";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+
 export function renderGoBoard(
   ctx: CanvasRenderingContext2D,
   metrics: BoardMetrics,
@@ -103,43 +200,46 @@ export function renderGoBoard(
   onTextureLoaded: () => void
 ): void {
   const { size, pad, cell } = metrics;
-  const { boardSize, theme } = state;
-  const isDarkSurface = theme === "walnut";
-  const inkColor = isDarkSurface
-    ? "rgba(245, 232, 212, 0.78)"
-    : theme === "slate"
-      ? "rgba(24, 34, 46, 0.86)"
-      : "rgba(44, 24, 8, 0.85)";
-  const coordColor = isDarkSurface
-    ? "rgba(242, 226, 200, 0.72)"
-    : theme === "slate"
-      ? "rgba(42, 56, 72, 0.8)"
-      : "rgba(58, 34, 12, 0.78)";
+  const { boardSize, theme, boardStyle } = state;
+  const isKingdom = boardStyle === "kingdom";
+  const isDarkSurface = !isKingdom && theme === "walnut";
+  const inkColor = isKingdom
+    ? "rgba(46, 32, 16, 0.42)"
+    : isDarkSurface
+      ? "rgba(245, 232, 212, 0.78)"
+      : theme === "slate"
+        ? "rgba(24, 34, 46, 0.86)"
+        : "rgba(44, 24, 8, 0.85)";
+  const coordColor = isKingdom
+    ? "rgba(244, 224, 172, 0.88)"
+    : isDarkSurface
+      ? "rgba(242, 226, 200, 0.72)"
+      : theme === "slate"
+        ? "rgba(42, 56, 72, 0.8)"
+        : "rgba(58, 34, 12, 0.78)";
 
   ctx.clearRect(0, 0, size, size);
-  drawSurface(ctx, size, theme, onTextureLoaded);
 
-  // Subtle inset rim shadow
-  ctx.strokeStyle = isDarkSurface ? "rgba(255, 236, 205, 0.14)" : "rgba(45, 24, 8, 0.18)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(1, 1, size - 2, size - 2);
+  let kingdomField: number[][] | null = null;
+  let kingdomRegions: ReturnType<typeof drawKingdomTerritoriesAndLandmarks> | null = null;
 
-  // Ownership heatmap overlay
-  if (state.showOwnership && state.ownership.length === boardSize) {
-    const sq = cell * 0.82;
-    for (let y = 0; y < boardSize; y += 1) {
-      const row = state.ownership[y];
-      if (!row || row.length !== boardSize) continue;
-      for (let x = 0; x < boardSize; x += 1) {
-        const val = row[x];
-        if (Math.abs(val) < 0.12) continue;
-        const alpha = Math.min(0.45, Math.abs(val) * 0.45);
-        ctx.fillStyle = val > 0 ? `rgba(16, 18, 20, ${alpha})` : `rgba(255, 252, 244, ${alpha})`;
-        const cx = pad + x * cell;
-        const cy = pad + y * cell;
-        ctx.fillRect(cx - sq / 2, cy - sq / 2, sq, sq);
-      }
-    }
+  if (isKingdom) {
+    kingdomField = resolveTerritoryField(state.board, boardSize, state.ownership);
+    const islandPts = drawKingdomOceanAndIsland(ctx, metrics);
+    kingdomRegions = drawKingdomTerritoriesAndLandmarks(
+      ctx,
+      metrics,
+      state.board,
+      kingdomField,
+      boardSize,
+      islandPts
+    );
+  } else {
+    drawSurface(ctx, size, theme, onTextureLoaded);
+    // Subtle inset rim shadow
+    ctx.strokeStyle = isDarkSurface ? "rgba(255, 236, 205, 0.14)" : "rgba(45, 24, 8, 0.18)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, size - 2, size - 2);
   }
 
   // Grid lines
@@ -148,7 +248,7 @@ export function renderGoBoard(
     const p = Math.round(pad + i * cell) + 0.5;
     const start = Math.round(pad) + 0.5;
     const end = Math.round(size - pad) + 0.5;
-    ctx.lineWidth = i === 0 || i === boardSize - 1 ? 1.5 : 1;
+    ctx.lineWidth = i === 0 || i === boardSize - 1 ? 1.4 : 0.9;
     ctx.beginPath();
     ctx.moveTo(p, start);
     ctx.lineTo(p, end);
@@ -172,14 +272,21 @@ export function renderGoBoard(
     }
   }
 
-  // Coordinates
+  if (isKingdom && kingdomRegions && kingdomField) {
+    drawKingdomFeaturesOverGrid(ctx, metrics, state.board, boardSize, kingdomRegions);
+    drawKingdomFrontierWalls(ctx, metrics, state.board, kingdomField, boardSize);
+  }
+
+  // Coordinates (drawn over ocean border in Kingdom mode for crisp legibility)
   if (state.showCoords) {
     const fontSize = Math.max(9, Math.min(13, Math.round(cell * 0.34)));
     ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
     ctx.fillStyle = coordColor;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const edgeOffset = Math.max(10, Math.round(pad * 0.45));
+    const edgeOffset = isKingdom
+      ? Math.max(7, Math.round(pad * 0.28))
+      : Math.max(10, Math.round(pad * 0.45));
     for (let i = 0; i < boardSize; i += 1) {
       const p = pad + i * cell;
       const letter = GTP_LETTERS[i] ?? "";
@@ -308,6 +415,24 @@ export function renderGoBoard(
       ctx.lineWidth = 0.8;
       ctx.stroke();
 
+      // Frontier anchor glow or interior citadel plinth ring in Kingdom style
+      const frontier = isKingdom && kingdomField
+        ? isFrontierStone(state.board, kingdomField, x, y, boardSize)
+        : false;
+      if (isKingdom) {
+        ctx.strokeStyle = frontier
+          ? isBlack
+            ? "rgba(226, 184, 87, 0.72)"
+            : "rgba(96, 152, 224, 0.75)"
+          : isBlack
+            ? "rgba(218, 178, 86, 0.28)"
+            : "rgba(92, 146, 212, 0.28)";
+        ctx.lineWidth = frontier ? Math.max(1.4, stoneRadius * 0.14) : 0.9;
+        ctx.beginPath();
+        ctx.arc(cx, cy, stoneRadius * (frontier ? 1.07 : 1.03), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // Move number OR last move marker
       const moveNum = moveNums.get(`${x},${y}`);
       const isLast = state.lastMoveCoord && state.lastMoveCoord.x === x && state.lastMoveCoord.y === y;
@@ -335,6 +460,9 @@ export function renderGoBoard(
       }
     }
   }
+
+  // Territory dots / mini ghost stones (clean replacement for solid squares)
+  drawTerritoryMarks(ctx, metrics, state, isKingdom);
 
   // Ko marker
   if (state.koPoint) {

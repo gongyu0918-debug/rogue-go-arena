@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { BoardTheme, StoneColor, TopMove } from "../contracts/protocol";
+import type { BoardTheme, BoardVisualStyle, StoneColor, TopMove } from "../contracts/protocol";
 import { gtpToCoord } from "./coordinates";
 import { nearestPoint, type BoardHit } from "./input";
 import { getBoardCssSize, getMetrics } from "./metrics";
@@ -9,6 +9,7 @@ interface BoardCanvasProps {
   board: number[][];
   boardSize: number;
   theme: BoardTheme;
+  boardStyle: BoardVisualStyle;
   showCoords: boolean;
   showMoveNumbers: boolean;
   showOwnership: boolean;
@@ -34,6 +35,7 @@ export function BoardCanvas({
   board,
   boardSize,
   theme,
+  boardStyle,
   showCoords,
   showMoveNumbers,
   showOwnership,
@@ -94,6 +96,7 @@ export function BoardCanvas({
         board,
         boardSize,
         theme,
+        boardStyle,
         showCoords,
         showMoveNumbers,
         showOwnership,
@@ -136,6 +139,7 @@ export function BoardCanvas({
     showMoveNumbers,
     showOwnership,
     theme,
+    boardStyle,
     topMoves,
     textureTick
   ]);
@@ -209,7 +213,7 @@ export function BoardCanvas({
 
   return (
     <div className="board-stage" ref={stageRef}>
-      <div className="board-frame">
+      <div className="board-frame" data-board-style={boardStyle}>
         <canvas
           aria-label="Go board"
           className="board-canvas"

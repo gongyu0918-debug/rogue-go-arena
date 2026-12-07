@@ -277,6 +277,18 @@ a {
     inset 0 1px 0 rgba(255, 240, 214, 0.16);
 }
 
+.board-frame[data-board-style="kingdom"] {
+  background:
+    linear-gradient(145deg, rgba(20, 48, 68, 0.94), rgba(8, 22, 34, 0.98)),
+    var(--wood-tex);
+  background-size: auto, cover;
+  border-color: rgba(112, 198, 214, 0.34);
+  box-shadow:
+    var(--shadow),
+    0 0 42px rgba(48, 138, 168, 0.18),
+    inset 0 1px 0 rgba(164, 232, 244, 0.18);
+}
+
 .board-canvas {
   display: block;
   border-radius: 5px;
@@ -396,6 +408,14 @@ a {
   font-size: 12px;
   line-height: 1.48;
   color: var(--muted);
+}
+
+.rogue-desc.is-toggleable {
+  cursor: pointer;
+}
+
+.rogue-desc.is-toggleable:hover {
+  color: var(--text);
 }
 
 .evo-progress-wrap {
@@ -1026,7 +1046,7 @@ a {
   --my: 24%;
   position: relative;
   display: flex;
-  min-height: 320px;
+  height: 304px;
   padding: 0;
   border: none;
   background: transparent;
@@ -1038,8 +1058,8 @@ a {
 .draft-card-surface {
   position: relative;
   width: 100%;
-  min-height: 100%;
-  padding: 26px 20px 24px;
+  height: 100%;
+  padding: 26px 20px 22px;
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background:
@@ -1502,6 +1522,7 @@ a {
   gap: 6px;
 }
 
+.style-switch-row,
 .theme-swatches {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
@@ -1589,30 +1610,83 @@ a {
   gap: 6px;
 }
 
-.wiki-grid {
-  padding: 14px 18px;
+.wiki-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  padding: 14px 18px;
+}
+
+.wiki-columns {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(var(--wiki-cols, 3), minmax(0, 1fr));
   gap: 10px;
+  align-items: start;
+}
+
+.wiki-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
 
 .wiki-card {
+  width: 100%;
+  min-height: 92px;
   display: flex;
-  gap: 10px;
-  padding: 11px;
+  align-items: center;
+  text-align: left;
+  gap: 11px;
+  padding: 11px 12px;
   border-radius: 12px;
   border: 1px solid var(--border);
   background:
     linear-gradient(180deg, rgba(24, 29, 41, 0.9), rgba(11, 14, 20, 0.95));
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.wiki-card:not(.is-expanded) {
+  height: 92px;
+}
+
+.wiki-card.is-clickable {
+  cursor: pointer;
+}
+
+.wiki-card:hover,
+.wiki-card.is-expanded {
+  border-color: rgba(244, 226, 163, 0.45);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+}
+
+.wiki-card.is-expanded {
+  height: auto;
+  min-height: 92px;
+  align-items: flex-start;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.12), transparent 55%),
+    linear-gradient(180deg, rgba(28, 33, 46, 0.95), rgba(12, 15, 22, 0.98));
+}
+
+.wiki-card-body {
+  min-width: 0;
+  flex: 1;
 }
 
 .wiki-card-top {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
   margin-bottom: 4px;
   color: var(--gold-2);
+}
+
+.wiki-expand-cue {
+  font-size: 11px;
+  color: rgba(244, 226, 163, 0.72);
+  flex: 0 0 auto;
 }
 
 .wiki-card-body p {
@@ -1620,6 +1694,13 @@ a {
   font-size: 12px;
   line-height: 1.48;
   color: var(--muted);
+}
+
+.wiki-card:not(.is-expanded) .wiki-card-body p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .gameover-body {
@@ -1695,7 +1776,7 @@ a {
   }
 
   .draft-card {
-    min-height: 270px;
+    height: 264px;
   }
 
   .draft-card-surface {
@@ -2001,12 +2082,12 @@ a {
   }
 
   .draft-card {
-    min-height: 0;
+    height: 108px;
   }
 
   .draft-card-surface {
-    min-height: 0;
-    padding: 14px;
+    height: 100%;
+    padding: 12px 14px;
     border-radius: 16px;
     display: grid;
     grid-template-columns: 72px minmax(0, 1fr);
@@ -2015,6 +2096,16 @@ a {
     row-gap: 4px;
     text-align: left;
     align-items: center;
+  }
+
+  .draft-desc {
+    font-size: 12.5px;
+    line-height: 1.42;
+    align-self: start;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .draft-medal-wrap {
@@ -2039,12 +2130,6 @@ a {
     margin: 0;
     font-size: 16px;
     align-self: end;
-  }
-
-  .draft-desc {
-    font-size: 12.5px;
-    line-height: 1.45;
-    align-self: start;
   }
 
   .advanced-box,

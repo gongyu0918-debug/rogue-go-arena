@@ -113,6 +113,7 @@ export function App() {
             showMoveNumbers={settings.showMoveNumbers}
             showOwnership={settings.showOwnership}
             theme={settings.theme}
+            boardStyle={settings.boardStyle}
             topMoves={reviewIndex === null ? analysis?.top_moves ?? [] : []}
           />
           <CardFxOverlay />

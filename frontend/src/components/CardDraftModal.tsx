@@ -137,7 +137,7 @@ export function CardDraftModal() {
                     />
                   </span>
                   <h3 className="draft-name">{loc.name}</h3>
-                  <p className="draft-desc">{loc.desc}</p>
+                  <p className="draft-desc">{loc.summary || loc.desc}</p>
                 </span>
               </button>
             );

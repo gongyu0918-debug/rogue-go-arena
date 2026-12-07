@@ -55,6 +55,36 @@ export function SettingsModal() {
 
         <div className="modal-body settings-body">
           <div className="setting-block">
+            <label>{uiLabel(settings.locale, "boardStyleLabel")}</label>
+            <div className="style-switch-row">
+              <button
+                className={`theme-btn ${settings.boardStyle === "kingdom" ? "is-active" : ""}`}
+                data-testid="style-kingdom-btn"
+                onClick={() => updateSettings({ boardStyle: "kingdom" })}
+                type="button"
+              >
+                <span
+                  className="swatch-dot"
+                  style={{ background: "linear-gradient(135deg, #1b4d6e, #cdb889)" }}
+                />
+                <span>{uiLabel(settings.locale, "styleKingdom")}</span>
+              </button>
+              <button
+                className={`theme-btn ${settings.boardStyle === "traditional" ? "is-active" : ""}`}
+                data-testid="style-traditional-btn"
+                onClick={() => updateSettings({ boardStyle: "traditional" })}
+                type="button"
+              >
+                <span
+                  className="swatch-dot"
+                  style={{ background: "linear-gradient(135deg, #dfb86c, #b58438)" }}
+                />
+                <span>{uiLabel(settings.locale, "styleTraditional")}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="setting-block">
             <label>{uiLabel(settings.locale, "boardThemeLabel")}</label>
             <div className="theme-swatches">
               {THEMES.map((item) => (

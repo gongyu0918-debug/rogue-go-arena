@@ -1,4 +1,4 @@
-import { useRef, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import { getCardText, listUsableSkills, uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
@@ -25,6 +25,7 @@ export function MobileSheet() {
   } = useGame();
 
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const [cardExpanded, setCardExpanded] = useState(false);
   if (!mobileSheetOpen) return null;
 
   const activeCardId = game?.rogue_card ?? null;
@@ -76,7 +77,20 @@ export function MobileSheet() {
                   <div className="rogue-name">
                     {activeCard.name} {game?.rogue_evolution ? `Lv.${game.rogue_evolution.level}` : ""}
                   </div>
-                  <p className="rogue-desc">{activeCard.desc}</p>
+                  <p
+                    className={`rogue-desc ${
+                      activeCard.desc && activeCard.desc !== activeCard.summary
+                        ? "is-toggleable"
+                        : ""
+                    }`}
+                    onClick={() => {
+                      if (activeCard.desc && activeCard.desc !== activeCard.summary) {
+                        setCardExpanded((v) => !v);
+                      }
+                    }}
+                  >
+                    {cardExpanded || !activeCard.summary ? activeCard.desc : activeCard.summary}
+                  </p>
                 </div>
               </div>
               {usableSkills.map((skill) => (
@@ -177,6 +191,16 @@ export function MobileSheet() {
           <input accept=".sgf" hidden onChange={handleFile} ref={fileRef} type="file" />
 
           <div className="overlay-toggles">
+            <label className="chip-toggle">
+              <input
+                checked={settings.boardStyle === "kingdom"}
+                onChange={(e) =>
+                  updateSettings({ boardStyle: e.target.checked ? "kingdom" : "traditional" })
+                }
+                type="checkbox"
+              />
+              <span>{uiLabel(settings.locale, "styleKingdom")}</span>
+            </label>
             <label className="chip-toggle">
               <input
                 checked={settings.showCoords}

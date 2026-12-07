@@ -1,11 +1,41 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { getCardText, uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
+
+function resolveWikiColumns(): number {
+  if (typeof window === "undefined") return 3;
+  if (window.innerWidth >= 820) return 3;
+  if (window.innerWidth >= 560) return 2;
+  return 1;
+}
 
 export function WikiModal() {
   const { wikiOpen, setWikiOpen, catalogCards, localePack, settings } = useGame();
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const [colCount, setColCount] = useState<number>(resolveWikiColumns);
+
+  useEffect(() => {
+    const onResize = () => setColCount(resolveWikiColumns());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    if (!wikiOpen) {
+      setExpandedIds(new Set());
+    }
+  }, [wikiOpen]);
+
+  const toggleExpand = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const entries = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -35,6 +65,14 @@ export function WikiModal() {
     return ["all", ...Array.from(set)];
   }, [catalogCards]);
 
+  const columns = useMemo(() => {
+    const cols: typeof entries[] = Array.from({ length: colCount }, () => []);
+    entries.forEach((card, idx) => {
+      cols[idx % colCount].push(card);
+    });
+    return cols;
+  }, [colCount, entries]);
+
   if (!wikiOpen) return null;
 
   return (
@@ -63,37 +101,65 @@ export function WikiModal() {
             type="search"
             value={query}
           />
-          <div className="wiki-cats">
-            {categories.map((cat) => (
-              <button
-                className={`pill-btn ${categoryFilter === cat ? "is-active" : ""}`}
-                key={cat}
-                onClick={() => setCategoryFilter(cat)}
-                type="button"
-              >
-                {cat === "all" ? "全部" : cat}
-              </button>
-            ))}
-          </div>
+          {categories.length > 1 && (
+            <div className="wiki-cats">
+              {categories.map((cat) => (
+                <button
+                  className={`pill-btn ${categoryFilter === cat ? "is-active" : ""}`}
+                  key={cat}
+                  onClick={() => setCategoryFilter(cat)}
+                  type="button"
+                >
+                  {cat === "all" ? "全部" : cat}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="wiki-grid">
-          {entries.map((card) => (
-            <div className="wiki-card" key={card.id}>
-              <img
-                alt={card.name}
-                className="rogue-medal-sm"
-                loading="lazy"
-                src={`/static/assets/icons/cards-medal/${card.id}.webp`}
-              />
-              <div className="wiki-card-body">
-                <div className="wiki-card-top">
-                  <strong>{card.name}</strong>
-                </div>
-                <p>{card.desc}</p>
+        <div className="wiki-scroll">
+          <div className="wiki-columns" style={{ "--wiki-cols": colCount } as CSSProperties}>
+            {columns.map((col, colIdx) => (
+              <div className="wiki-col" key={colIdx}>
+                {col.map((card) => {
+                  const hasFull = Boolean(card.desc && card.desc !== card.summary);
+                  const isExpanded = !hasFull || expandedIds.has(card.id);
+                  return (
+                    <div
+                      aria-expanded={hasFull ? isExpanded : undefined}
+                      className={`wiki-card ${isExpanded ? "is-expanded" : ""} ${hasFull ? "is-clickable" : ""}`}
+                      data-testid={`wiki-card-${card.id}`}
+                      key={card.id}
+                      onClick={() => {
+                        if (hasFull) toggleExpand(card.id);
+                      }}
+                      onKeyDown={(e) => {
+                        if (hasFull && (e.key === "Enter" || e.key === " ")) {
+                          e.preventDefault();
+                          toggleExpand(card.id);
+                        }
+                      }}
+                      role={hasFull ? "button" : undefined}
+                      tabIndex={hasFull ? 0 : undefined}
+                    >
+                      <img
+                        alt={card.name}
+                        className="rogue-medal-sm"
+                        src={`/static/assets/icons/cards-medal/${card.id}.webp`}
+                      />
+                      <div className="wiki-card-body">
+                        <div className="wiki-card-top">
+                          <strong>{card.name}</strong>
+                          {hasFull && <span className="wiki-expand-cue">{isExpanded ? "▴" : "▾"}</span>}
+                        </div>
+                        <p>{isExpanded ? card.desc : card.summary || card.desc}</p>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </div>
