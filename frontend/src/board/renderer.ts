@@ -413,18 +413,24 @@ export function renderGoBoard(
           : null;
 
       ctx.save();
-      // In Kingdom Map heatmap mode, ghost dead stones & safely-interior rear stones while keeping frontier crisp
+      // In Kingdom Map heatmap mode, make ALL stones semi-transparent so the map & borders shine cleanly
       if (stoneRole === "frontier") {
-        ctx.globalAlpha = 0.88;
+        ctx.globalAlpha = 0.46;
       } else if (stoneRole === "interior") {
-        ctx.globalAlpha = 0.28;
+        ctx.globalAlpha = 0.26;
       } else if (stoneRole === "dead") {
-        ctx.globalAlpha = 0.22;
+        ctx.globalAlpha = 0.2;
       }
 
       // Shadow
       const shadowAlpha =
-        stoneRole === "dead" ? 0.1 : stoneRole === "interior" ? 0.14 : 0.28;
+        stoneRole === "dead"
+          ? 0.08
+          : stoneRole === "interior"
+            ? 0.12
+            : stoneRole === "frontier"
+              ? 0.16
+              : 0.28;
       ctx.fillStyle = `rgba(0, 0, 0, ${shadowAlpha})`;
       ctx.beginPath();
       ctx.ellipse(
@@ -466,7 +472,7 @@ export function renderGoBoard(
       ctx.stroke();
 
       if (stoneRole === "frontier") {
-        ctx.strokeStyle = isBlack ? "rgba(226, 184, 87, 0.72)" : "rgba(88, 148, 224, 0.75)";
+        ctx.strokeStyle = isBlack ? "rgba(226, 184, 87, 0.58)" : "rgba(88, 148, 224, 0.62)";
         ctx.lineWidth = Math.max(1.2, stoneRadius * 0.11);
         ctx.beginPath();
         ctx.arc(cx, cy, stoneRadius * 1.05, 0, Math.PI * 2);
