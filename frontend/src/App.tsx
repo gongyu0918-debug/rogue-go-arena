@@ -22,6 +22,8 @@ export function App() {
     localePack,
     settings,
     analysis,
+    mapSeed,
+    territoryAge,
     targetingMode,
     exchangeFrom,
     pendingPoint,
@@ -113,7 +115,10 @@ export function App() {
             showMoveNumbers={settings.showMoveNumbers}
             showOwnership={settings.showOwnership}
             theme={settings.theme}
-            boardStyle={settings.boardStyle}
+            ownershipStyle={settings.ownershipStyle}
+            locale={settings.locale}
+            mapSeed={mapSeed}
+            territoryAge={territoryAge}
             topMoves={reviewIndex === null ? analysis?.top_moves ?? [] : []}
           />
           <CardFxOverlay />

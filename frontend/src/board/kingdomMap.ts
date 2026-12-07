@@ -1,33 +1,152 @@
+import type { LocaleCode } from "../contracts/protocol";
 import type { BoardMetrics } from "./metrics";
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }
 
-interface KingdomRegion {
+export interface RiverPath {
+  points: Point[]; // grid coordinates, strictly center -> outward ocean
+  widths: number[]; // grid cell units, strictly widening downstream
+  isTributary: boolean;
+}
+
+export interface KingdomRegion {
   side: 1 | -1; // 1 = Black, -1 = White
   cells: Point[];
   cellSet: Set<string>;
   seed: number;
+  meanAge: number;
 }
 
-interface Landmark {
+export interface Settlement {
+  id: string;
   x: number;
   y: number;
-  kind: "capital" | "town" | "port";
+  kind: "city" | "port_city" | "port";
+  tier: 1 | 2 | 3;
+  side: 1 | -1;
+  name: string;
+  suburbCells: Point[];
+}
+
+interface RoadSpline {
+  screenPts: Point[];
+  tier: 1 | 2 | 3;
   side: 1 | -1;
 }
+
+interface RiverBridge {
+  x: number;
+  y: number;
+  angle: number;
+  span: number;
+  tier: 1 | 2 | 3;
+}
+
+interface CartoLabel {
+  text: string;
+  x: number;
+  y: number;
+  kind: "city" | "port" | "region";
+  side: 1 | -1;
+  fontSize: number;
+  priority: number;
+}
+
+export interface KingdomScene {
+  field: number[][];
+  regions: KingdomRegion[];
+  rivers: RiverPath[];
+  settlements: Settlement[];
+  roads: RoadSpline[];
+  bridges: RiverBridge[];
+  labels: CartoLabel[];
+}
+
+const CARTO_SERIF_FONT =
+  '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif';
+
+const ZH_BLACK_CITIES = [
+  "墨渊城", "玄石城", "镇岳城", "曜金城", "黑曜堡", "铁壁城", "星沉城",
+  "青铜堡", "古烽城", "苍崖镇", "松烟镇", "玄关城", "断锋堡", "赤铜城"
+];
+const ZH_WHITE_CITIES = [
+  "圣辉城", "霜月城", "白塔城", "银冠城", "玉京城", "云岫城", "天光城",
+  "清岚镇", "雪霁城", "晨露镇", "鹤鸣城", "素影堡", "明镜城", "琼台城"
+];
+const ZH_PORT_CITIES = [
+  "听涛港", "沧澜港", "潮音港", "白帆港", "望海港", "金锚港",
+  "星湾港", "月汐港", "雾灯港", "翡翠港"
+];
+
+const EN_BLACK_CITIES = [
+  "Obsidian Keep", "Ironhold", "Goldspire", "Duskwatch", "Ravenstone",
+  "Cragfort", "Bastion Vale", "Ashenford", "Coppergate", "Pinecrest"
+];
+const EN_WHITE_CITIES = [
+  "Silvercrest", "Moonspire", "Whitehaven", "Sunspire", "Ivorybrook",
+  "Cloudwatch", "Dawnreach", "Frostford", "Mirrorvale", "Brightwall"
+];
+const EN_PORT_CITIES = [
+  "Tidewatch Port", "Saltwind Harbor", "White Sail Bay", "Golden Anchor",
+  "Starlight Quay", "Mistlight Port", "Seafoam Haven", "Coralcrest"
+];
+
+const _riverCache = new Map<string, RiverPath[]>();
 
 function keyOf(x: number, y: number): string {
   return `${x},${y}`;
 }
 
 function hash2d(x: number, y: number, salt = 0): number {
-  let h = Math.imul(x + 374761393, 668265263) ^ Math.imul(y + 1274126177, 2246822519) ^ Math.imul(salt + 1, 3266489917);
+  let h =
+    Math.imul(x + 374761393, 668265263) ^
+    Math.imul(y + 1274126177, 2246822519) ^
+    Math.imul(salt + 1, 3266489917);
   h = (h ^ (h >>> 13)) * 1274126177;
   h = h ^ (h >>> 16);
   return (h >>> 0) / 4294967296;
+}
+
+function distPointToSeg(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const vx = bx - ax;
+  const vy = by - ay;
+  const wx = px - ax;
+  const wy = py - ay;
+  const c1 = wx * vx + wy * vy;
+  if (c1 <= 0) return Math.hypot(px - ax, py - ay);
+  const c2 = vx * vx + vy * vy;
+  if (c2 <= c1) return Math.hypot(px - bx, py - by);
+  const b = c1 / c2;
+  return Math.hypot(px - (ax + b * vx), py - (ay + b * vy));
+}
+
+function segmentIntersection(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+  dx: number,
+  dy: number
+): Point | null {
+  const rX = bx - ax;
+  const rY = by - ay;
+  const sX = dx - cx;
+  const sY = dy - cy;
+  const denom = rX * sY - rY * sX;
+  if (Math.abs(denom) < 1e-6) return null;
+  const qpx = cx - ax;
+  const qpy = cy - ay;
+  const t = (qpx * sY - qpy * sX) / denom;
+  const u = (qpx * rY - qpy * rX) / denom;
+  if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+    return { x: ax + t * rX, y: ay + t * rY };
+  }
+  return null;
 }
 
 /**
@@ -98,8 +217,7 @@ export function resolveTerritoryField(
       if (total > 0.14) {
         const diff = pos - neg;
         const dominance = Math.abs(diff) / (total + 0.35);
-        const raw = Math.sign(diff) * Math.min(0.86, dominance * Math.min(1, total * 0.62));
-        field[y][x] = raw;
+        field[y][x] = Math.sign(diff) * Math.min(0.86, dominance * Math.min(1, total * 0.62));
       }
     }
   }
@@ -178,7 +296,7 @@ export function isFrontierStone(
   return false;
 }
 
-function buildIslandPolygon(metrics: BoardMetrics): Point[] {
+export function buildIslandPolygon(metrics: BoardMetrics): Point[] {
   const { size, pad, cell } = metrics;
   const left = Math.max(pad * 0.52, pad - cell * 0.4);
   const top = left;
@@ -192,33 +310,33 @@ function buildIslandPolygon(metrics: BoardMetrics): Point[] {
   const jitter = (t: number, phase: number) =>
     (Math.sin(t * Math.PI * 5 + phase) * 0.6 + Math.cos(t * Math.PI * 9 + phase * 1.7) * 0.4) * amp;
 
-  // Top edge (left -> right)
   for (let i = 0; i <= perSide; i += 1) {
     const t = i / perSide;
-    const x = left + corners + (right - left - corners * 2) * t;
-    const y = top + jitter(t, 0.8) * Math.sin(t * Math.PI);
-    pts.push({ x, y });
+    pts.push({
+      x: left + corners + (right - left - corners * 2) * t,
+      y: top + jitter(t, 0.8) * Math.sin(t * Math.PI)
+    });
   }
-  // Right edge (top -> bottom)
   for (let i = 0; i <= perSide; i += 1) {
     const t = i / perSide;
-    const x = right + jitter(t, 2.3) * Math.sin(t * Math.PI);
-    const y = top + corners + (bottom - top - corners * 2) * t;
-    pts.push({ x, y });
+    pts.push({
+      x: right + jitter(t, 2.3) * Math.sin(t * Math.PI),
+      y: top + corners + (bottom - top - corners * 2) * t
+    });
   }
-  // Bottom edge (right -> left)
   for (let i = 0; i <= perSide; i += 1) {
     const t = i / perSide;
-    const x = right - corners - (right - left - corners * 2) * t;
-    const y = bottom + jitter(t, 4.1) * Math.sin(t * Math.PI);
-    pts.push({ x, y });
+    pts.push({
+      x: right - corners - (right - left - corners * 2) * t,
+      y: bottom + jitter(t, 4.1) * Math.sin(t * Math.PI)
+    });
   }
-  // Left edge (bottom -> top)
   for (let i = 0; i <= perSide; i += 1) {
     const t = i / perSide;
-    const x = left + jitter(t, 5.7) * Math.sin(t * Math.PI);
-    const y = bottom - corners - (bottom - top - corners * 2) * t;
-    pts.push({ x, y });
+    pts.push({
+      x: left + jitter(t, 5.7) * Math.sin(t * Math.PI),
+      y: bottom - corners - (bottom - top - corners * 2) * t
+    });
   }
 
   return pts;
@@ -233,9 +351,7 @@ function traceClosedSmoothPath(ctx: CanvasRenderingContext2D, pts: Point[]): voi
   for (let i = 0; i < pts.length; i += 1) {
     const cur = pts[i];
     const nxt = pts[(i + 1) % pts.length];
-    const midX = (cur.x + nxt.x) * 0.5;
-    const midY = (cur.y + nxt.y) * 0.5;
-    ctx.quadraticCurveTo(cur.x, cur.y, midX, midY);
+    ctx.quadraticCurveTo(cur.x, cur.y, (cur.x + nxt.x) * 0.5, (cur.y + nxt.y) * 0.5);
   }
   ctx.closePath();
 }
@@ -247,7 +363,6 @@ export function drawKingdomOceanAndIsland(
   const { size, pad } = metrics;
   const half = size * 0.5;
 
-  // Deep-to-shallow nautical ocean fill
   const seaGrad = ctx.createRadialGradient(half, half, size * 0.24, half, half, size * 0.76);
   seaGrad.addColorStop(0, "#1f5a75");
   seaGrad.addColorStop(0.62, "#133a54");
@@ -255,7 +370,6 @@ export function drawKingdomOceanAndIsland(
   ctx.fillStyle = seaGrad;
   ctx.fillRect(0, 0, size, size);
 
-  // Faint compass rhumb lines in deep corners
   ctx.save();
   ctx.strokeStyle = "rgba(222, 188, 112, 0.11)";
   ctx.lineWidth = 0.8;
@@ -277,7 +391,6 @@ export function drawKingdomOceanAndIsland(
 
   const islandPts = buildIslandPolygon(metrics);
 
-  // Turquoise shallow reef & coastal surf contours around island
   ctx.save();
   traceClosedSmoothPath(ctx, islandPts);
   ctx.strokeStyle = "rgba(92, 198, 214, 0.18)";
@@ -288,12 +401,10 @@ export function drawKingdomOceanAndIsland(
   ctx.lineWidth = Math.max(4, pad * 0.2);
   ctx.stroke();
 
-  // Island drop shadow into sea
   ctx.shadowColor = "rgba(4, 14, 24, 0.55)";
   ctx.shadowBlur = 12;
   ctx.shadowOffsetY = 3;
 
-  // Warm parchment-highland landmass
   const landGrad = ctx.createLinearGradient(pad, pad, size - pad, size - pad);
   landGrad.addColorStop(0, "#dacaa0");
   landGrad.addColorStop(0.5, "#cdb889");
@@ -303,7 +414,6 @@ export function drawKingdomOceanAndIsland(
   ctx.fill();
   ctx.restore();
 
-  // Crisp sandy shoreline rim
   ctx.save();
   traceClosedSmoothPath(ctx, islandPts);
   ctx.strokeStyle = "rgba(248, 232, 184, 0.65)";
@@ -314,7 +424,248 @@ export function drawKingdomOceanAndIsland(
   return islandPts;
 }
 
-function extractRegions(field: number[][], boardSize: number): KingdomRegion[] {
+function projectRayToCoastMargin(
+  sx: number,
+  sy: number,
+  angle: number,
+  boardSize: number,
+  outwardOvershoot: number
+): Point {
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  const minBound = -outwardOvershoot;
+  const maxBound = boardSize - 1 + outwardOvershoot;
+  let tMin = Infinity;
+  if (Math.abs(dx) > 1e-5) {
+    const tx = dx > 0 ? (maxBound - sx) / dx : (minBound - sx) / dx;
+    if (tx > 0) tMin = Math.min(tMin, tx);
+  }
+  if (Math.abs(dy) > 1e-5) {
+    const ty = dy > 0 ? (maxBound - sy) / dy : (minBound - sy) / dy;
+    if (ty > 0) tMin = Math.min(tMin, ty);
+  }
+  if (!Number.isFinite(tMin)) tMin = boardSize * 0.6;
+  return { x: sx + dx * tMin, y: sy + dy * tMin };
+}
+
+/**
+ * Generates persistent decorative rivers per match seed.
+ * INVARIANT: Every river strictly flows FROM the central highlands OUTWARD TO the surrounding ocean!
+ */
+export function getOpeningRivers(boardSize: number, mapSeed: number): RiverPath[] {
+  const key = `${boardSize}:${mapSeed}`;
+  const cached = _riverCache.get(key);
+  if (cached) return cached;
+
+  if (_riverCache.size > 24) _riverCache.clear();
+
+  const mid = (boardSize - 1) * 0.5;
+  const halfSpan = mid;
+  const mainCount = boardSize <= 9 ? 1 : 2;
+  const rivers: RiverPath[] = [];
+
+  const baseAngle = hash2d(boardSize, 17, mapSeed) * Math.PI * 2;
+  const angles: number[] = [];
+  for (let i = 0; i < mainCount; i += 1) {
+    const spread = mainCount === 1 ? 0 : (Math.PI * 2) / mainCount;
+    const jitter = (hash2d(i, 53, mapSeed) - 0.5) * 0.72;
+    angles.push(baseAngle + i * spread + jitter);
+  }
+
+  for (let idx = 0; idx < angles.length; idx += 1) {
+    const ang = angles[idx];
+    const springOffsetR = (0.04 + hash2d(idx, 101, mapSeed) * 0.14) * halfSpan;
+    const springAngle = ang + (hash2d(idx, 137, mapSeed) - 0.5) * 0.9;
+    const sx = mid + Math.cos(springAngle) * springOffsetR;
+    const sy = mid + Math.sin(springAngle) * springOffsetR;
+    const exit = projectRayToCoastMargin(sx, sy, ang, boardSize, 0.7);
+
+    const vx = exit.x - sx;
+    const vy = exit.y - sy;
+    const length = Math.hypot(vx, vy) || 1;
+    const ux = vx / length;
+    const uy = vy / length;
+    const nx = -uy;
+    const ny = ux;
+
+    const steps = 28;
+    const freq1 = 1.45 + hash2d(idx, 211, mapSeed) * 0.75;
+    const phase1 = hash2d(idx, 251, mapSeed) * Math.PI * 2;
+    const phase2 = hash2d(idx, 281, mapSeed) * Math.PI * 2;
+    const amp = (0.55 + hash2d(idx, 307, mapSeed) * 0.48) * (boardSize / 13);
+
+    const pts: Point[] = [];
+    const widths: number[] = [];
+
+    for (let s = 0; s <= steps; s += 1) {
+      const t = s / steps;
+      const envelope = Math.sin(t * Math.PI) * (0.4 + 0.6 * Math.sin(t * Math.PI * 0.5));
+      const wave =
+        Math.sin(t * Math.PI * freq1 + phase1) * 0.68 +
+        Math.sin(t * Math.PI * freq1 * 1.85 + phase2) * 0.32;
+      const px = sx + vx * t + nx * wave * amp * envelope;
+      const py = sy + vy * t + ny * wave * amp * envelope;
+
+      pts.push({ x: px, y: py });
+      // Delicate headwater spring (~0.032 cell) tapering out to slender estuary (~0.127 cell)
+      widths.push(0.032 + 0.095 * Math.pow(t, 1.35));
+    }
+
+    // Two passes of gentle Laplacian smoothing so interior bends are silky smooth
+    for (let pass = 0; pass < 2; pass += 1) {
+      for (let s = 1; s < pts.length - 1; s += 1) {
+        pts[s] = {
+          x: pts[s - 1].x * 0.25 + pts[s].x * 0.5 + pts[s + 1].x * 0.25,
+          y: pts[s - 1].y * 0.25 + pts[s].y * 0.5 + pts[s + 1].y * 0.25
+        };
+      }
+    }
+
+    rivers.push({ points: pts, widths, isTributary: false });
+  }
+
+  // On 13x13 / 19x19, add 1 outward-flowing slender tributary feeding into main river #0
+  if (boardSize >= 13 && rivers.length > 0) {
+    const host = rivers[0];
+    const confIdx = Math.floor(host.points.length * 0.56);
+    const conf = host.points[confIdx];
+    const dirToConfX = conf.x - mid;
+    const dirToConfY = conf.y - mid;
+    const confAngle = Math.atan2(dirToConfY, dirToConfX);
+    const confRadius = Math.hypot(dirToConfX, dirToConfY);
+    const sideSign = hash2d(boardSize, 409, mapSeed) > 0.5 ? 1 : -1;
+    const springAngle = confAngle + sideSign * (0.48 + hash2d(boardSize, 433, mapSeed) * 0.22);
+    const springRadius = Math.max(0.8, confRadius * 0.54);
+    const tx = mid + Math.cos(springAngle) * springRadius;
+    const ty = mid + Math.sin(springAngle) * springRadius;
+
+    const vx = conf.x - tx;
+    const vy = conf.y - ty;
+    const len = Math.hypot(vx, vy) || 1;
+    const nx = -vy / len;
+    const ny = vx / len;
+    const tribPts: Point[] = [];
+    const tribWidths: number[] = [];
+    const tSteps = 16;
+    const tAmp = 0.34 * (boardSize / 13);
+    const tPhase = hash2d(boardSize, 461, mapSeed) * Math.PI * 2;
+    const hostConfWidth = host.widths[confIdx] ?? 0.08;
+
+    for (let s = 0; s <= tSteps; s += 1) {
+      const t = s / tSteps;
+      const env = Math.sin(t * Math.PI);
+      const px = tx + vx * t + nx * Math.sin(t * Math.PI * 1.8 + tPhase) * tAmp * env;
+      const py = ty + vy * t + ny * Math.sin(t * Math.PI * 1.8 + tPhase) * tAmp * env;
+      tribPts.push({ x: px, y: py });
+      tribWidths.push(0.024 + (hostConfWidth * 0.82 - 0.024) * Math.pow(t, 1.15));
+    }
+    rivers.push({ points: tribPts, widths: tribWidths, isTributary: true });
+  }
+
+  _riverCache.set(key, rivers);
+  return rivers;
+}
+
+export function riverDistanceAtGrid(gx: number, gy: number, rivers: RiverPath[]): number {
+  let minDist = Infinity;
+  for (const r of rivers) {
+    for (let i = 0; i < r.points.length - 1; i += 1) {
+      const a = r.points[i];
+      const b = r.points[i + 1];
+      const d = distPointToSeg(gx, gy, a.x, a.y, b.x, b.y);
+      if (d < minDist) minDist = d;
+    }
+  }
+  return minDist;
+}
+
+function drawTaperedRiverRibbon(
+  ctx: CanvasRenderingContext2D,
+  screenPts: Point[],
+  halfWidthsPx: number[],
+  fillStyle: string
+): void {
+  const n = screenPts.length;
+  if (n < 2) return;
+  const leftEdge: Point[] = [];
+  const rightEdge: Point[] = [];
+
+  for (let i = 0; i < n; i += 1) {
+    const prev = screenPts[Math.max(0, i - 1)];
+    const next = screenPts[Math.min(n - 1, i + 1)];
+    const tx = next.x - prev.x;
+    const ty = next.y - prev.y;
+    const len = Math.hypot(tx, ty) || 1;
+    const nx = -ty / len;
+    const ny = tx / len;
+    const hw = halfWidthsPx[i];
+    leftEdge.push({ x: screenPts[i].x + nx * hw, y: screenPts[i].y + ny * hw });
+    rightEdge.push({ x: screenPts[i].x - nx * hw, y: screenPts[i].y - ny * hw });
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(screenPts[0].x, screenPts[0].y);
+  for (let i = 0; i < leftEdge.length - 1; i += 1) {
+    const cur = leftEdge[i];
+    const nxt = leftEdge[i + 1];
+    ctx.quadraticCurveTo(cur.x, cur.y, (cur.x + nxt.x) * 0.5, (cur.y + nxt.y) * 0.5);
+  }
+  const lastLeft = leftEdge[leftEdge.length - 1];
+  const tipEnd = screenPts[n - 1];
+  ctx.lineTo(lastLeft.x, lastLeft.y);
+  ctx.quadraticCurveTo(tipEnd.x, tipEnd.y, rightEdge[rightEdge.length - 1].x, rightEdge[rightEdge.length - 1].y);
+
+  for (let i = rightEdge.length - 1; i > 0; i -= 1) {
+    const cur = rightEdge[i];
+    const nxt = rightEdge[i - 1];
+    ctx.quadraticCurveTo(cur.x, cur.y, (cur.x + nxt.x) * 0.5, (cur.y + nxt.y) * 0.5);
+  }
+  ctx.lineTo(rightEdge[0].x, rightEdge[0].y);
+  ctx.closePath();
+
+  ctx.fillStyle = fillStyle;
+  ctx.fill();
+}
+
+export function drawOpeningRivers(
+  ctx: CanvasRenderingContext2D,
+  metrics: BoardMetrics,
+  rivers: RiverPath[],
+  islandPts: Point[] | null
+): void {
+  if (rivers.length === 0) return;
+  const { size, pad, cell } = metrics;
+
+  ctx.save();
+  if (islandPts && islandPts.length >= 3) {
+    traceClosedSmoothPath(ctx, islandPts);
+  } else {
+    ctx.beginPath();
+    ctx.rect(0, 0, size, size);
+  }
+  ctx.clip();
+
+  const renderPass = (widthScale: number, fillStyle: string) => {
+    for (const river of rivers) {
+      const screenPts = river.points.map((p) => ({ x: pad + p.x * cell, y: pad + p.y * cell }));
+      const halfWidths = river.widths.map((w) => Math.max(0.45, w * cell * 0.5 * widthScale));
+      drawTaperedRiverRibbon(ctx, screenPts, halfWidths, fillStyle);
+    }
+  };
+
+  // Gentle parchment-blended riverbank & muted sage-teal watercolor passes (no seam beads or crack glow)
+  renderPass(1.85, "rgba(154, 146, 114, 0.24)");
+  renderPass(1.0, "rgba(86, 130, 138, 0.52)");
+  renderPass(0.46, "rgba(62, 102, 114, 0.32)");
+
+  ctx.restore();
+}
+
+function extractRegions(
+  field: number[][],
+  territoryAge: number[][],
+  boardSize: number
+): KingdomRegion[] {
   const visited = Array.from({ length: boardSize }, () => Array<boolean>(boardSize).fill(false));
   const regions: KingdomRegion[] = [];
   const dirs = [
@@ -335,11 +686,13 @@ function extractRegions(field: number[][], boardSize: number): KingdomRegion[] {
       const cellSet = new Set<string>();
       visited[sy][sx] = true;
       let seed = 0;
+      let ageSum = 0;
 
       for (let i = 0; i < queue.length; i += 1) {
         const cur = queue[i];
         cells.push(cur);
         cellSet.add(keyOf(cur.x, cur.y));
+        ageSum += territoryAge[cur.y]?.[cur.x] ?? 0;
         seed = (seed * 31 + cur.x * 7 + cur.y * 13) | 0;
         for (const [dx, dy] of dirs) {
           const nx = cur.x + dx;
@@ -354,345 +707,28 @@ function extractRegions(field: number[][], boardSize: number): KingdomRegion[] {
         }
       }
 
-      regions.push({ side, cells, cellSet, seed });
+      regions.push({
+        side,
+        cells,
+        cellSet,
+        seed,
+        meanAge: cells.length > 0 ? ageSum / cells.length : 0
+      });
     }
   }
   return regions;
 }
 
-function drawMicroTerrain(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  cell: number,
-  side: 1 | -1
-): void {
-  ctx.save();
-  if (side === 1) {
-    // Tiny cartographic pine cluster
-    const h = cell * 0.24;
-    const w = cell * 0.14;
-    ctx.fillStyle = "rgba(22, 48, 40, 0.36)";
-    for (const ox of [-w * 0.7, w * 0.7]) {
-      ctx.beginPath();
-      ctx.moveTo(cx + ox, cy - h * 0.55);
-      ctx.lineTo(cx + ox - w * 0.75, cy + h * 0.45);
-      ctx.lineTo(cx + ox + w * 0.75, cy + h * 0.45);
-      ctx.closePath();
-      ctx.fill();
-    }
-  } else {
-    // Gentle sunlit hill contour arc
-    ctx.strokeStyle = "rgba(138, 114, 72, 0.32)";
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(cx, cy + cell * 0.14, cell * 0.22, Math.PI * 1.15, Math.PI * 1.85);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function pickLandmarksForRegion(
-  region: KingdomRegion,
-  board: number[][],
-  boardSize: number
-): Landmark[] {
-  const area = region.cells.length;
-  const landmarks: Landmark[] = [];
-  const usedKeys = new Set<string>();
-  const farFromLandmarks = (x: number, y: number, minDist: number) =>
-    landmarks.every((lm) => Math.hypot(lm.x - x, lm.y - y) >= minDist);
-
-  // 1. Coastal Ports (near board perimeter)
-  if (area >= 4) {
-    const coastal = region.cells
-      .filter((pt) => pt.x === 0 || pt.y === 0 || pt.x === boardSize - 1 || pt.y === boardSize - 1)
-      .sort((a, b) => {
-        const ae = (board[a.y]?.[a.x] ?? 0) === 0 ? 0 : 1;
-        const be = (board[b.y]?.[b.x] ?? 0) === 0 ? 0 : 1;
-        if (ae !== be) return ae - be;
-        return hash2d(b.x, b.y, region.seed + 19) - hash2d(a.x, a.y, region.seed + 19);
-      });
-
-    const maxPorts = area >= 18 ? 2 : 1;
-    for (const pt of coastal) {
-      if (landmarks.length >= maxPorts) break;
-      if (!farFromLandmarks(pt.x, pt.y, 4)) continue;
-      landmarks.push({ x: pt.x, y: pt.y, kind: "port", side: region.side });
-      usedKeys.add(keyOf(pt.x, pt.y));
-    }
-  }
-
-  // 2. Capital & Towns in interior empty cells
-  const minCityArea = boardSize <= 9 ? 5 : 6;
-  if (area >= minCityArea) {
-    const emptyCells = region.cells.filter((pt) => (board[pt.y]?.[pt.x] ?? 0) === 0);
-    const interiorFirst = emptyCells.slice().sort((a, b) => {
-      const scoreCell = (p: Point) => {
-        let sameCount = 0;
-        for (const [dx, dy] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1]
-        ]) {
-          if (region.cellSet.has(keyOf(p.x + dx, p.y + dy))) sameCount += 1;
-        }
-        return sameCount + hash2d(p.x, p.y, region.seed + 71) * 0.85;
-      };
-      return scoreCell(b) - scoreCell(a);
-    });
-
-    const desiredCities = Math.min(4, 1 + Math.floor((area - minCityArea) / (boardSize <= 9 ? 7 : 10)));
-    let citiesAdded = 0;
-    for (const pt of interiorFirst) {
-      if (citiesAdded >= desiredCities) break;
-      if (usedKeys.has(keyOf(pt.x, pt.y))) continue;
-      if (!farFromLandmarks(pt.x, pt.y, boardSize <= 9 ? 2.4 : 3.2)) continue;
-      landmarks.push({
-        x: pt.x,
-        y: pt.y,
-        kind: citiesAdded === 0 ? "capital" : "town",
-        side: region.side
-      });
-      usedKeys.add(keyOf(pt.x, pt.y));
-      citiesAdded += 1;
-    }
-  }
-
-  return landmarks;
-}
-
-function findRegionPath(region: KingdomRegion, start: Point, goal: Point): Point[] {
-  if (start.x === goal.x && start.y === goal.y) return [start];
-  const prev = new Map<string, Point | null>();
-  const queue: Point[] = [start];
-  const startKey = keyOf(start.x, start.y);
-  const goalKey = keyOf(goal.x, goal.y);
-  prev.set(startKey, null);
-  const dirs = [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1]
-  ];
-
-  for (let i = 0; i < queue.length; i += 1) {
-    const cur = queue[i];
-    if (cur.x === goal.x && cur.y === goal.y) break;
-    for (const [dx, dy] of dirs) {
-      const nx = cur.x + dx;
-      const ny = cur.y + dy;
-      const nk = keyOf(nx, ny);
-      if (!region.cellSet.has(nk) || prev.has(nk)) continue;
-      prev.set(nk, cur);
-      queue.push({ x: nx, y: ny });
-    }
-  }
-
-  if (!prev.has(goalKey)) return [start, goal];
-  const path: Point[] = [];
-  let cur: Point | null = goal;
-  while (cur) {
-    path.push(cur);
-    cur = prev.get(keyOf(cur.x, cur.y)) ?? null;
-  }
-  path.reverse();
-  return path;
-}
-
-function drawRoadPath(
-  ctx: CanvasRenderingContext2D,
-  pts: Point[],
-  metrics: BoardMetrics
-): void {
-  if (pts.length < 2) return;
-  const { pad, cell } = metrics;
-  const screenPts = pts.map((p) => ({ x: pad + p.x * cell, y: pad + p.y * cell }));
-
-  ctx.save();
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(screenPts[0].x, screenPts[0].y);
-  for (let i = 1; i < screenPts.length - 1; i += 1) {
-    const mx = (screenPts[i].x + screenPts[i + 1].x) * 0.5;
-    const my = (screenPts[i].y + screenPts[i + 1].y) * 0.5;
-    ctx.quadraticCurveTo(screenPts[i].x, screenPts[i].y, mx, my);
-  }
-  const last = screenPts[screenPts.length - 1];
-  ctx.lineTo(last.x, last.y);
-
-  // Warm stone-cobble road outer shoulder
-  ctx.strokeStyle = "rgba(232, 206, 152, 0.72)";
-  ctx.lineWidth = Math.max(3, cell * 0.14);
-  ctx.stroke();
-
-  // Inner cartographic trail dash
-  ctx.setLineDash([Math.max(2, cell * 0.14), Math.max(2, cell * 0.12)]);
-  ctx.strokeStyle = "rgba(104, 72, 36, 0.68)";
-  ctx.lineWidth = Math.max(1.2, cell * 0.055);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawPortIcon(
-  ctx: CanvasRenderingContext2D,
-  lm: Landmark,
-  metrics: BoardMetrics,
-  boardSize: number
-): void {
-  const { pad, cell } = metrics;
-  const cx = pad + lm.x * cell;
-  const cy = pad + lm.y * cell;
-
-  // Outward vector toward the surrounding ocean border
-  let dx = 0;
-  let dy = 0;
-  if (lm.x === 0) dx = -1;
-  else if (lm.x === boardSize - 1) dx = 1;
-  if (lm.y === 0) dy = -1;
-  else if (lm.y === boardSize - 1) dy = 1;
-  const len = Math.hypot(dx, dy) || 1;
-  const ux = dx / len;
-  const uy = dy / len;
-  const px = -uy;
-  const py = ux;
-
-  const pierLen = Math.min(pad * 0.52, cell * 0.85);
-  const tipX = cx + ux * pierLen;
-  const tipY = cy + uy * pierLen;
-
-  ctx.save();
-  // Wooden pier extending into sea
-  ctx.strokeStyle = "#6e4724";
-  ctx.lineWidth = Math.max(3, cell * 0.15);
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(cx + ux * cell * 0.12, cy + uy * cell * 0.12);
-  ctx.lineTo(tipX, tipY);
-  ctx.stroke();
-
-  // Pier cross planks
-  ctx.strokeStyle = "#d9b478";
-  ctx.lineWidth = 1.1;
-  for (const t of [0.4, 0.7, 0.95]) {
-    const bx = cx + ux * pierLen * t;
-    const by = cy + uy * pierLen * t;
-    const hw = Math.max(2.2, cell * 0.11);
-    ctx.beginPath();
-    ctx.moveTo(bx - px * hw, by - py * hw);
-    ctx.lineTo(bx + px * hw, by + py * hw);
-    ctx.stroke();
-  }
-
-  // Tiny moored sailboat off the pier
-  const boatX = tipX + px * cell * 0.24 + ux * cell * 0.14;
-  const boatY = tipY + py * cell * 0.24 + uy * cell * 0.14;
-  const s = Math.max(3.2, cell * 0.18);
-  ctx.fillStyle = "#5c3b1e";
-  ctx.beginPath();
-  ctx.moveTo(boatX - s * 0.8, boatY);
-  ctx.lineTo(boatX + s * 0.8, boatY);
-  ctx.lineTo(boatX + s * 0.45, boatY + s * 0.42);
-  ctx.lineTo(boatX - s * 0.45, boatY + s * 0.42);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = lm.side === 1 ? "#f3d488" : "#f8fafc";
-  ctx.beginPath();
-  ctx.moveTo(boatX, boatY - s * 1.15);
-  ctx.lineTo(boatX + s * 0.72, boatY - s * 0.08);
-  ctx.lineTo(boatX, boatY - s * 0.08);
-  ctx.closePath();
-  ctx.fill();
-
-  // Harbor beacon house on shore
-  const houseR = Math.max(2.6, cell * 0.14);
-  ctx.fillStyle = lm.side === 1 ? "#2b323d" : "#ede6d6";
-  ctx.strokeStyle = lm.side === 1 ? "#d4af37" : "#4a77b5";
-  ctx.lineWidth = 1.1;
-  ctx.beginPath();
-  ctx.rect(cx - houseR, cy - houseR * 0.7, houseR * 2, houseR * 1.4);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawCityIcon(
-  ctx: CanvasRenderingContext2D,
-  lm: Landmark,
-  metrics: BoardMetrics
-): void {
-  const { pad, cell } = metrics;
-  const cx = pad + lm.x * cell;
-  const cy = pad + lm.y * cell;
-  const r = lm.kind === "capital" ? Math.max(5.5, cell * 0.34) : Math.max(4, cell * 0.24);
-  const isBlack = lm.side === 1;
-
-  ctx.save();
-  // Soft base shadow
-  ctx.fillStyle = "rgba(10, 14, 18, 0.28)";
-  ctx.beginPath();
-  ctx.ellipse(cx, cy + r * 0.56, r * 0.95, r * 0.36, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  if (lm.kind === "capital") {
-    // Base castle keep
-    ctx.fillStyle = isBlack ? "#27313d" : "#f5efe0";
-    ctx.strokeStyle = isBlack ? "#e4be62" : "#3f6ca8";
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.rect(cx - r * 0.68, cy - r * 0.22, r * 1.36, r * 0.78);
-    ctx.fill();
-    ctx.stroke();
-
-    // Central citadel spire
-    ctx.fillStyle = isBlack ? "#1e2631" : "#fffcf2";
-    ctx.beginPath();
-    ctx.rect(cx - r * 0.34, cy - r * 0.76, r * 0.68, r * 0.76);
-    ctx.fill();
-    ctx.stroke();
-
-    // Spire roof & pennant
-    ctx.fillStyle = isBlack ? "#b9382c" : "#3b6eb5";
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - r * 1.16);
-    ctx.lineTo(cx - r * 0.44, cy - r * 0.72);
-    ctx.lineTo(cx + r * 0.44, cy - r * 0.72);
-    ctx.closePath();
-    ctx.fill();
-
-    // Glowing lantern windows
-    ctx.fillStyle = "#fde68a";
-    ctx.fillRect(cx - r * 0.14, cy - r * 0.46, r * 0.28, r * 0.22);
-    ctx.fillRect(cx - r * 0.48, cy + r * 0.08, r * 0.2, r * 0.2);
-    ctx.fillRect(cx + r * 0.28, cy + r * 0.08, r * 0.2, r * 0.2);
-  } else {
-    // Town gable houses
-    ctx.fillStyle = isBlack ? "#323c48" : "#f5efe2";
-    ctx.strokeStyle = isBlack ? "#d4af37" : "#4b74aa";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.rect(cx - r * 0.56, cy - r * 0.12, r * 1.12, r * 0.64);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = isBlack ? "#8d3428" : "#5682ba";
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - r * 0.65);
-    ctx.lineTo(cx - r * 0.7, cy - r * 0.1);
-    ctx.lineTo(cx + r * 0.7, cy - r * 0.1);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function traceRegionBoundaryLoops(
+/**
+ * Traces territory grid boundary loops AND applies canonical winding perturbations
+ * so adjacent territories share matching serpentine organic frontiers.
+ */
+function traceWindingBoundaryLoops(
   cellSet: Set<string>,
   cells: Point[],
-  metrics: BoardMetrics
+  metrics: BoardMetrics,
+  boardSize: number,
+  mapSeed: number
 ): Point[][] {
   interface HalfEdge {
     sx: number;
@@ -727,13 +763,13 @@ function traceRegionBoundaryLoops(
 
   for (const startEdge of edges) {
     if (startEdge.used) continue;
-    const gridLoop: Point[] = [];
+    const gridVerts: Point[] = [];
     let cur: HalfEdge | undefined = startEdge;
     let safety = 0;
 
     while (cur && !cur.used && safety <= edges.length + 2) {
       cur.used = true;
-      gridLoop.push({ x: cur.sx, y: cur.sy });
+      gridVerts.push({ x: cur.sx, y: cur.sy });
       const candidates: HalfEdge[] = (byStart.get(keyOf(cur.ex, cur.ey)) ?? []).filter(
         (e: HalfEdge) => !e.used
       );
@@ -744,7 +780,6 @@ function traceRegionBoundaryLoops(
       if (candidates.length === 1) {
         nextEdge = candidates[0];
       } else {
-        // Turn tightly clockwise (right-most) so X-touching corners never cross
         const rightDx = -curDy;
         const rightDy = curDx;
         nextEdge =
@@ -756,45 +791,95 @@ function traceRegionBoundaryLoops(
       safety += 1;
     }
 
-    if (gridLoop.length >= 4) {
-      const screenLoop = gridLoop.map((v) => ({
-        x: pad + (v.x - 0.5) * cell,
-        y: pad + (v.y - 0.5) * cell
-      }));
-      loops.push(screenLoop);
+    if (gridVerts.length < 4) continue;
+
+    // Canonical vertex offset + canonical edge mid-subdivision for interlocking organic curves
+    const vertexScreenPos = (vx: number, vy: number): Point => {
+      const onOuterCoast = vx <= 0 || vx >= boardSize || vy <= 0 || vy >= boardSize;
+      const shiftX = onOuterCoast ? 0 : (hash2d(vx * 13, vy * 17, mapSeed + 71) - 0.5) * 0.28;
+      const shiftY = onOuterCoast ? 0 : (hash2d(vx * 19, vy * 23, mapSeed + 109) - 0.5) * 0.28;
+      return {
+        x: pad + (vx - 0.5 + shiftX) * cell,
+        y: pad + (vy - 0.5 + shiftY) * cell
+      };
+    };
+
+    const perturbed: Point[] = [];
+    for (let i = 0; i < gridVerts.length; i += 1) {
+      const a = gridVerts[i];
+      const b = gridVerts[(i + 1) % gridVerts.length];
+      const sa = vertexScreenPos(a.x, a.y);
+      const sb = vertexScreenPos(b.x, b.y);
+      perturbed.push(sa);
+
+      const isCoastEdge =
+        (a.x === 0 && b.x === 0) ||
+        (a.x === boardSize && b.x === boardSize) ||
+        (a.y === 0 && b.y === 0) ||
+        (a.y === boardSize && b.y === boardSize);
+      if (isCoastEdge) continue;
+
+      // Order endpoints canonically so neighbor loops share the exact same boundary wave
+      const forward = a.x < b.x || (a.x === b.x && a.y <= b.y);
+      const ca = forward ? a : b;
+      const cb = forward ? b : a;
+      const edgeDx = sb.x - sa.x;
+      const edgeDy = sb.y - sa.y;
+      const edgeLen = Math.hypot(edgeDx, edgeDy) || 1;
+      const cNormalX = forward ? -edgeDy / edgeLen : edgeDy / edgeLen;
+      const cNormalY = forward ? edgeDx / edgeLen : -edgeDx / edgeLen;
+
+      for (const u of [0.33, 0.67]) {
+        const cu = forward ? u : 1 - u;
+        const hashIdx = Math.round(cu * 10);
+        const wobble =
+          (hash2d(ca.x * 7 + cb.x * 3, ca.y * 11 + cb.y * 5 + hashIdx, mapSeed + 503) - 0.5) *
+          0.36 *
+          cell;
+        perturbed.push({
+          x: sa.x + edgeDx * u + cNormalX * wobble,
+          y: sa.y + edgeDy * u + cNormalY * wobble
+        });
+      }
     }
+
+    loops.push(perturbed);
   }
 
   return loops;
 }
 
-export function drawKingdomTerritoriesAndLandmarks(
+export function drawKingdomTerritoryLayer(
   ctx: CanvasRenderingContext2D,
   metrics: BoardMetrics,
-  board: number[][],
   field: number[][],
+  territoryAge: number[][],
   boardSize: number,
-  islandPts: Point[]
+  mapSeed: number,
+  islandPts: Point[] | null
 ): KingdomRegion[] {
-  const { pad, cell } = metrics;
-  const regions = extractRegions(field, boardSize);
+  const { size, pad, cell } = metrics;
+  const regions = extractRegions(field, territoryAge, boardSize);
 
   ctx.save();
-  traceClosedSmoothPath(ctx, islandPts);
+  if (islandPts && islandPts.length >= 3) {
+    traceClosedSmoothPath(ctx, islandPts);
+  } else {
+    ctx.beginPath();
+    ctx.rect(0, 0, size, size);
+  }
   ctx.clip();
 
-  // 1. Kingdom biome fills & smooth organic frontier outlines
   for (const reg of regions) {
     const isBlack = reg.side === 1;
     if (reg.cells.length === 1) {
-      // Single isolated influence dot: subtle circular ground aura (no grid box)
       const pt = reg.cells[0];
       const cx = pad + pt.x * cell;
       const cy = pad + pt.y * cell;
-      const auraR = cell * 0.54;
-      const g = ctx.createRadialGradient(cx, cy, auraR * 0.15, cx, cy, auraR);
-      g.addColorStop(0, isBlack ? "rgba(32, 62, 54, 0.3)" : "rgba(248, 243, 224, 0.38)");
-      g.addColorStop(1, isBlack ? "rgba(32, 62, 54, 0)" : "rgba(248, 243, 224, 0)");
+      const auraR = cell * 0.5;
+      const g = ctx.createRadialGradient(cx, cy, auraR * 0.14, cx, cy, auraR);
+      g.addColorStop(0, isBlack ? "rgba(28, 60, 52, 0.28)" : "rgba(250, 244, 224, 0.36)");
+      g.addColorStop(1, isBlack ? "rgba(28, 60, 52, 0)" : "rgba(250, 244, 224, 0)");
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(cx, cy, auraR, 0, Math.PI * 2);
@@ -802,14 +887,20 @@ export function drawKingdomTerritoriesAndLandmarks(
       continue;
     }
 
-    const loops = traceRegionBoundaryLoops(reg.cellSet, reg.cells, metrics);
+    const loops = traceWindingBoundaryLoops(reg.cellSet, reg.cells, metrics, boardSize, mapSeed);
     for (const loop of loops) {
       traceClosedSmoothPath(ctx, loop);
-      ctx.fillStyle = isBlack ? "rgba(32, 62, 54, 0.45)" : "rgba(248, 243, 224, 0.54)";
+      ctx.fillStyle = isBlack ? "rgba(30, 62, 54, 0.42)" : "rgba(250, 244, 224, 0.48)";
       ctx.fill();
 
-      ctx.strokeStyle = isBlack ? "rgba(222, 180, 82, 0.85)" : "rgba(74, 122, 192, 0.78)";
-      ctx.lineWidth = Math.max(1.5, cell * 0.08);
+      // Soft outer cartography ink halo + crisp jagged border line
+      ctx.strokeStyle = isBlack ? "rgba(18, 34, 28, 0.28)" : "rgba(36, 66, 118, 0.24)";
+      ctx.lineWidth = Math.max(2.6, cell * 0.15);
+      ctx.lineJoin = "round";
+      ctx.stroke();
+
+      ctx.strokeStyle = isBlack ? "rgba(226, 184, 86, 0.88)" : "rgba(74, 128, 206, 0.86)";
+      ctx.lineWidth = Math.max(1.4, cell * 0.08);
       ctx.lineJoin = "round";
       ctx.stroke();
     }
@@ -819,111 +910,1146 @@ export function drawKingdomTerritoriesAndLandmarks(
   return regions;
 }
 
-export function drawKingdomFeaturesOverGrid(
+function pickUniqueName(
+  pool: string[],
+  used: Set<string>,
+  x: number,
+  y: number,
+  salt: number
+): string {
+  const start = Math.floor(hash2d(x, y, salt) * pool.length);
+  for (let i = 0; i < pool.length; i += 1) {
+    const candidate = pool[(start + i) % pool.length];
+    if (!used.has(candidate)) {
+      used.add(candidate);
+      return candidate;
+    }
+  }
+  const base = pool[start % pool.length];
+  let idx = 2;
+  while (used.has(`${base}·${idx}`)) idx += 1;
+  const fallback = `${base}·${idx}`;
+  used.add(fallback);
+  return fallback;
+}
+
+function buildRegionName(
+  reg: KingdomRegion,
+  anchor: Point,
+  boardSize: number,
+  rivers: RiverPath[],
+  mapSeed: number,
+  isZh: boolean,
+  used: Set<string>
+): string {
+  const mid = (boardSize - 1) * 0.5;
+  const dx = (anchor.x - mid) / Math.max(1, mid);
+  const dy = (anchor.y - mid) / Math.max(1, mid);
+  const touchesCoast = reg.cells.some(
+    (p) => p.x === 0 || p.y === 0 || p.x === boardSize - 1 || p.y === boardSize - 1
+  );
+  const hasRiver = reg.cells.some((p) => riverDistanceAtGrid(p.x, p.y, rivers) <= 1.5);
+
+  const ns = dy < -0.26 ? "北" : dy > 0.26 ? "南" : "";
+  const ew = dx < -0.26 ? "西" : dx > 0.26 ? "东" : "";
+  const dirZh = ew && ns ? `${ew}${ns}` : ew || ns;
+
+  const nsEn = dy < -0.26 ? "Northern" : dy > 0.26 ? "Southern" : "";
+  const ewEn = dx < -0.26 ? "Western" : dx > 0.26 ? "Eastern" : "";
+  const dirEn = [nsEn, ewEn].filter(Boolean).join(" ");
+
+  let candidates: string[];
+  if (isZh) {
+    if (!dirZh) {
+      candidates = hasRiver
+        ? ["中央河谷", "中央领地", "中州川原", "中腹王土"]
+        : ["中央领地", "中腹王土", "中央高原", "中州腹地"];
+    } else if (touchesCoast && hasRiver) {
+      candidates = [`${dirZh}河口平原`, `${dirZh}海岸河谷`, `${dirZh}水泽领地`];
+    } else if (touchesCoast) {
+      candidates = [`${dirZh}海岸低地`, `${dirZh}海湾平原`, `${dirZh}岬角领地`, `${dirZh}临海高地`];
+    } else if (hasRiver) {
+      candidates = [`${dirZh}岸河谷`, `${dirZh}川泽平原`, `${dirZh}水乡领地`];
+    } else {
+      candidates = [`${dirZh}境高地`, `${dirZh}域平原`, `${dirZh}麓王土`, `${dirZh}塞领地`];
+    }
+  } else {
+    if (!dirEn) {
+      candidates = hasRiver
+        ? ["Central Valley", "Heartland Basin", "Central Crownlands"]
+        : ["Central Heartland", "High Crownlands", "Midland Reach"];
+    } else if (touchesCoast) {
+      candidates = [`${dirEn} Coast`, `${dirEn} Bay Lowlands`, `${dirEn} Reach`];
+    } else if (hasRiver) {
+      candidates = [`${dirEn} River Vale`, `${dirEn} Floodplain`, `${dirEn} Basin`];
+    } else {
+      candidates = [`${dirEn} Highlands`, `${dirEn} March`, `${dirEn} Plains`];
+    }
+  }
+
+  return pickUniqueName(candidates, used, anchor.x, anchor.y, mapSeed + reg.seed + 881);
+}
+
+function findRegionPath(
+  region: KingdomRegion,
+  board: number[][],
+  start: Point,
+  goal: Point
+): Point[] {
+  if (start.x === goal.x && start.y === goal.y) return [start];
+  const prev = new Map<string, Point | null>();
+  const dist = new Map<string, number>();
+  const startKey = keyOf(start.x, start.y);
+  const goalKey = keyOf(goal.x, goal.y);
+  const queue: Point[] = [start];
+  prev.set(startKey, null);
+  dist.set(startKey, 0);
+
+  const dirs = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1]
+  ];
+
+  // Weighted BFS prioritizing open terrain over stone intersections
+  for (let i = 0; i < queue.length; i += 1) {
+    let bestIdx = i;
+    for (let j = i + 1; j < queue.length; j += 1) {
+      const dk = dist.get(keyOf(queue[j].x, queue[j].y)) ?? Infinity;
+      const bk = dist.get(keyOf(queue[bestIdx].x, queue[bestIdx].y)) ?? Infinity;
+      if (dk < bk) bestIdx = j;
+    }
+    if (bestIdx !== i) {
+      const tmp = queue[i];
+      queue[i] = queue[bestIdx];
+      queue[bestIdx] = tmp;
+    }
+
+    const cur = queue[i];
+    const curK = keyOf(cur.x, cur.y);
+    if (curK === goalKey) break;
+    const curDist = dist.get(curK) ?? 0;
+
+    for (const [dx, dy] of dirs) {
+      const nx = cur.x + dx;
+      const ny = cur.y + dy;
+      const nk = keyOf(nx, ny);
+      if (!region.cellSet.has(nk)) continue;
+      const isOccupied = (board[ny]?.[nx] ?? 0) !== 0 && nk !== goalKey;
+      const stepCost = isOccupied ? 4.5 : 1.0;
+      const cand = curDist + stepCost;
+      if (cand < (dist.get(nk) ?? Infinity)) {
+        const seen = dist.has(nk);
+        dist.set(nk, cand);
+        prev.set(nk, cur);
+        if (!seen) queue.push({ x: nx, y: ny });
+      }
+    }
+  }
+
+  if (!prev.has(goalKey)) return [start, goal];
+  const path: Point[] = [];
+  let cur: Point | null = goal;
+  while (cur) {
+    path.push(cur);
+    cur = prev.get(keyOf(cur.x, cur.y)) ?? null;
+  }
+  path.reverse();
+  return path;
+}
+
+function buildWindingRoadScreenPoints(
+  gridPath: Point[],
+  metrics: BoardMetrics,
+  seed: number,
+  u: Settlement,
+  v: Settlement
+): Point[] {
+  const { pad, cell } = metrics;
+  const subGrid: Point[] = [];
+  for (let i = 0; i < gridPath.length - 1; i += 1) {
+    const a = gridPath[i];
+    const b = gridPath[i + 1];
+    subGrid.push(a);
+    subGrid.push({ x: a.x + (b.x - a.x) * 0.33, y: a.y + (b.y - a.y) * 0.33 });
+    subGrid.push({ x: a.x + (b.x - a.x) * 0.67, y: a.y + (b.y - a.y) * 0.67 });
+  }
+  subGrid.push(gridPath[gridPath.length - 1]);
+
+  const total = Math.max(1, subGrid.length - 1);
+  const phase1 = hash2d(u.x * 3 + v.x, u.y * 5 + v.y, seed + 613) * Math.PI * 2;
+  const phase2 = hash2d(v.x * 7 + u.x, v.y * 2 + u.y, seed + 719) * Math.PI * 2;
+  const amp = Math.min(cell * 0.25, cell * 0.21);
+
+  return subGrid.map((pt, idx) => {
+    const t = idx / total;
+    const prev = subGrid[Math.max(0, idx - 1)];
+    const next = subGrid[Math.min(subGrid.length - 1, idx + 1)];
+    const dx = next.x - prev.x;
+    const dy = next.y - prev.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const env = Math.sin(t * Math.PI);
+    const wave =
+      Math.sin(t * Math.PI * Math.max(2, gridPath.length * 0.65) + phase1) * 0.65 +
+      Math.cos(t * Math.PI * Math.max(3, gridPath.length * 1.1) + phase2) * 0.35;
+    const shift = wave * amp * env;
+    return {
+      x: pad + pt.x * cell + nx * shift,
+      y: pad + pt.y * cell + ny * shift
+    };
+  });
+}
+
+export function planKingdomScene(
+  metrics: BoardMetrics,
+  board: number[][],
+  field: number[][],
+  territoryAge: number[][],
+  boardSize: number,
+  mapSeed: number,
+  rivers: RiverPath[],
+  locale: LocaleCode
+): KingdomScene {
+  const { pad, cell } = metrics;
+  const regions = extractRegions(field, territoryAge, boardSize);
+  const isZh = locale === "zh-CN" || locale === "zh-TW" || locale === "ja-JP";
+  const usedCityNames = new Set<string>();
+  const usedPortNames = new Set<string>();
+  const usedRegionNames = new Set<string>();
+  const claimedSuburbs = new Set<string>();
+  const settlements: Settlement[] = [];
+  const roads: RoadSpline[] = [];
+  const bridges: RiverBridge[] = [];
+  const labels: CartoLabel[] = [];
+
+  const riverScreenSegs: { ax: number; ay: number; bx: number; by: number; widthPx: number }[] = [];
+  for (const r of rivers) {
+    for (let i = 0; i < r.points.length - 1; i += 1) {
+      const a = r.points[i];
+      const b = r.points[i + 1];
+      const avgW = ((r.widths[i] + r.widths[i + 1]) * 0.5) * cell;
+      riverScreenSegs.push({
+        ax: pad + a.x * cell,
+        ay: pad + a.y * cell,
+        bx: pad + b.x * cell,
+        by: pad + b.y * cell,
+        widthPx: avgW
+      });
+    }
+  }
+
+  for (let rIdx = 0; rIdx < regions.length; rIdx += 1) {
+    const region = regions[rIdx];
+    const area = region.cells.length;
+    const regSettlements: Settlement[] = [];
+    const farFromReg = (x: number, y: number, minDist: number) =>
+      regSettlements.every((s) => Math.hypot(s.x - x, s.y - y) >= minDist);
+
+    const emptyOpenCountAt = (cx: number, cy: number, radius = 2) => {
+      let count = 0;
+      for (let dy = -radius; dy <= radius; dy += 1) {
+        for (let dx = -radius; dx <= radius; dx += 1) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (!region.cellSet.has(keyOf(nx, ny))) continue;
+          if ((board[ny]?.[nx] ?? 0) !== 0) continue;
+          if (riverDistanceAtGrid(nx, ny, rivers) < 0.42) continue;
+          count += 1;
+        }
+      }
+      return count;
+    };
+
+    const localAgeAt = (cx: number, cy: number) => {
+      let sum = 0;
+      let cnt = 0;
+      for (let dy = -2; dy <= 2; dy += 1) {
+        for (let dx = -2; dx <= 2; dx += 1) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (!region.cellSet.has(keyOf(nx, ny))) continue;
+          sum += territoryAge[ny]?.[nx] ?? 0;
+          cnt += 1;
+        }
+      }
+      return cnt > 0 ? sum / cnt : 0;
+    };
+
+    // 1. Coastal Ports & Port Cities
+    if (area >= 4) {
+      const coastal = region.cells
+        .filter((pt) => pt.x === 0 || pt.y === 0 || pt.x === boardSize - 1 || pt.y === boardSize - 1)
+        .sort((a, b) => {
+          const scorePort = (p: Point) => {
+            const empty = (board[p.y]?.[p.x] ?? 0) === 0 ? 4 : 0;
+            const rDist = riverDistanceAtGrid(p.x, p.y, rivers);
+            const estuary = rDist >= 0.4 && rDist <= 2.2 ? 2.4 : 0;
+            return empty + estuary + hash2d(p.x, p.y, region.seed + mapSeed + 19);
+          };
+          return scorePort(b) - scorePort(a);
+        });
+
+      const maxPorts = area >= 20 ? 2 : 1;
+      for (const pt of coastal) {
+        if (regSettlements.length >= maxPorts) break;
+        if (!farFromReg(pt.x, pt.y, 4)) continue;
+        const openAround = emptyOpenCountAt(pt.x, pt.y, 1);
+        const localAge = localAgeAt(pt.x, pt.y);
+        const isPortCity = (area >= 9 || localAge >= 5) && openAround >= 2;
+        const tier: 1 | 2 | 3 = isPortCity
+          ? area >= 22 && localAge >= 8 && openAround >= 3
+            ? 3
+            : 2
+          : 1;
+        const name = pickUniqueName(
+          isZh ? ZH_PORT_CITIES : EN_PORT_CITIES,
+          usedPortNames,
+          pt.x,
+          pt.y,
+          mapSeed + 401
+        );
+        regSettlements.push({
+          id: `p-${rIdx}-${pt.x}-${pt.y}`,
+          x: pt.x,
+          y: pt.y,
+          kind: isPortCity ? "port_city" : "port",
+          tier,
+          side: region.side,
+          name,
+          suburbCells: []
+        });
+      }
+    }
+
+    // 2. Inland Cities biased toward rivers & abundant surrounding empty cells
+    const minCityArea = boardSize <= 9 ? 4 : 5;
+    if (area >= minCityArea) {
+      const candidates = region.cells
+        .filter((pt) => (board[pt.y]?.[pt.x] ?? 0) === 0)
+        .sort((a, b) => {
+          const scoreCity = (p: Point) => {
+            const rDist = riverDistanceAtGrid(p.x, p.y, rivers);
+            const riverScore =
+              rDist < 0.42 ? -6 : rDist <= 1.9 ? 2.9 * (1 - (rDist - 0.42) / 1.55) : 0;
+            const open = emptyOpenCountAt(p.x, p.y, 2);
+            let orth = 0;
+            for (const [dx, dy] of [
+              [1, 0],
+              [-1, 0],
+              [0, 1],
+              [0, -1]
+            ]) {
+              if (region.cellSet.has(keyOf(p.x + dx, p.y + dy))) orth += 1;
+            }
+            return open * 0.95 + riverScore + orth * 0.5 + hash2d(p.x, p.y, region.seed + mapSeed + 71) * 0.45;
+          };
+          return scoreCity(b) - scoreCity(a);
+        });
+
+      const desiredCities = Math.min(4, 1 + Math.floor((area - minCityArea) / (boardSize <= 9 ? 7 : 11)));
+      let citiesAdded = 0;
+      for (const pt of candidates) {
+        if (citiesAdded >= desiredCities) break;
+        if (!farFromReg(pt.x, pt.y, boardSize <= 9 ? 2.5 : 3.2)) continue;
+        const open = emptyOpenCountAt(pt.x, pt.y, 2);
+        const age = localAgeAt(pt.x, pt.y);
+        const growth = open * 1.15 + age * 0.85 + area * 0.16;
+        const tier: 1 | 2 | 3 =
+          open >= 5 && (age >= 9 || growth >= 19)
+            ? 3
+            : open >= 2 && (age >= 4 || growth >= 10)
+              ? 2
+              : 1;
+        const pool =
+          region.side === 1
+            ? isZh
+              ? ZH_BLACK_CITIES
+              : EN_BLACK_CITIES
+            : isZh
+              ? ZH_WHITE_CITIES
+              : EN_WHITE_CITIES;
+        const name = pickUniqueName(pool, usedCityNames, pt.x, pt.y, mapSeed + 911);
+        regSettlements.push({
+          id: `c-${rIdx}-${pt.x}-${pt.y}`,
+          x: pt.x,
+          y: pt.y,
+          kind: "city",
+          tier,
+          side: region.side,
+          name,
+          suburbCells: []
+        });
+        citiesAdded += 1;
+      }
+    }
+
+    // Reserve settlement anchors before assigning expanding suburb districts
+    for (const s of regSettlements) {
+      claimedSuburbs.add(keyOf(s.x, s.y));
+    }
+
+    // 3. Assign multi-cell suburban expansion districts to Lv.2 & Lv.3 cities & port cities
+    for (const s of regSettlements) {
+      const maxSuburbs =
+        s.kind === "port_city" ? (s.tier >= 3 ? 3 : 2) : s.tier === 3 ? 6 : s.tier === 2 ? 3 : 0;
+      if (maxSuburbs === 0) continue;
+      const maxRadius = s.tier === 3 ? 2.15 : 1.48;
+      const nearby = region.cells
+        .filter((pt) => {
+          const k = keyOf(pt.x, pt.y);
+          if (claimedSuburbs.has(k)) return false;
+          if ((board[pt.y]?.[pt.x] ?? 0) !== 0) return false;
+          const d = Math.hypot(pt.x - s.x, pt.y - s.y);
+          if (d <= 0.1 || d > maxRadius) return false;
+          return riverDistanceAtGrid(pt.x, pt.y, rivers) >= 0.44;
+        })
+        .sort((a, b) => {
+          const da = Math.hypot(a.x - s.x, a.y - s.y) + hash2d(a.x, a.y, mapSeed) * 0.25;
+          const db = Math.hypot(b.x - s.x, b.y - s.y) + hash2d(b.x, b.y, mapSeed) * 0.25;
+          return da - db;
+        })
+        .slice(0, maxSuburbs);
+
+      for (const sc of nearby) {
+        claimedSuburbs.add(keyOf(sc.x, sc.y));
+        s.suburbCells.push(sc);
+      }
+    }
+
+    settlements.push(...regSettlements);
+
+    // 4. Winding inter-city roads (MST + 1 optional scenic loop) & road-tier upgrades
+    if (regSettlements.length >= 2) {
+      const connected = [0];
+      const remaining = new Set(regSettlements.map((_, i) => i).filter((i) => i !== 0));
+      const edges: [number, number][] = [];
+
+      while (remaining.size > 0) {
+        let bestU = 0;
+        let bestV = 0;
+        let bestDist = Infinity;
+        for (const u of connected) {
+          for (const v of remaining) {
+            const d = Math.hypot(
+              regSettlements[u].x - regSettlements[v].x,
+              regSettlements[u].y - regSettlements[v].y
+            );
+            if (d < bestDist) {
+              bestDist = d;
+              bestU = u;
+              bestV = v;
+            }
+          }
+        }
+        remaining.delete(bestV);
+        connected.push(bestV);
+        edges.push([bestU, bestV]);
+      }
+
+      if (regSettlements.length >= 4) {
+        let loopPair: [number, number] | null = null;
+        let bestLoopD = Infinity;
+        for (let i = 0; i < regSettlements.length; i += 1) {
+          for (let j = i + 1; j < regSettlements.length; j += 1) {
+            const exists = edges.some(([a, b]) => (a === i && b === j) || (a === j && b === i));
+            if (exists) continue;
+            const d = Math.hypot(
+              regSettlements[i].x - regSettlements[j].x,
+              regSettlements[i].y - regSettlements[j].y
+            );
+            if (d < bestLoopD && d <= 8) {
+              bestLoopD = d;
+              loopPair = [i, j];
+            }
+          }
+        }
+        if (loopPair) edges.push(loopPair);
+      }
+
+      for (const [ui, vi] of edges) {
+        const u = regSettlements[ui];
+        const v = regSettlements[vi];
+        const gridPath = findRegionPath(region, board, u, v);
+        if (gridPath.length < 2) continue;
+
+        let ageSum = 0;
+        for (const gp of gridPath) {
+          ageSum += territoryAge[gp.y]?.[gp.x] ?? 0;
+        }
+        const pathAge = ageSum / gridPath.length;
+        const maxEndpointTier = Math.max(u.tier, v.tier) as 1 | 2 | 3;
+        const roadTier: 1 | 2 | 3 =
+          u.tier >= 2 && v.tier >= 2 && pathAge >= 10
+            ? 3
+            : maxEndpointTier === 1 && pathAge >= 5
+              ? 2
+              : maxEndpointTier;
+
+        const screenPts = buildWindingRoadScreenPoints(gridPath, metrics, mapSeed + region.seed, u, v);
+        roads.push({ screenPts, tier: roadTier, side: region.side });
+
+        // Find exact intersections between this winding road & persistent rivers -> Bridges!
+        for (let i = 0; i < screenPts.length - 1; i += 1) {
+          const rA = screenPts[i];
+          const rB = screenPts[i + 1];
+          const angle = Math.atan2(rB.y - rA.y, rB.x - rA.x);
+          for (const seg of riverScreenSegs) {
+            const hit = segmentIntersection(rA.x, rA.y, rB.x, rB.y, seg.ax, seg.ay, seg.bx, seg.by);
+            if (!hit) continue;
+            const minSep = Math.max(8, cell * 0.6);
+            const existing = bridges.find((br) => Math.hypot(br.x - hit.x, br.y - hit.y) < minSep);
+            if (existing) {
+              if (roadTier > existing.tier) existing.tier = roadTier;
+              continue;
+            }
+            bridges.push({
+              x: hit.x,
+              y: hit.y,
+              angle,
+              span: Math.max(seg.widthPx * 2.5, cell * 0.48),
+              tier: roadTier
+            });
+          }
+        }
+      }
+    }
+
+    // 5. Settlement & Region Labels (keep edge port labels slightly inland on parchment)
+    for (const s of regSettlements) {
+      const sizePx = Math.max(9.5, Math.min(12.2, cell * (s.tier >= 3 ? 0.34 : 0.31)));
+      let lx = pad + s.x * cell;
+      let ly = pad + s.y * cell + cell * 0.62;
+      if (s.kind === "port" || s.kind === "port_city") {
+        if (s.y === boardSize - 1) ly = pad + s.y * cell - cell * 0.56;
+        else if (s.y === 0) ly = pad + s.y * cell + cell * 0.6;
+        if (s.x === 0) lx += cell * 0.44;
+        else if (s.x === boardSize - 1) lx -= cell * 0.44;
+      }
+      labels.push({
+        text: s.name,
+        x: lx,
+        y: ly,
+        kind: s.kind === "city" ? "city" : "port",
+        side: s.side,
+        fontSize: sizePx,
+        priority: s.kind === "city" ? 10 + s.tier : 8
+      });
+    }
+
+    const minRegionLabelArea = boardSize <= 9 ? 7 : boardSize <= 13 ? 10 : 12;
+    if (area >= minRegionLabelArea) {
+      let sumX = 0;
+      let sumY = 0;
+      for (const c of region.cells) {
+        sumX += c.x;
+        sumY += c.y;
+      }
+      const centroid = { x: sumX / area, y: sumY / area };
+      // Pick clearest cell near centroid furthest from settlement anchors & board stones
+      let bestAnchor = region.cells[0];
+      let bestScore = -Infinity;
+      for (const c of region.cells) {
+        const distCentroid = Math.hypot(c.x - centroid.x, c.y - centroid.y);
+        let minSettDist = Infinity;
+        for (const s of regSettlements) {
+          const sd = Math.hypot(c.x - s.x, c.y - s.y);
+          if (sd < minSettDist) minSettDist = sd;
+        }
+        const stonePenalty = (board[c.y]?.[c.x] ?? 0) === 0 ? 0 : 1.2;
+        const sc = Math.min(3.5, minSettDist) * 1.4 - distCentroid * 0.45 - stonePenalty;
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestAnchor = c;
+        }
+      }
+      const rawName = buildRegionName(region, bestAnchor, boardSize, rivers, mapSeed, isZh, usedRegionNames);
+      const spacedName = isZh ? rawName.split("").join(" ") : rawName.toUpperCase();
+      labels.push({
+        text: spacedName,
+        x: pad + bestAnchor.x * cell,
+        y: pad + bestAnchor.y * cell,
+        kind: "region",
+        side: region.side,
+        fontSize: Math.max(11.5, Math.min(16.5, cell * 0.44)),
+        priority: 2
+      });
+    }
+  }
+
+  return { field, regions, rivers, settlements, roads, bridges, labels };
+}
+
+function drawMicroTerrain(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  cell: number,
+  side: 1 | -1
+): void {
+  ctx.save();
+  if (side === 1) {
+    const h = cell * 0.24;
+    const w = cell * 0.14;
+    ctx.fillStyle = "rgba(22, 48, 40, 0.34)";
+    for (const ox of [-w * 0.65, w * 0.65]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + ox, cy - h * 0.55);
+      ctx.lineTo(cx + ox - w * 0.72, cy + h * 0.45);
+      ctx.lineTo(cx + ox + w * 0.72, cy + h * 0.45);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else {
+    ctx.strokeStyle = "rgba(138, 114, 72, 0.3)";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(cx, cy + cell * 0.14, cell * 0.22, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawTieredWindingRoad(
+  ctx: CanvasRenderingContext2D,
+  road: RoadSpline,
+  cell: number
+): void {
+  const { screenPts, tier, side } = road;
+  if (screenPts.length < 2) return;
+
+  const traceSmooth = () => {
+    ctx.beginPath();
+    ctx.moveTo(screenPts[0].x, screenPts[0].y);
+    for (let i = 1; i < screenPts.length - 1; i += 1) {
+      const mx = (screenPts[i].x + screenPts[i + 1].x) * 0.5;
+      const my = (screenPts[i].y + screenPts[i + 1].y) * 0.5;
+      ctx.quadraticCurveTo(screenPts[i].x, screenPts[i].y, mx, my);
+    }
+    const last = screenPts[screenPts.length - 1];
+    ctx.lineTo(last.x, last.y);
+  };
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  if (tier === 1) {
+    traceSmooth();
+    ctx.setLineDash([Math.max(2.2, cell * 0.12), Math.max(2, cell * 0.11)]);
+    ctx.strokeStyle = "rgba(116, 82, 42, 0.64)";
+    ctx.lineWidth = Math.max(1.4, cell * 0.075);
+    ctx.stroke();
+  } else if (tier === 2) {
+    traceSmooth();
+    ctx.strokeStyle = "rgba(92, 68, 42, 0.44)";
+    ctx.lineWidth = Math.max(3.2, cell * 0.16);
+    ctx.stroke();
+
+    traceSmooth();
+    ctx.strokeStyle = "rgba(232, 210, 162, 0.82)";
+    ctx.lineWidth = Math.max(2, cell * 0.105);
+    ctx.stroke();
+
+    traceSmooth();
+    ctx.setLineDash([Math.max(1.6, cell * 0.09), Math.max(2.4, cell * 0.14)]);
+    ctx.strokeStyle = "rgba(128, 96, 54, 0.55)";
+    ctx.lineWidth = Math.max(1.0, cell * 0.045);
+    ctx.stroke();
+  } else {
+    traceSmooth();
+    ctx.strokeStyle = side === 1 ? "rgba(196, 152, 58, 0.65)" : "rgba(62, 108, 178, 0.62)";
+    ctx.lineWidth = Math.max(4.4, cell * 0.22);
+    ctx.stroke();
+
+    traceSmooth();
+    ctx.strokeStyle = "rgba(246, 232, 194, 0.9)";
+    ctx.lineWidth = Math.max(2.6, cell * 0.135);
+    ctx.stroke();
+
+    traceSmooth();
+    ctx.setLineDash([Math.max(2.2, cell * 0.11), Math.max(2.2, cell * 0.11)]);
+    ctx.strokeStyle = side === 1 ? "rgba(92, 58, 22, 0.55)" : "rgba(46, 74, 122, 0.52)";
+    ctx.lineWidth = Math.max(1.1, cell * 0.05);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawBridgeIcon(ctx: CanvasRenderingContext2D, br: RiverBridge, cell: number): void {
+  const halfLen = Math.max(br.span * 0.62, cell * 0.28);
+  const halfWid = Math.max(2.6, cell * (br.tier === 3 ? 0.16 : br.tier === 2 ? 0.13 : 0.11));
+
+  ctx.save();
+  ctx.translate(br.x, br.y);
+  ctx.rotate(br.angle);
+
+  // Drop shadow on water
+  ctx.fillStyle = "rgba(6, 18, 28, 0.36)";
+  ctx.fillRect(-halfLen, -halfWid + 1.5, halfLen * 2, halfWid * 2);
+
+  // Bridge stone abutments at both banks
+  ctx.fillStyle = "#5c4c3a";
+  ctx.fillRect(-halfLen - 1.2, -halfWid * 1.15, 2.4, halfWid * 2.3);
+  ctx.fillRect(halfLen - 1.2, -halfWid * 1.15, 2.4, halfWid * 2.3);
+
+  // Bridge deck (warm timber for Lv.1, cut stone for Lv.2/3)
+  ctx.fillStyle = br.tier === 1 ? "#c28c54" : "#ece0be";
+  ctx.strokeStyle = br.tier === 1 ? "#5a3717" : "#56432e";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(-halfLen, -halfWid, halfLen * 2, halfWid * 2, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Plank / stone joints across deck
+  ctx.strokeStyle = br.tier === 1 ? "rgba(74, 42, 16, 0.55)" : "rgba(116, 98, 72, 0.45)";
+  ctx.lineWidth = 0.85;
+  for (const offset of [-0.55, -0.18, 0.18, 0.55]) {
+    const px = offset * halfLen;
+    ctx.beginPath();
+    ctx.moveTo(px, -halfWid * 0.85);
+    ctx.lineTo(px, halfWid * 0.85);
+    ctx.stroke();
+  }
+
+  // Twin side parapet railings
+  ctx.strokeStyle = br.tier === 3 ? "#d4af37" : "#4b3822";
+  ctx.lineWidth = Math.max(1.2, cell * 0.04);
+  ctx.beginPath();
+  ctx.moveTo(-halfLen * 0.95, -halfWid);
+  ctx.lineTo(halfLen * 0.95, -halfWid);
+  ctx.moveTo(-halfLen * 0.95, halfWid);
+  ctx.lineTo(halfLen * 0.95, halfWid);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawSuburbCluster(
+  ctx: CanvasRenderingContext2D,
+  sc: Point,
+  anchor: Point,
+  metrics: BoardMetrics,
+  side: 1 | -1,
+  tier: 1 | 2 | 3,
+  mapSeed: number
+): void {
+  const { pad, cell } = metrics;
+  const cx = pad + sc.x * cell;
+  const cy = pad + sc.y * cell;
+  const ax = pad + anchor.x * cell;
+  const ay = pad + anchor.y * cell;
+  const isBlack = side === 1;
+
+  ctx.save();
+  // Short stone street linking suburb district back to the city center
+  ctx.strokeStyle = tier >= 3 ? "rgba(232, 206, 152, 0.65)" : "rgba(196, 168, 118, 0.52)";
+  ctx.lineWidth = Math.max(1.4, cell * 0.075);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(cx, cy);
+  ctx.stroke();
+
+  const houseCount = tier >= 3 ? 2 : 1;
+  for (let i = 0; i < houseCount; i += 1) {
+    const jx = (hash2d(sc.x + i * 7, sc.y, mapSeed + 13) - 0.5) * cell * 0.34;
+    const jy = (hash2d(sc.x, sc.y + i * 11, mapSeed + 29) - 0.5) * cell * 0.28;
+    const hx = cx + (houseCount === 2 ? (i === 0 ? -cell * 0.16 : cell * 0.16) : 0) + jx * 0.4;
+    const hy = cy + jy * 0.4;
+    const hw = Math.max(2.6, cell * 0.22);
+    const hh = Math.max(2.2, cell * 0.16);
+
+    ctx.fillStyle = isBlack ? "#2e3946" : "#f6f0e2";
+    ctx.strokeStyle = isBlack ? "#c8a448" : "#4b74aa";
+    ctx.lineWidth = 0.85;
+    ctx.fillRect(hx - hw * 0.5, hy - hh * 0.3, hw, hh);
+    ctx.strokeRect(hx - hw * 0.5, hy - hh * 0.3, hw, hh);
+
+    ctx.fillStyle = isBlack ? "#9c382c" : "#5682ba";
+    ctx.beginPath();
+    ctx.moveTo(hx, hy - hh * 0.88);
+    ctx.lineTo(hx - hw * 0.64, hy - hh * 0.28);
+    ctx.lineTo(hx + hw * 0.64, hy - hh * 0.28);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawPortOrPortCity(
+  ctx: CanvasRenderingContext2D,
+  s: Settlement,
+  metrics: BoardMetrics,
+  boardSize: number,
+  mapSeed: number
+): void {
+  const { pad, cell } = metrics;
+  const cx = pad + s.x * cell;
+  const cy = pad + s.y * cell;
+  const isPortCity = s.kind === "port_city";
+  const isBlack = s.side === 1;
+
+  for (const sc of s.suburbCells) {
+    drawSuburbCluster(ctx, sc, s, metrics, s.side, s.tier, mapSeed);
+  }
+
+  let dx = 0;
+  let dy = 0;
+  if (s.x === 0) dx = -1;
+  else if (s.x === boardSize - 1) dx = 1;
+  if (s.y === 0) dy = -1;
+  else if (s.y === boardSize - 1) dy = 1;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const px = -uy;
+  const py = ux;
+
+  const pierLen = Math.min(pad * 0.58, cell * (isPortCity ? 1.0 : 0.82));
+  const tipX = cx + ux * pierLen;
+  const tipY = cy + uy * pierLen;
+
+  ctx.save();
+  // Stone breakwater wall for Port Cities
+  if (isPortCity) {
+    ctx.strokeStyle = isBlack ? "#68737f" : "#d9d1c2";
+    ctx.lineWidth = Math.max(3.6, cell * 0.18);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx + px * cell * 0.34, cy + py * cell * 0.34);
+    ctx.quadraticCurveTo(
+      cx + ux * pierLen * 0.72 + px * cell * 0.42,
+      cy + uy * pierLen * 0.72 + py * cell * 0.42,
+      tipX + px * cell * 0.16,
+      tipY + py * cell * 0.16
+    );
+    ctx.stroke();
+  }
+
+  // Timber pier jutting into ocean
+  ctx.strokeStyle = "#6e4724";
+  ctx.lineWidth = Math.max(2.8, cell * 0.14);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(cx + ux * cell * 0.1, cy + uy * cell * 0.1);
+  ctx.lineTo(tipX, tipY);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#d9b478";
+  ctx.lineWidth = 1.0;
+  for (const t of [0.4, 0.7, 0.95]) {
+    const bx = cx + ux * pierLen * t;
+    const by = cy + uy * pierLen * t;
+    const hw = Math.max(2.0, cell * 0.1);
+    ctx.beginPath();
+    ctx.moveTo(bx - px * hw, by - py * hw);
+    ctx.lineTo(bx + px * hw, by + py * hw);
+    ctx.stroke();
+  }
+
+  // Moored sailboat(s)
+  const boatOffsets = isPortCity ? [0.28, -0.32] : [0.24];
+  for (const sideMul of boatOffsets) {
+    const boatX = tipX + px * cell * sideMul + ux * cell * 0.14;
+    const boatY = tipY + py * cell * sideMul + uy * cell * 0.14;
+    const bs = Math.max(3.0, cell * 0.17);
+    ctx.fillStyle = "#5c3b1e";
+    ctx.beginPath();
+    ctx.moveTo(boatX - bs * 0.8, boatY);
+    ctx.lineTo(boatX + bs * 0.8, boatY);
+    ctx.lineTo(boatX + bs * 0.45, boatY + bs * 0.42);
+    ctx.lineTo(boatX - bs * 0.45, boatY + bs * 0.42);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = isBlack ? "#f3d488" : "#f8fafc";
+    ctx.beginPath();
+    ctx.moveTo(boatX, boatY - bs * 1.15);
+    ctx.lineTo(boatX + bs * 0.72, boatY - bs * 0.08);
+    ctx.lineTo(boatX, boatY - bs * 0.08);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Harbor Guildhall / Lighthouse for Port City or small shore house for Port
+  const r = Math.max(3.2, cell * (isPortCity ? 0.24 : 0.15));
+  ctx.fillStyle = isBlack ? "#27313d" : "#efe9d9";
+  ctx.strokeStyle = isBlack ? "#e4be62" : "#3f6ca8";
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.rect(cx - r * 0.7, cy - r * 0.45, r * 1.4, r * 0.9);
+  ctx.fill();
+  ctx.stroke();
+
+  if (isPortCity) {
+    // Lighthouse tower + warm beacon
+    const lx = cx + px * r * 0.85;
+    const ly = cy + py * r * 0.85;
+    ctx.fillStyle = isBlack ? "#1e2631" : "#fffcf4";
+    ctx.fillRect(lx - r * 0.22, ly - r * 0.95, r * 0.44, r * 0.95);
+    ctx.strokeRect(lx - r * 0.22, ly - r * 0.95, r * 0.44, r * 0.95);
+    ctx.fillStyle = "#fde68a";
+    ctx.beginPath();
+    ctx.arc(lx, ly - r * 1.0, r * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawExpandingCity(
+  ctx: CanvasRenderingContext2D,
+  s: Settlement,
+  metrics: BoardMetrics,
+  mapSeed: number
+): void {
+  const { pad, cell } = metrics;
+  const cx = pad + s.x * cell;
+  const cy = pad + s.y * cell;
+  const isBlack = s.side === 1;
+  const accent = isBlack ? "#e4be62" : "#3f6ca8";
+  const roof = isBlack ? "#b9382c" : "#4474ba";
+
+  // 1. Suburb expansion districts spread across surrounding empty territory cells
+  for (const sc of s.suburbCells) {
+    drawSuburbCluster(ctx, sc, s, metrics, s.side, s.tier, mapSeed);
+  }
+
+  ctx.save();
+
+  // 2. Irregular organic city wall ring for Lv.2 and Lv.3 cities
+  if (s.tier >= 2) {
+    const wallR = cell * (s.tier === 3 ? 0.64 : 0.48);
+    const segs = s.tier === 3 ? 10 : 8;
+    const wallPts: Point[] = [];
+    for (let i = 0; i < segs; i += 1) {
+      const ang = (i / segs) * Math.PI * 2;
+      const wMod = 0.88 + hash2d(s.x * 13 + i, s.y * 17, mapSeed + 31) * 0.24;
+      wallPts.push({ x: cx + Math.cos(ang) * wallR * wMod, y: cy + Math.sin(ang) * wallR * wMod });
+    }
+    traceClosedSmoothPath(ctx, wallPts);
+    ctx.fillStyle = isBlack ? "rgba(22, 30, 38, 0.32)" : "rgba(248, 243, 228, 0.44)";
+    ctx.fill();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = s.tier === 3 ? Math.max(1.8, cell * 0.085) : Math.max(1.3, cell * 0.065);
+    ctx.stroke();
+
+    if (s.tier === 3) {
+      // Corner watchtowers on sprawling Lv.3 citadel perimeter
+      for (let i = 0; i < segs; i += 2) {
+        const pt = wallPts[i];
+        ctx.fillStyle = isBlack ? "#242e3a" : "#f4eee0";
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, Math.max(2, cell * 0.085), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 3. Central Keep / Citadel
+  const r = Math.max(4.4, cell * (s.tier === 3 ? 0.36 : s.tier === 2 ? 0.29 : 0.23));
+  ctx.fillStyle = "rgba(10, 14, 18, 0.28)";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + r * 0.55, r * 0.95, r * 0.35, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (s.tier >= 2) {
+    ctx.fillStyle = isBlack ? "#27313d" : "#f5efe0";
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.rect(cx - r * 0.68, cy - r * 0.2, r * 1.36, r * 0.74);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = isBlack ? "#1e2631" : "#fffcf2";
+    ctx.beginPath();
+    ctx.rect(cx - r * 0.33, cy - r * 0.76, r * 0.66, r * 0.74);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = roof;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r * (s.tier === 3 ? 1.24 : 1.08));
+    ctx.lineTo(cx - r * 0.44, cy - r * 0.72);
+    ctx.lineTo(cx + r * 0.44, cy - r * 0.72);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#fde68a";
+    ctx.fillRect(cx - r * 0.14, cy - r * 0.44, r * 0.28, r * 0.2);
+    ctx.fillRect(cx - r * 0.48, cy + r * 0.08, r * 0.2, r * 0.2);
+    ctx.fillRect(cx + r * 0.28, cy + r * 0.08, r * 0.2, r * 0.2);
+  } else {
+    // Lv.1 cozy hamlet gable house
+    ctx.fillStyle = isBlack ? "#323c48" : "#f5efe2";
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.rect(cx - r * 0.56, cy - r * 0.12, r * 1.12, r * 0.64);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = roof;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r * 0.66);
+    ctx.lineTo(cx - r * 0.7, cy - r * 0.1);
+    ctx.lineTo(cx + r * 0.7, cy - r * 0.1);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+export function drawKingdomFeaturesUnderStones(
   ctx: CanvasRenderingContext2D,
   metrics: BoardMetrics,
   board: number[][],
-  boardSize: number,
-  regions: KingdomRegion[]
+  scene: KingdomScene,
+  mapSeed: number
 ): void {
   const { pad, cell } = metrics;
-  const allLandmarks: { region: KingdomRegion; list: Landmark[] }[] = [];
-  const landmarkKeys = new Set<string>();
-
-  for (const region of regions) {
-    const list = pickLandmarksForRegion(region, board, boardSize);
-    for (const lm of list) {
-      landmarkKeys.add(keyOf(lm.x, lm.y));
+  const occupiedKeys = new Set<string>();
+  for (const s of scene.settlements) {
+    occupiedKeys.add(keyOf(s.x, s.y));
+    for (const sc of s.suburbCells) {
+      occupiedKeys.add(keyOf(sc.x, sc.y));
     }
-    allLandmarks.push({ region, list });
   }
 
-  // Subtle scattered pines / hill contour accents in larger clearings
-  for (const region of regions) {
+  // Micro pines / sunlit hills in quiet empty clearings
+  for (const region of scene.regions) {
     if (region.cells.length < 7) continue;
     for (const pt of region.cells) {
       if ((board[pt.y]?.[pt.x] ?? 0) !== 0) continue;
-      if (landmarkKeys.has(keyOf(pt.x, pt.y))) continue;
-      if (hash2d(pt.x, pt.y, region.seed + 311) < 0.16) {
+      if (occupiedKeys.has(keyOf(pt.x, pt.y))) continue;
+      if (riverDistanceAtGrid(pt.x, pt.y, scene.rivers) < 0.55) continue;
+      if (hash2d(pt.x, pt.y, region.seed + mapSeed + 311) < 0.15) {
         drawMicroTerrain(ctx, pad + pt.x * cell, pad + pt.y * cell, cell, region.side);
       }
     }
   }
 
-  // Connecting Roads (Prim MST inside each region)
-  for (const { region, list } of allLandmarks) {
-    if (list.length < 2) continue;
-    const connected = [0];
-    const remaining = new Set(list.map((_, i) => i).filter((i) => i !== 0));
-    while (remaining.size > 0) {
-      let bestU = 0;
-      let bestV = 0;
-      let bestDist = Infinity;
-      for (const u of connected) {
-        for (const v of remaining) {
-          const d = Math.hypot(list[u].x - list[v].x, list[u].y - list[v].y);
-          if (d < bestDist) {
-            bestDist = d;
-            bestU = u;
-            bestV = v;
-          }
-        }
-      }
-      remaining.delete(bestV);
-      connected.push(bestV);
-      const path = findRegionPath(region, list[bestU], list[bestV]);
-      drawRoadPath(ctx, path, metrics);
-    }
+  // Winding tiered roads
+  for (const road of scene.roads) {
+    drawTieredWindingRoad(ctx, road, cell);
   }
 
-  // Ports & Cities rendered above roads
-  for (const { list } of allLandmarks) {
-    for (const lm of list) {
-      if (lm.kind === "port") {
-        drawPortIcon(ctx, lm, metrics, boardSize);
-      } else {
-        drawCityIcon(ctx, lm, metrics);
-      }
+  // Bridges spanning roads over rivers
+  for (const br of scene.bridges) {
+    drawBridgeIcon(ctx, br, cell);
+  }
+
+  // Settlements: Expanding Cities, Port Cities & Ports
+  for (const s of scene.settlements) {
+    if (s.kind === "port" || s.kind === "port_city") {
+      drawPortOrPortCity(ctx, s, metrics, board.length, mapSeed);
+    } else {
+      drawExpandingCity(ctx, s, metrics, mapSeed);
     }
   }
 }
 
-export function drawKingdomFrontierWalls(
+export function drawKingdomCartographyLabels(
   ctx: CanvasRenderingContext2D,
   metrics: BoardMetrics,
-  board: number[][],
-  field: number[][],
-  boardSize: number
+  scene: KingdomScene
 ): void {
-  const { pad, cell } = metrics;
-  const frontierFlag = Array.from({ length: boardSize }, (_, y) =>
-    Array.from({ length: boardSize }, (__, x) => isFrontierStone(board, field, x, y, boardSize))
-  );
+  if (scene.labels.length === 0) return;
+  const { size, pad, cell } = metrics;
+  const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
+  const sorted = scene.labels.slice().sort((a, b) => b.priority - a.priority);
+
+  const overlaps = (box: { x1: number; y1: number; x2: number; y2: number }) =>
+    placed.some(
+      (p) => !(box.x2 < p.x1 || box.x1 > p.x2 || box.y2 < p.y1 || box.y1 > p.y2)
+    );
 
   ctx.save();
-  ctx.lineCap = "round";
-  for (let y = 0; y < boardSize; y += 1) {
-    for (let x = 0; x < boardSize; x += 1) {
-      if (!frontierFlag[y][x]) continue;
-      const v = board[y]?.[x] ?? 0;
-      const cx = pad + x * cell;
-      const cy = pad + y * cell;
-      for (const [dx, dy] of [
-        [1, 0],
-        [0, 1]
-      ]) {
-        const nx = x + dx;
-        const ny = y + dy;
-        if (nx >= boardSize || ny >= boardSize) continue;
-        if (!frontierFlag[ny][nx] || (board[ny]?.[nx] ?? 0) !== v) continue;
-        ctx.strokeStyle = v === 1 ? "rgba(218, 178, 86, 0.7)" : "rgba(92, 146, 212, 0.72)";
-        ctx.lineWidth = Math.max(2.6, cell * 0.14);
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(pad + nx * cell, pad + ny * cell);
-        ctx.stroke();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+
+  for (const lb of sorted) {
+    const weight = lb.kind === "region" ? 600 : 700;
+    ctx.font = `${weight} ${lb.fontSize.toFixed(1)}px ${CARTO_SERIF_FONT}`;
+    const width = ctx.measureText(lb.text).width;
+    const halfW = width * 0.5 + 3;
+    const halfH = lb.fontSize * 0.56 + 2;
+
+    const minX = Math.max(halfW + 4, pad * 0.4 + halfW);
+    const maxX = Math.min(size - halfW - 4, size - pad * 0.4 - halfW);
+    const minY = Math.max(halfH + 4, pad * 0.4 + halfH);
+    const maxY = Math.min(size - halfH - 4, size - pad * 0.4 - halfH);
+
+    const offsets =
+      lb.kind === "region"
+        ? [
+            [0, 0],
+            [0, -cell * 0.55],
+            [0, cell * 0.55]
+          ]
+        : [
+            [0, 0],
+            [0, -cell * 1.18],
+            [cell * 0.65, -cell * 0.42],
+            [-cell * 0.65, -cell * 0.42]
+          ];
+
+    let chosenX = Math.max(minX, Math.min(maxX, lb.x));
+    let chosenY = Math.max(minY, Math.min(maxY, lb.y));
+    let placedBox: { x1: number; y1: number; x2: number; y2: number } | null = null;
+
+    for (const [ox, oy] of offsets) {
+      const tx = Math.max(minX, Math.min(maxX, lb.x + ox));
+      const ty = Math.max(minY, Math.min(maxY, lb.y + oy));
+      const box = { x1: tx - halfW, y1: ty - halfH, x2: tx + halfW, y2: ty + halfH };
+      if (!overlaps(box)) {
+        chosenX = tx;
+        chosenY = ty;
+        placedBox = box;
+        break;
       }
     }
+
+    if (!placedBox) {
+      if (lb.kind === "region") continue;
+      placedBox = {
+        x1: chosenX - halfW,
+        y1: chosenY - halfH,
+        x2: chosenX + halfW,
+        y2: chosenY + halfH
+      };
+    }
+
+    placed.push(placedBox);
+
+    if (lb.kind === "region") {
+      ctx.strokeStyle =
+        lb.side === 1 ? "rgba(18, 28, 24, 0.72)" : "rgba(248, 240, 218, 0.86)";
+      ctx.lineWidth = 3.2;
+      ctx.strokeText(lb.text, chosenX, chosenY);
+      ctx.fillStyle =
+        lb.side === 1 ? "rgba(244, 218, 148, 0.92)" : "rgba(44, 66, 108, 0.88)";
+      ctx.fillText(lb.text, chosenX, chosenY);
+    } else {
+      ctx.strokeStyle = "rgba(246, 236, 208, 0.88)";
+      ctx.lineWidth = 2.8;
+      ctx.strokeText(lb.text, chosenX, chosenY);
+      ctx.fillStyle = lb.side === 1 ? "#1b262c" : "#1f3d6e";
+      ctx.fillText(lb.text, chosenX, chosenY);
+    }
   }
+
   ctx.restore();
 }

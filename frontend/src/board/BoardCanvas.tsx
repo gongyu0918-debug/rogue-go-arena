@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { BoardTheme, BoardVisualStyle, StoneColor, TopMove } from "../contracts/protocol";
+import type { BoardTheme, LocaleCode, OwnershipStyle, StoneColor, TopMove } from "../contracts/protocol";
 import { gtpToCoord } from "./coordinates";
 import { nearestPoint, type BoardHit } from "./input";
 import { getBoardCssSize, getMetrics } from "./metrics";
@@ -9,7 +9,10 @@ interface BoardCanvasProps {
   board: number[][];
   boardSize: number;
   theme: BoardTheme;
-  boardStyle: BoardVisualStyle;
+  ownershipStyle: OwnershipStyle;
+  locale: LocaleCode;
+  mapSeed: number;
+  territoryAge: number[][];
   showCoords: boolean;
   showMoveNumbers: boolean;
   showOwnership: boolean;
@@ -35,7 +38,10 @@ export function BoardCanvas({
   board,
   boardSize,
   theme,
-  boardStyle,
+  ownershipStyle,
+  locale,
+  mapSeed,
+  territoryAge,
   showCoords,
   showMoveNumbers,
   showOwnership,
@@ -96,7 +102,10 @@ export function BoardCanvas({
         board,
         boardSize,
         theme,
-        boardStyle,
+        ownershipStyle,
+        locale,
+        mapSeed,
+        territoryAge,
         showCoords,
         showMoveNumbers,
         showOwnership,
@@ -139,7 +148,10 @@ export function BoardCanvas({
     showMoveNumbers,
     showOwnership,
     theme,
-    boardStyle,
+    ownershipStyle,
+    locale,
+    mapSeed,
+    territoryAge,
     topMoves,
     textureTick
   ]);
@@ -213,7 +225,7 @@ export function BoardCanvas({
 
   return (
     <div className="board-stage" ref={stageRef}>
-      <div className="board-frame" data-board-style={boardStyle}>
+      <div className="board-frame" data-board-style={theme === "kingdom" ? "kingdom" : "traditional"}>
         <canvas
           aria-label="Go board"
           className="board-canvas"

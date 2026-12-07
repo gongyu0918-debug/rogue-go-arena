@@ -1,8 +1,8 @@
 export type BoardSize = 9 | 13 | 19;
 export type StoneColor = "B" | "W";
 export type GameMode = "rogue" | "challenge" | "normal" | "study" | "two_player";
-export type BoardTheme = "kaya" | "hinoki" | "walnut" | "slate";
-export type BoardVisualStyle = "kingdom" | "traditional";
+export type BoardTheme = "kingdom" | "kaya" | "hinoki" | "walnut" | "slate";
+export type OwnershipStyle = "kingdom" | "traditional";
 export type LocaleCode = "zh-CN" | "zh-TW" | "en-US" | "ja-JP" | "ko-KR" | "fr-FR" | "de-DE";
 export type TouchConfirmMode = "auto" | "always" | "off";
 
@@ -212,7 +212,7 @@ export interface RankOption {
 export interface UiSettings {
   locale: LocaleCode;
   theme: BoardTheme;
-  boardStyle: BoardVisualStyle;
+  ownershipStyle: OwnershipStyle;
   showCoords: boolean;
   showMoveNumbers: boolean;
   soundEnabled: boolean;

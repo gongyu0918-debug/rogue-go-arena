@@ -1,12 +1,17 @@
-import type { BoardTheme, BoardVisualStyle, StoneColor, TopMove } from "../contracts/protocol";
+import type { BoardTheme, LocaleCode, OwnershipStyle, StoneColor, TopMove } from "../contracts/protocol";
 import { GTP_LETTERS, gtpToCoord } from "./coordinates";
 import {
-  drawKingdomFeaturesOverGrid,
-  drawKingdomFrontierWalls,
+  drawKingdomCartographyLabels,
+  drawKingdomFeaturesUnderStones,
   drawKingdomOceanAndIsland,
-  drawKingdomTerritoriesAndLandmarks,
+  drawKingdomTerritoryLayer,
+  drawOpeningRivers,
+  getOpeningRivers,
   isFrontierStone,
-  resolveTerritoryField
+  planKingdomScene,
+  resolveTerritoryField,
+  type KingdomScene,
+  type Point
 } from "./kingdomMap";
 import type { BoardMetrics } from "./metrics";
 
@@ -14,7 +19,10 @@ export interface BoardRenderState {
   board: number[][];
   boardSize: number;
   theme: BoardTheme;
-  boardStyle: BoardVisualStyle;
+  ownershipStyle: OwnershipStyle;
+  locale: LocaleCode;
+  mapSeed: number;
+  territoryAge: number[][];
   showCoords: boolean;
   showMoveNumbers: boolean;
   showOwnership: boolean;
@@ -200,17 +208,19 @@ export function renderGoBoard(
   onTextureLoaded: () => void
 ): void {
   const { size, pad, cell } = metrics;
-  const { boardSize, theme, boardStyle } = state;
-  const isKingdom = boardStyle === "kingdom";
-  const isDarkSurface = !isKingdom && theme === "walnut";
-  const inkColor = isKingdom
-    ? "rgba(46, 32, 16, 0.42)"
+  const { boardSize, theme, ownershipStyle, showOwnership } = state;
+  const isKingdomBoard = theme === "kingdom";
+  const isKingdomHeatmap = showOwnership && ownershipStyle === "kingdom";
+  const isTraditionalHeatmap = showOwnership && ownershipStyle === "traditional";
+  const isDarkSurface = !isKingdomBoard && theme === "walnut";
+  const inkColor = isKingdomBoard || isKingdomHeatmap
+    ? "rgba(58, 42, 22, 0.36)"
     : isDarkSurface
       ? "rgba(245, 232, 212, 0.78)"
       : theme === "slate"
         ? "rgba(24, 34, 46, 0.86)"
         : "rgba(44, 24, 8, 0.85)";
-  const coordColor = isKingdom
+  const coordColor = isKingdomBoard
     ? "rgba(244, 224, 172, 0.88)"
     : isDarkSurface
       ? "rgba(242, 226, 200, 0.72)"
@@ -220,26 +230,39 @@ export function renderGoBoard(
 
   ctx.clearRect(0, 0, size, size);
 
+  let islandPts: Point[] | null = null;
   let kingdomField: number[][] | null = null;
-  let kingdomRegions: ReturnType<typeof drawKingdomTerritoriesAndLandmarks> | null = null;
+  let kingdomScene: KingdomScene | null = null;
 
-  if (isKingdom) {
-    kingdomField = resolveTerritoryField(state.board, boardSize, state.ownership);
-    const islandPts = drawKingdomOceanAndIsland(ctx, metrics);
-    kingdomRegions = drawKingdomTerritoriesAndLandmarks(
-      ctx,
-      metrics,
-      state.board,
-      kingdomField,
-      boardSize,
-      islandPts
-    );
+  if (isKingdomBoard) {
+    islandPts = drawKingdomOceanAndIsland(ctx, metrics);
   } else {
     drawSurface(ctx, size, theme, onTextureLoaded);
     // Subtle inset rim shadow
     ctx.strokeStyle = isDarkSurface ? "rgba(255, 236, 205, 0.14)" : "rgba(45, 24, 8, 0.18)";
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, size - 2, size - 2);
+  }
+
+  const rivers =
+    isKingdomBoard || isKingdomHeatmap ? getOpeningRivers(boardSize, state.mapSeed) : [];
+
+  if (isKingdomHeatmap) {
+    kingdomField = resolveTerritoryField(state.board, boardSize, state.ownership);
+    drawKingdomTerritoryLayer(
+      ctx,
+      metrics,
+      kingdomField,
+      state.territoryAge,
+      boardSize,
+      state.mapSeed,
+      islandPts
+    );
+  }
+
+  // Persistent opening rivers flow center -> coast cleanly over landmass & translucent fills
+  if (rivers.length > 0) {
+    drawOpeningRivers(ctx, metrics, rivers, islandPts);
   }
 
   // Grid lines
@@ -272,19 +295,28 @@ export function renderGoBoard(
     }
   }
 
-  if (isKingdom && kingdomRegions && kingdomField) {
-    drawKingdomFeaturesOverGrid(ctx, metrics, state.board, boardSize, kingdomRegions);
-    drawKingdomFrontierWalls(ctx, metrics, state.board, kingdomField, boardSize);
+  if (isKingdomHeatmap && kingdomField) {
+    kingdomScene = planKingdomScene(
+      metrics,
+      state.board,
+      kingdomField,
+      state.territoryAge,
+      boardSize,
+      state.mapSeed,
+      rivers,
+      state.locale
+    );
+    drawKingdomFeaturesUnderStones(ctx, metrics, state.board, kingdomScene, state.mapSeed);
   }
 
-  // Coordinates (drawn over ocean border in Kingdom mode for crisp legibility)
+  // Coordinates (drawn over ocean border in Kingdom board mode for crisp legibility)
   if (state.showCoords) {
     const fontSize = Math.max(9, Math.min(13, Math.round(cell * 0.34)));
     ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
     ctx.fillStyle = coordColor;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const edgeOffset = isKingdom
+    const edgeOffset = isKingdomBoard
       ? Math.max(7, Math.round(pad * 0.28))
       : Math.max(10, Math.round(pad * 0.45));
     for (let i = 0; i < boardSize; i += 1) {
@@ -373,6 +405,16 @@ export function renderGoBoard(
       const cx = pad + x * cell;
       const cy = pad + y * cell;
       const isBlack = cellVal === 1;
+      const frontier =
+        isKingdomHeatmap && kingdomField
+          ? isFrontierStone(state.board, kingdomField, x, y, boardSize)
+          : false;
+
+      ctx.save();
+      // In Kingdom Map heatmap mode, soften interior stones so map features shine cleanly
+      if (isKingdomHeatmap) {
+        ctx.globalAlpha = frontier ? 0.64 : 0.34;
+      }
 
       // Shadow
       ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
@@ -415,23 +457,14 @@ export function renderGoBoard(
       ctx.lineWidth = 0.8;
       ctx.stroke();
 
-      // Frontier anchor glow or interior citadel plinth ring in Kingdom style
-      const frontier = isKingdom && kingdomField
-        ? isFrontierStone(state.board, kingdomField, x, y, boardSize)
-        : false;
-      if (isKingdom) {
-        ctx.strokeStyle = frontier
-          ? isBlack
-            ? "rgba(226, 184, 87, 0.72)"
-            : "rgba(96, 152, 224, 0.75)"
-          : isBlack
-            ? "rgba(218, 178, 86, 0.28)"
-            : "rgba(92, 146, 212, 0.28)";
-        ctx.lineWidth = frontier ? Math.max(1.4, stoneRadius * 0.14) : 0.9;
+      if (isKingdomHeatmap && frontier) {
+        ctx.strokeStyle = isBlack ? "rgba(226, 184, 87, 0.68)" : "rgba(88, 148, 224, 0.7)";
+        ctx.lineWidth = Math.max(1.2, stoneRadius * 0.11);
         ctx.beginPath();
-        ctx.arc(cx, cy, stoneRadius * (frontier ? 1.07 : 1.03), 0, Math.PI * 2);
+        ctx.arc(cx, cy, stoneRadius * 1.05, 0, Math.PI * 2);
         ctx.stroke();
       }
+      ctx.restore();
 
       // Move number OR last move marker
       const moveNum = moveNums.get(`${x},${y}`);
@@ -461,8 +494,12 @@ export function renderGoBoard(
     }
   }
 
-  // Territory dots / mini ghost stones (clean replacement for solid squares)
-  drawTerritoryMarks(ctx, metrics, state, isKingdom);
+  // Cartographic names above softened stones (Kingdom Heatmap) OR sleek dots (Traditional Heatmap)
+  if (isKingdomHeatmap && kingdomScene) {
+    drawKingdomCartographyLabels(ctx, metrics, kingdomScene);
+  } else if (isTraditionalHeatmap) {
+    drawTerritoryMarks(ctx, metrics, state, false);
+  }
 
   // Ko marker
   if (state.koPoint) {

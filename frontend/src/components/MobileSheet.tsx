@@ -193,16 +193,6 @@ export function MobileSheet() {
           <div className="overlay-toggles">
             <label className="chip-toggle">
               <input
-                checked={settings.boardStyle === "kingdom"}
-                onChange={(e) =>
-                  updateSettings({ boardStyle: e.target.checked ? "kingdom" : "traditional" })
-                }
-                type="checkbox"
-              />
-              <span>{uiLabel(settings.locale, "styleKingdom")}</span>
-            </label>
-            <label className="chip-toggle">
-              <input
                 checked={settings.showCoords}
                 onChange={(e) => updateSettings({ showCoords: e.target.checked })}
                 type="checkbox"

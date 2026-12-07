@@ -20,15 +20,18 @@ import {
 } from "../api/client";
 import { playCaptureClink, playStoneSound } from "../audio/stoneSound";
 import type { BoardHit } from "../board/input";
+import { resolveTerritoryField } from "../board/kingdomMap";
 import type {
   AnalysisResult,
   BoardSize,
+  BoardTheme,
   CardImpactPayload,
   CardOfferItem,
   CatalogCardConfig,
   GameState,
   GpuInfo,
   NewGameOptions,
+  OwnershipStyle,
   RankOption,
   ServerStatus,
   StoneColor,
@@ -83,6 +86,8 @@ export interface GameContextValue {
   gameId: string;
   game: GameState | null;
   analysis: AnalysisResult | null;
+  mapSeed: number;
+  territoryAge: number[][];
   winrateHistory: number[];
   pendingOffer: PendingOffer | null;
   sealRemaining: number;
@@ -148,21 +153,79 @@ export interface GameContextValue {
 
 const DEFAULT_SETTINGS: UiSettings = {
   locale: detectDefaultLocale(),
-  theme: "kaya",
-  boardStyle: "kingdom",
+  theme: "kingdom",
+  ownershipStyle: "kingdom",
   showCoords: true,
   showMoveNumbers: false,
   soundEnabled: true,
   touchConfirm: "auto",
-  showOwnership: false,
+  showOwnership: true,
   showHints: true
 };
+
+const VALID_THEMES = new Set<BoardTheme>(["kingdom", "kaya", "hinoki", "walnut", "slate"]);
+
+function createMapSeed(): number {
+  return Math.floor(Math.random() * 0x7fffffff) || 1;
+}
+
+function createZeroMatrix(size: number): number[][] {
+  return Array.from({ length: size }, () => Array<number>(size).fill(0));
+}
+
+function estimateMaturityAgeMatrix(
+  board: number[][],
+  field: number[][],
+  size: number,
+  moveCount: number
+): number[][] {
+  const age = createZeroMatrix(size);
+  const baseScale = Math.min(22, Math.max(0, Math.floor(moveCount / 3)));
+  if (baseScale <= 0 || field.length !== size) return age;
+
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const val = field[y]?.[x] ?? 0;
+      if (Math.abs(val) < 0.34) continue;
+      const sign = val > 0 ? 1 : -1;
+      let friendlyNeighbors = 0;
+      for (let dy = -2; dy <= 2; dy += 1) {
+        for (let dx = -2; dx <= 2; dx += 1) {
+          if (dx === 0 && dy === 0) continue;
+          const nv = field[y + dy]?.[x + dx] ?? 0;
+          if (nv * sign >= 0.34 && (board[y + dy]?.[x + dx] ?? 0) === 0) {
+            friendlyNeighbors += 1;
+          }
+        }
+      }
+      const depthFactor = 0.45 + Math.min(0.65, friendlyNeighbors / 18);
+      age[y][x] = Math.max(1, Math.min(36, Math.round(baseScale * depthFactor)));
+    }
+  }
+  return age;
+}
 
 function loadInitialSettings(): UiSettings {
   try {
     const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<UiSettings>) };
+    const parsed = JSON.parse(raw) as Partial<UiSettings> & { boardStyle?: OwnershipStyle };
+    const ownershipStyle: OwnershipStyle =
+      parsed.ownershipStyle === "traditional" || parsed.ownershipStyle === "kingdom"
+        ? parsed.ownershipStyle
+        : parsed.boardStyle === "traditional"
+          ? "traditional"
+          : DEFAULT_SETTINGS.ownershipStyle;
+    const theme: BoardTheme =
+      parsed.theme && VALID_THEMES.has(parsed.theme)
+        ? parsed.theme
+        : DEFAULT_SETTINGS.theme;
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      ownershipStyle,
+      theme
+    };
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -198,6 +261,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const [game, setGame] = useState<GameState | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [mapSeed, setMapSeed] = useState<number>(() => createMapSeed());
+  const [territoryAge, setTerritoryAge] = useState<number[][]>(() => createZeroMatrix(19));
   const [winrateHistory, setWinrateHistory] = useState<number[]>([]);
   const [pendingOffer, setPendingOffer] = useState<PendingOffer | null>(null);
   const [sealRemaining, setSealRemaining] = useState(0);
@@ -257,6 +322,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const impactPopupTimerRef = useRef<number | null>(null);
   const evolvedTimerRef = useRef<number | null>(null);
   const lastCapturedRef = useRef(false);
+  const territorySignRef = useRef<number[][]>(createZeroMatrix(19));
+  const lastAgedMoveRef = useRef<number>(-1);
+  const prevBoardSizeRef = useRef<number>(19);
 
   packRef.current = localePack;
   catalogCardsRef.current = catalogCards;
@@ -364,6 +432,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
         case "reconnected": {
           setGame(msg);
           setAnalysis(null);
+          if (msg.type === "game_start" || prevBoardSizeRef.current !== msg.size) {
+            setMapSeed(createMapSeed());
+          }
+          prevBoardSizeRef.current = msg.size;
+          territorySignRef.current = createZeroMatrix(msg.size);
+          lastAgedMoveRef.current = -1;
+          setTerritoryAge(createZeroMatrix(msg.size));
           setPendingOffer(null);
           setPendingPoint(null);
           setTargetingMode("none");
@@ -568,6 +643,61 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }, 100);
     return () => window.clearInterval(timer);
   }, [quickthinkLeft !== null]);
+
+  useEffect(() => {
+    if (!game || reviewIndex !== null) return;
+    const size = game.size;
+    if (
+      territoryAge.length !== size ||
+      territorySignRef.current.length !== size ||
+      lastAgedMoveRef.current > game.move_number
+    ) {
+      territorySignRef.current = createZeroMatrix(size);
+      lastAgedMoveRef.current = -1;
+      setTerritoryAge(createZeroMatrix(size));
+      return;
+    }
+    if (game.move_number === lastAgedMoveRef.current && lastAgedMoveRef.current >= 0) {
+      return;
+    }
+
+    const field = resolveTerritoryField(game.board, size, analysis?.ownership ?? []);
+    if (lastAgedMoveRef.current === -1 && game.move_number >= 4) {
+      const seededAge = estimateMaturityAgeMatrix(game.board, field, size, game.move_number);
+      const signs = createZeroMatrix(size);
+      for (let y = 0; y < size; y += 1) {
+        for (let x = 0; x < size; x += 1) {
+          const val = field[y]?.[x] ?? 0;
+          signs[y][x] = Math.abs(val) >= 0.34 ? (val > 0 ? 1 : -1) : 0;
+        }
+      }
+      territorySignRef.current = signs;
+      lastAgedMoveRef.current = game.move_number;
+      setTerritoryAge(seededAge);
+      return;
+    }
+
+    const nextAge = createZeroMatrix(size);
+    const nextSign = createZeroMatrix(size);
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const val = field[y]?.[x] ?? 0;
+        if (Math.abs(val) < 0.34) {
+          nextAge[y][x] = 0;
+          nextSign[y][x] = 0;
+          continue;
+        }
+        const sign = val > 0 ? 1 : -1;
+        nextSign[y][x] = sign;
+        const prevSign = territorySignRef.current[y]?.[x] ?? 0;
+        const prevAge = territoryAge[y]?.[x] ?? 0;
+        nextAge[y][x] = prevSign === sign ? Math.min(40, prevAge + 1) : 1;
+      }
+    }
+    territorySignRef.current = nextSign;
+    lastAgedMoveRef.current = game.move_number;
+    setTerritoryAge(nextAge);
+  }, [analysis?.ownership, game, reviewIndex, territoryAge]);
 
   const startNewGame = useCallback((opts: NewGameOptions) => {
     setLastNewGameOpts(opts);
@@ -785,6 +915,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
     };
   }, [game, importedSgf, reviewIndex, reviewMoves, reviewSize]);
 
+  const displayedTerritoryAge = useMemo(() => {
+    if (reviewIndex === null) return territoryAge;
+    const field = resolveTerritoryField(displayedBoard, reviewSize, analysis?.ownership ?? []);
+    return estimateMaturityAgeMatrix(displayedBoard, field, reviewSize, reviewIndex);
+  }, [analysis?.ownership, displayedBoard, reviewIndex, reviewSize, territoryAge]);
+
   const setReviewStep = useCallback(
     (step: number | null) => {
       if (step === null) {
@@ -816,6 +952,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         return;
       }
       setImportedSgf(parsed);
+      setMapSeed(createMapSeed());
       setReviewIndex(parsed.moves.length);
       setNewGameOpen(false);
       setMobileSheetOpen(false);
@@ -865,6 +1002,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     gameId,
     game,
     analysis,
+    mapSeed,
+    territoryAge: displayedTerritoryAge,
     winrateHistory,
     pendingOffer,
     sealRemaining,

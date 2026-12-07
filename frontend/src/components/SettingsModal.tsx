@@ -3,7 +3,13 @@ import type { BoardTheme, LocaleCode, TouchConfirmMode } from "../contracts/prot
 import { SUPPORTED_LOCALES, uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
-const THEMES: { id: BoardTheme; label: string; swatch: string }[] = [
+const THEMES: { id: BoardTheme; labelKey?: string; label: string; swatch: string }[] = [
+  {
+    id: "kingdom",
+    labelKey: "themeKingdom",
+    label: "王国海图",
+    swatch: "linear-gradient(135deg, #1b4a69 0%, #3b7da3 42%, #e6d7b0 65%, #c59b49 100%)"
+  },
   { id: "kaya", label: "Kaya 榧木", swatch: "linear-gradient(135deg, #dfb86c, #b58438)" },
   { id: "hinoki", label: "Hinoki 桧木", swatch: "linear-gradient(135deg, #ead6a7, #cfa86a)" },
   { id: "walnut", label: "Walnut 胡桃", swatch: "linear-gradient(135deg, #755237, #4e331f)" },
@@ -55,12 +61,12 @@ export function SettingsModal() {
 
         <div className="modal-body settings-body">
           <div className="setting-block">
-            <label>{uiLabel(settings.locale, "boardStyleLabel")}</label>
+            <label>{uiLabel(settings.locale, "ownershipStyleLabel")}</label>
             <div className="style-switch-row">
               <button
-                className={`theme-btn ${settings.boardStyle === "kingdom" ? "is-active" : ""}`}
+                className={`theme-btn ${settings.ownershipStyle === "kingdom" ? "is-active" : ""}`}
                 data-testid="style-kingdom-btn"
-                onClick={() => updateSettings({ boardStyle: "kingdom" })}
+                onClick={() => updateSettings({ ownershipStyle: "kingdom", theme: "kingdom", showOwnership: true })}
                 type="button"
               >
                 <span
@@ -70,9 +76,9 @@ export function SettingsModal() {
                 <span>{uiLabel(settings.locale, "styleKingdom")}</span>
               </button>
               <button
-                className={`theme-btn ${settings.boardStyle === "traditional" ? "is-active" : ""}`}
+                className={`theme-btn ${settings.ownershipStyle === "traditional" ? "is-active" : ""}`}
                 data-testid="style-traditional-btn"
-                onClick={() => updateSettings({ boardStyle: "traditional" })}
+                onClick={() => updateSettings({ ownershipStyle: "traditional", showOwnership: true })}
                 type="button"
               >
                 <span
@@ -90,12 +96,13 @@ export function SettingsModal() {
               {THEMES.map((item) => (
                 <button
                   className={`theme-btn ${settings.theme === item.id ? "is-active" : ""}`}
+                  data-testid={`theme-${item.id}-btn`}
                   key={item.id}
                   onClick={() => updateSettings({ theme: item.id })}
                   type="button"
                 >
                   <span className="swatch-dot" style={{ background: item.swatch }} />
-                  <span>{item.label}</span>
+                  <span>{item.labelKey ? uiLabel(settings.locale, item.labelKey) : item.label}</span>
                 </button>
               ))}
             </div>

@@ -219,16 +219,6 @@ export function SidePanel() {
         <div className="overlay-toggles">
           <label className="chip-toggle">
             <input
-              checked={settings.boardStyle === "kingdom"}
-              onChange={(e) =>
-                updateSettings({ boardStyle: e.target.checked ? "kingdom" : "traditional" })
-              }
-              type="checkbox"
-            />
-            <span>{uiLabel(settings.locale, "styleKingdom")}</span>
-          </label>
-          <label className="chip-toggle">
-            <input
               checked={settings.showOwnership}
               onChange={(e) => updateSettings({ showOwnership: e.target.checked })}
               type="checkbox"
