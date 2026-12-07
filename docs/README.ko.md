@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>정통 바둑 AI KataGo × 40가지 로그라이크 카드 × 살아 숨 쉬는 왕국 지도.</strong><br>
-  <a href="https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest"><strong>다운로드</strong></a> · <a href="../README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="../LICENSE">라이선스 (상업적 이용 별도 허가)</a>
+  <a href="https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest"><strong>다운로드</strong></a> · <a href="../README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="../LICENSE">AGPL-3.0 (폐쇄소스 상용 별도 허가)</a>
 </p>
 
 <p align="center">
@@ -25,4 +25,4 @@
   <img src="assets/card-effect.png" alt="카드 효과 발동 장면">
 </p>
 
-[**GitHub Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest)에서 받거나 `npm ci --prefix frontend && npm run build --prefix frontend && python launcher.py`로 실행하세요. 본 프로젝트는 **[PolyForm Noncommercial 1.0.0](../LICENSE) + 상업 라이선스** (비상업용 무료, **상업적 이용 시 저작자 별도 라이선스 필요**)를 따르며 [KataGo](https://github.com/lightvector/KataGo) 기반입니다 ([THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)).
+[**GitHub Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest)에서 받거나 `npm ci --prefix frontend && npm run build --prefix frontend && python launcher.py`로 실행하세요. 본 프로젝트는 **[GNU AGPL-3.0](../LICENSE) + 상업용 듀얼 라이선스** (AGPL-3.0 오픈소스 무료 이용·수정 가능, **비공개 소스 상업적 이용 시 저작자 별도 상업 라이선스 필요**)를 따르며 [KataGo](https://github.com/lightvector/KataGo) 기반입니다 ([THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)).

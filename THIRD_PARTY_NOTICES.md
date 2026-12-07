@@ -2,7 +2,7 @@
 
 This project uses, depends on, or is designed to work with third-party software and assets.
 
-The original code in this repository is licensed under the PolyForm Noncommercial License 1.0.0 (free for non-commercial use; commercial use requires a separate commercial license from the copyright holder; see `LICENSE`).
+The original code in this repository is dual-licensed under the GNU Affero General Public License v3.0 (AGPL-3.0; see `LICENSE`) and a separate commercial license for proprietary/closed-source commercial use.
 This file only documents third-party components and their attribution / licensing context.
 
 ## 1. KataGo Engine

@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>本格囲碁 AI「KataGo」× 40 種類のローグカード × 生きている王国マップ。</strong><br>
-  <a href="https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest"><strong>ダウンロード</strong></a> · <a href="../README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="../LICENSE">ライセンス（商用は要許諾）</a>
+  <a href="https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest"><strong>ダウンロード</strong></a> · <a href="../README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="../LICENSE">AGPL-3.0（商用は要許諾）</a>
 </p>
 
 <p align="center">
@@ -25,4 +25,4 @@
   <img src="assets/card-effect.png" alt="カード発動エフェクト">
 </p>
 
-[**GitHub Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest) から入手するか、`npm ci --prefix frontend && npm run build --prefix frontend && python launcher.py` で起動できます。本ソフトは **[PolyForm Noncommercial 1.0.0](../LICENSE) + 商用ライセンス**（非商用利用は無料、**商用利用は作者の個別許諾が必要**）で公開され、[KataGo](https://github.com/lightvector/KataGo) を利用しています（[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)）。
+[**GitHub Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest) から入手するか、`npm ci --prefix frontend && npm run build --prefix frontend && python launcher.py` で起動できます。本ソフトは **[GNU AGPL-3.0](../LICENSE) + 商用デュアルライセンス**（AGPL-3.0 に基づくオープンソース利用は無料、**プロプライエタリ・クローズドソースでの商用利用は作者との別途商用契約が必要**）で公開され、[KataGo](https://github.com/lightvector/KataGo) を利用しています（[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)）。

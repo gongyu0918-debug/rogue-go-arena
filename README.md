@@ -18,7 +18,7 @@
   ·
   <a href="docs/README.ko.md">한국어</a>
   ·
-  <a href="LICENSE">协议（商用需授权）</a>
+  <a href="LICENSE">AGPL-3.0（闭源商用需授权）</a>
 </p>
 
 <p align="center">
@@ -63,5 +63,5 @@
 
 ## 📜 开源协议与致谢
 
-- 本项目采用 **[PolyForm Noncommercial License 1.0.0](LICENSE) + 商业授权**：个人学习、游玩与非商业分享免费开放源码；**任何商业用途均需联系作者获取书面商业授权**。
+- 本项目采用 **[GNU AGPL-3.0](LICENSE) + 商业双授权**：按 AGPL-3.0 协议开源免费使用、修改与部署（衍生作品及在线服务须按 AGPL-3.0 同步开源）；**如需闭源商用，请联系作者获取商业授权**。
 - 引擎基于 [KataGo](https://github.com/lightvector/KataGo) 与 [katagotraining.org](https://katagotraining.org/) 神经网络权重（非 KataGo 官方项目），详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

@@ -14,7 +14,7 @@
   ·
   <a href="README.ko.md">한국어</a>
   ·
-  <a href="../LICENSE">License (Commercial License Required)</a>
+  <a href="../LICENSE">AGPL-3.0 (Commercial License for Closed-Source)</a>
 </p>
 
 <p align="center">
@@ -47,4 +47,4 @@ Draft 1 of 3 cards before move 1 (or enable **AI Mirror Rogue**). Cards level up
 
 - **Modes & Couch Play**: Rogue vs AI, 5-Stage Trial, Classic Go (`9×9` / `13×13` / `19×19`), AI vs AI, 2P Rogue, SGF review, and instant phone/tablet play via **Settings → LAN URL** across **7 languages**.
 - **Quick Start**: Grab `Rogue-Go-Arena-0.2.0-macOS-arm64.zip` from [**Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest), or run `npm ci --prefix frontend && npm run build --prefix frontend && python launcher.py` ([dev notes](development.md)).
-- **License**: Released under **[PolyForm Noncommercial 1.0.0](../LICENSE) + Commercial Licensing** — free for personal, educational, and non-commercial use; **commercial use requires a separate license from the author**. Powered by [KataGo](https://github.com/lightvector/KataGo) ([THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)).
+- **License**: Dual-licensed under **[GNU AGPL-3.0](../LICENSE) + Commercial Licensing** — free and open source under AGPL-3.0 (modifications and hosted deployments must be open-sourced under AGPL-3.0); **closed-source commercial use requires a separate commercial license from the author**. Powered by [KataGo](https://github.com/lightvector/KataGo) ([THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)).
