@@ -44,8 +44,7 @@ interface PersistedSettlement {
   kind: "city" | "port_city" | "port";
   tier: 1 | 2 | 3;
   side: 1 | -1;
-  nameZh: string;
-  nameEn: string;
+  names: Record<LocaleCode, string>;
   suburbCells: Point[];
 }
 
@@ -55,19 +54,15 @@ interface PersistedRegionLabel {
   side: 1 | -1;
   anchorX: number;
   anchorY: number;
-  nameZh: string;
-  nameEn: string;
+  names: Record<LocaleCode, string>;
 }
 
 interface KingdomWorldState {
   settlements: Map<string, PersistedSettlement>;
   regionLabels: Map<string, PersistedRegionLabel>;
-  usedCityNamesZh: Set<string>;
-  usedCityNamesEn: Set<string>;
-  usedPortNamesZh: Set<string>;
-  usedPortNamesEn: Set<string>;
-  usedRegionNamesZh: Set<string>;
-  usedRegionNamesEn: Set<string>;
+  usedCityNames: Record<LocaleCode, Set<string>>;
+  usedPortNames: Record<LocaleCode, Set<string>>;
+  usedRegionNames: Record<LocaleCode, Set<string>>;
   nextSeq: number;
 }
 
@@ -87,6 +82,7 @@ interface CartoLabel {
   side: 1 | -1;
   fontSize: number;
   priority: number;
+  boundsPx?: { minX: number; maxX: number; minY: number; maxY: number };
 }
 
 export interface KingdomScene {
@@ -99,34 +95,122 @@ export interface KingdomScene {
   labels: CartoLabel[];
 }
 
+const ALL_LOCALES: LocaleCode[] = ["zh-CN", "zh-TW", "en-US", "ja-JP", "ko-KR", "fr-FR", "de-DE"];
+
 const CARTO_SERIF_FONT =
-  '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif';
+  '"Songti SC", "STSong", "Noto Serif SC", "Noto Serif TC", "Hiragino Mincho ProN", "Yu Mincho", "AppleMyungjo", "Noto Serif KR", Georgia, "Times New Roman", serif';
 
-const ZH_BLACK_CITIES = [
-  "墨渊城", "玄石城", "镇岳城", "曜金城", "黑曜堡", "铁壁城", "星沉城",
-  "青铜堡", "古烽城", "苍崖镇", "松烟镇", "玄关城", "断锋堡", "赤铜城"
-];
-const ZH_WHITE_CITIES = [
-  "圣辉城", "霜月城", "白塔城", "银冠城", "玉京城", "云岫城", "天光城",
-  "清岚镇", "雪霁城", "晨露镇", "鹤鸣城", "素影堡", "明镜城", "琼台城"
-];
-const ZH_PORT_CITIES = [
-  "听涛港", "沧澜港", "潮音港", "白帆港", "望海港", "金锚港",
-  "星湾港", "月汐港", "雾灯港", "翡翠港"
-];
+const BLACK_CITY_POOLS: Record<LocaleCode, string[]> = {
+  "zh-CN": [
+    "墨渊城", "玄石城", "镇岳城", "曜金城", "黑曜堡", "铁壁城", "星沉城",
+    "青铜堡", "古烽城", "苍崖镇", "松烟镇", "玄关城", "断锋堡", "赤铜城"
+  ],
+  "zh-TW": [
+    "墨淵城", "玄石城", "鎮岳城", "曜金城", "黑曜堡", "鐵壁城", "星沉城",
+    "青銅堡", "古烽城", "蒼崖鎮", "松煙鎮", "玄關城", "斷鋒堡", "赤銅城"
+  ],
+  "en-US": [
+    "Obsidian Keep", "Ironhold", "Goldspire", "Duskwatch", "Ravenstone",
+    "Cragfort", "Bastion Vale", "Ashenford", "Coppergate", "Pinecrest",
+    "Blackrock", "Stormwatch", "Forgehold", "Emberwall"
+  ],
+  "ja-JP": [
+    "黒曜城", "鉄壁城", "玄武城", "墨染城", "松風城", "岩倉城", "古峰城",
+    "蒼崖砦", "星落城", "赤銅城", "霧隠城", "龍門城", "高嶺城", "深山砦"
+  ],
+  "ko-KR": [
+    "흑요성", "철벽성", "현무성", "진악성", "요금성", "성침성", "청동보",
+    "고봉성", "창애진", "송연진", "현관성", "단봉보", "적동성", "암석성"
+  ],
+  "fr-FR": [
+    "Fort-Obsidienne", "Rochefer", "Tour-d'Or", "Val-Sombre", "Corbepierre",
+    "Crête-Noire", "Bastion-Gris", "Gué-Cendre", "Porte-Cuivre", "Val-des-Pins",
+    "Mont-Faucon", "Garde-Nuit", "Forge-Haute", "Braise-Fort"
+  ],
+  "de-DE": [
+    "Obsidianfeste", "Eisenwacht", "Goldspitze", "Dämmerburg", "Rabenstein",
+    "Felsenfeste", "Graubastion", "Aschenfurt", "Kupfertor", "Kiefernhöh",
+    "Schwarzfels", "Sturmwacht", "Schmiedeburg", "Glutwall"
+  ]
+};
 
-const EN_BLACK_CITIES = [
-  "Obsidian Keep", "Ironhold", "Goldspire", "Duskwatch", "Ravenstone",
-  "Cragfort", "Bastion Vale", "Ashenford", "Coppergate", "Pinecrest"
-];
-const EN_WHITE_CITIES = [
-  "Silvercrest", "Moonspire", "Whitehaven", "Sunspire", "Ivorybrook",
-  "Cloudwatch", "Dawnreach", "Frostford", "Mirrorvale", "Brightwall"
-];
-const EN_PORT_CITIES = [
-  "Tidewatch Port", "Saltwind Harbor", "White Sail Bay", "Golden Anchor",
-  "Starlight Quay", "Mistlight Port", "Seafoam Haven", "Coralcrest"
-];
+const WHITE_CITY_POOLS: Record<LocaleCode, string[]> = {
+  "zh-CN": [
+    "圣辉城", "霜月城", "白塔城", "银冠城", "玉京城", "云岫城", "天光城",
+    "清岚镇", "雪霁城", "晨露镇", "鹤鸣城", "素影堡", "明镜城", "琼台城"
+  ],
+  "zh-TW": [
+    "聖輝城", "霜月城", "白塔城", "銀冠城", "玉京城", "雲岫城", "天光城",
+    "清嵐鎮", "雪霽城", "晨露鎮", "鶴鳴城", "素影堡", "明鏡城", "瓊台城"
+  ],
+  "en-US": [
+    "Silvercrest", "Moonspire", "Whitehaven", "Sunspire", "Ivorybrook",
+    "Cloudwatch", "Dawnreach", "Frostford", "Mirrorvale", "Brightwall",
+    "Starfall", "Pearlkeep", "Mistvale", "Highspire"
+  ],
+  "ja-JP": [
+    "白鷺城", "月影城", "銀嶺城", "玉京城", "朝霧城", "天光城", "雪見城",
+    "鶴見城", "明鏡城", "雲海城", "清流城", "桜台城", "瑞雲城", "氷室城"
+  ],
+  "ko-KR": [
+    "성휘성", "상월성", "백탑성", "은관성", "옥경성", "운수성", "천광성",
+    "청람진", "설제성", "신로진", "학명성", "소영보", "명경성", "경대성"
+  ],
+  "fr-FR": [
+    "Clairval", "Flèche-Lune", "Havre-Blanc", "Aube-Claire", "Rive-Ivoire",
+    "Mont-Nuage", "Givregué", "Val-Miroir", "Mur-d'Argent", "Tour-Étoile",
+    "Perle-Fort", "Brume-Douce", "Haute-Flèche", "Lys-d'Or"
+  ],
+  "de-DE": [
+    "Silberkamm", "Mondturm", "Weißhafen", "Sonnenspitze", "Elfenbach",
+    "Wolkenwacht", "Morgenreich", "Frostfurt", "Spiegeltal", "Lichtwall",
+    "Sternenfall", "Perlenfeste", "Nebeltal", "Hochspitze"
+  ]
+};
+
+const PORT_CITY_POOLS: Record<LocaleCode, string[]> = {
+  "zh-CN": [
+    "听涛港", "沧澜港", "潮音港", "白帆港", "望海港", "金锚港",
+    "星湾港", "月汐港", "雾灯港", "翡翠港"
+  ],
+  "zh-TW": [
+    "聽濤港", "滄瀾港", "潮音港", "白帆港", "望海港", "金錨港",
+    "星灣港", "月汐港", "霧燈港", "翡翠港"
+  ],
+  "en-US": [
+    "Tidewatch Port", "Saltwind Harbor", "White Sail Bay", "Golden Anchor",
+    "Starlight Quay", "Mistlight Port", "Seafoam Haven", "Coralcrest",
+    "Gullhaven", "Deepwater Quay"
+  ],
+  "ja-JP": [
+    "潮騒港", "白帆港", "望海港", "金錨港", "星湾港",
+    "月見港", "霧灯港", "翡翠港", "荒波港", "松島港"
+  ],
+  "ko-KR": [
+    "청도항", "창랑항", "조음항", "백범항", "망해항",
+    "금묘항", "성만항", "월석항", "무등항", "비취항"
+  ],
+  "fr-FR": [
+    "Port-Marée", "Havre-Sel", "Baie-Voile", "Ancre-d'Or", "Quai-Étoile",
+    "Port-Brume", "Havre-Écume", "Cap-Corail", "Port-Mouette", "Quai-Profond"
+  ],
+  "de-DE": [
+    "Gezeitenhafen", "Salzwindhafen", "Weißsegelbucht", "Goldanker", "Sternenkai",
+    "Nebellichthafen", "Gischthafen", "Korallenkap", "Möwenhafen", "Tiefwasserkai"
+  ]
+};
+
+function createLocaleNameSets(): Record<LocaleCode, Set<string>> {
+  return {
+    "zh-CN": new Set(),
+    "zh-TW": new Set(),
+    "en-US": new Set(),
+    "ja-JP": new Set(),
+    "ko-KR": new Set(),
+    "fr-FR": new Set(),
+    "de-DE": new Set()
+  };
+}
 
 const _riverCache = new Map<string, RiverPath[]>();
 const _worldCache = new Map<string, KingdomWorldState>();
@@ -171,12 +255,9 @@ function createEmptyWorldState(): KingdomWorldState {
   return {
     settlements: new Map(),
     regionLabels: new Map(),
-    usedCityNamesZh: new Set(),
-    usedCityNamesEn: new Set(),
-    usedPortNamesZh: new Set(),
-    usedPortNamesEn: new Set(),
-    usedRegionNamesZh: new Set(),
-    usedRegionNamesEn: new Set(),
+    usedCityNames: createLocaleNameSets(),
+    usedPortNames: createLocaleNameSets(),
+    usedRegionNames: createLocaleNameSets(),
     nextSeq: 1
   };
 }
@@ -856,17 +937,26 @@ function extractRegions(
   return regions;
 }
 
+type BoundaryEdgeKind = "coast" | "normal" | "standoff" | "clash";
+
+interface PerturbedPoint extends Point {
+  edgeKind: BoundaryEdgeKind;
+}
+
 /**
  * Traces territory grid boundary loops AND applies canonical winding perturbations
- * so adjacent territories share matching serpentine organic frontiers.
+ * so adjacent territories share matching serpentine organic frontiers, tagged with
+ * direct confrontation ("clash") or 1-cell standoff ("standoff") metadata.
  */
 function traceWindingBoundaryLoops(
   cellSet: Set<string>,
   cells: Point[],
+  side: 1 | -1,
+  sideAt: (x: number, y: number) => 1 | -1 | 0,
   metrics: BoardMetrics,
   boardSize: number,
   mapSeed: number
-): Point[][] {
+): PerturbedPoint[][] {
   interface HalfEdge {
     sx: number;
     sy: number;
@@ -896,7 +986,45 @@ function traceWindingBoundaryLoops(
   }
 
   const { pad, cell } = metrics;
-  const loops: Point[][] = [];
+  const loops: PerturbedPoint[][] = [];
+
+  const classifyHalfEdge = (ax: number, ay: number, bx: number, by: number): BoundaryEdgeKind => {
+    const isCoastEdge =
+      (ax === 0 && bx === 0) ||
+      (ax === boardSize && bx === boardSize) ||
+      (ay === 0 && by === 0) ||
+      (ay === boardSize && by === boardSize);
+    if (isCoastEdge) return "coast";
+
+    const dx = bx - ax;
+    const dy = by - ay;
+    let ox = ax;
+    let oy = ay;
+    if (dx === 1 && dy === 0) {
+      ox = ax;
+      oy = ay - 1;
+    } else if (dx === 0 && dy === 1) {
+      ox = ax;
+      oy = ay;
+    } else if (dx === -1 && dy === 0) {
+      ox = bx;
+      oy = by;
+    } else {
+      ox = bx - 1;
+      oy = by;
+    }
+
+    const oppSide = side === 1 ? -1 : 1;
+    const outSide = sideAt(ox, oy);
+    if (outSide === oppSide) return "clash";
+
+    for (let ddy = -1; ddy <= 1; ddy += 1) {
+      for (let ddx = -1; ddx <= 1; ddx += 1) {
+        if (sideAt(ox + ddx, oy + ddy) === oppSide) return "standoff";
+      }
+    }
+    return "normal";
+  };
 
   for (const startEdge of edges) {
     if (startEdge.used) continue;
@@ -941,20 +1069,16 @@ function traceWindingBoundaryLoops(
       };
     };
 
-    const perturbed: Point[] = [];
+    const perturbed: PerturbedPoint[] = [];
     for (let i = 0; i < gridVerts.length; i += 1) {
       const a = gridVerts[i];
       const b = gridVerts[(i + 1) % gridVerts.length];
+      const edgeKind = classifyHalfEdge(a.x, a.y, b.x, b.y);
       const sa = vertexScreenPos(a.x, a.y);
       const sb = vertexScreenPos(b.x, b.y);
-      perturbed.push(sa);
+      perturbed.push({ x: sa.x, y: sa.y, edgeKind });
 
-      const isCoastEdge =
-        (a.x === 0 && b.x === 0) ||
-        (a.x === boardSize && b.x === boardSize) ||
-        (a.y === 0 && b.y === 0) ||
-        (a.y === boardSize && b.y === boardSize);
-      if (isCoastEdge) continue;
+      if (edgeKind === "coast") continue;
 
       // Order endpoints canonically so neighbor loops share the exact same boundary wave
       const forward = a.x < b.x || (a.x === b.x && a.y <= b.y);
@@ -975,7 +1099,8 @@ function traceWindingBoundaryLoops(
           cell;
         perturbed.push({
           x: sa.x + edgeDx * u + cNormalX * wobble,
-          y: sa.y + edgeDy * u + cNormalY * wobble
+          y: sa.y + edgeDy * u + cNormalY * wobble,
+          edgeKind
         });
       }
     }
@@ -984,6 +1109,27 @@ function traceWindingBoundaryLoops(
   }
 
   return loops;
+}
+
+function traceEdgeKindSegments(
+  ctx: CanvasRenderingContext2D,
+  loop: PerturbedPoint[],
+  targetKind: BoundaryEdgeKind
+): boolean {
+  const m = loop.length;
+  if (m < 3) return false;
+  let any = false;
+  ctx.beginPath();
+  for (let i = 0; i < m; i += 1) {
+    const cur = loop[i];
+    if (cur.edgeKind !== targetKind) continue;
+    const prev = loop[(i - 1 + m) % m];
+    const next = loop[(i + 1) % m];
+    ctx.moveTo((prev.x + cur.x) * 0.5, (prev.y + cur.y) * 0.5);
+    ctx.quadraticCurveTo(cur.x, cur.y, (cur.x + next.x) * 0.5, (cur.y + next.y) * 0.5);
+    any = true;
+  }
+  return any;
 }
 
 export function drawKingdomTerritoryLayer(
@@ -997,6 +1143,11 @@ export function drawKingdomTerritoryLayer(
 ): KingdomRegion[] {
   const { size, pad, cell } = metrics;
   const regions = extractRegions(field, territoryAge, boardSize);
+  const sideAt = (x: number, y: number): 1 | -1 | 0 => {
+    if (x < 0 || y < 0 || x >= boardSize || y >= boardSize) return 0;
+    const v = field[y]?.[x] ?? 0;
+    return v >= 0.34 ? 1 : v <= -0.34 ? -1 : 0;
+  };
 
   ctx.save();
   if (islandPts && islandPts.length >= 3) {
@@ -1007,15 +1158,17 @@ export function drawKingdomTerritoryLayer(
   }
   ctx.clip();
 
+  const clashLoops: PerturbedPoint[][] = [];
+
   for (const reg of regions) {
     const isBlack = reg.side === 1;
     if (reg.cells.length === 1) {
       const pt = reg.cells[0];
       const cx = pad + pt.x * cell;
       const cy = pad + pt.y * cell;
-      const auraR = cell * 0.5;
+      const auraR = cell * 0.52;
       const g = ctx.createRadialGradient(cx, cy, auraR * 0.14, cx, cy, auraR);
-      g.addColorStop(0, isBlack ? "rgba(28, 60, 52, 0.28)" : "rgba(250, 244, 224, 0.36)");
+      g.addColorStop(0, isBlack ? "rgba(28, 60, 52, 0.32)" : "rgba(250, 244, 224, 0.4)");
       g.addColorStop(1, isBlack ? "rgba(28, 60, 52, 0)" : "rgba(250, 244, 224, 0)");
       ctx.fillStyle = g;
       ctx.beginPath();
@@ -1024,24 +1177,67 @@ export function drawKingdomTerritoryLayer(
       continue;
     }
 
-    const loops = traceWindingBoundaryLoops(reg.cellSet, reg.cells, metrics, boardSize, mapSeed);
+    const loops = traceWindingBoundaryLoops(
+      reg.cellSet,
+      reg.cells,
+      reg.side,
+      sideAt,
+      metrics,
+      boardSize,
+      mapSeed
+    );
     for (const loop of loops) {
       traceClosedSmoothPath(ctx, loop);
-      ctx.fillStyle = isBlack ? "rgba(30, 62, 54, 0.42)" : "rgba(250, 244, 224, 0.48)";
+      ctx.fillStyle = isBlack ? "rgba(28, 58, 50, 0.44)" : "rgba(252, 247, 232, 0.5)";
       ctx.fill();
 
-      // Soft outer cartography ink halo + crisp jagged border line
-      ctx.strokeStyle = isBlack ? "rgba(18, 34, 28, 0.28)" : "rgba(36, 66, 118, 0.24)";
-      ctx.lineWidth = Math.max(2.6, cell * 0.15);
+      // Base crisp border: dark contrast ink casing + vivid gold / royal sapphire core
       ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.strokeStyle = isBlack ? "rgba(12, 24, 20, 0.52)" : "rgba(18, 42, 86, 0.44)";
+      ctx.lineWidth = Math.max(3.4, cell * 0.17);
       ctx.stroke();
 
-      ctx.strokeStyle = isBlack ? "rgba(226, 184, 86, 0.88)" : "rgba(74, 128, 206, 0.86)";
-      ctx.lineWidth = Math.max(1.4, cell * 0.08);
-      ctx.lineJoin = "round";
+      ctx.strokeStyle = isBlack ? "rgba(244, 198, 72, 0.96)" : "rgba(54, 136, 238, 0.96)";
+      ctx.lineWidth = Math.max(2.0, cell * 0.105);
+      ctx.stroke();
+
+      // 1-cell Standoff border highlight: luminous gold / azure when facing rival territory across a gap
+      if (traceEdgeKindSegments(ctx, loop, "standoff")) {
+        ctx.strokeStyle = "rgba(10, 18, 26, 0.58)";
+        ctx.lineWidth = Math.max(4.2, cell * 0.2);
+        ctx.stroke();
+
+        ctx.strokeStyle = isBlack ? "#ffd44d" : "#389bff";
+        ctx.lineWidth = Math.max(2.4, cell * 0.12);
+        ctx.stroke();
+      }
+
+      if (isBlack) {
+        clashLoops.push(loop);
+      }
+    }
+  }
+
+  // Direct Black-vs-White contact battlefront border (drawn once in high-contrast crimson vermilion)
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  for (const loop of clashLoops) {
+    if (traceEdgeKindSegments(ctx, loop, "clash")) {
+      ctx.strokeStyle = "rgba(32, 10, 10, 0.65)";
+      ctx.lineWidth = Math.max(4.6, cell * 0.22);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(236, 78, 56, 0.98)";
+      ctx.lineWidth = Math.max(2.5, cell * 0.125);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255, 226, 162, 0.72)";
+      ctx.lineWidth = Math.max(1.0, cell * 0.045);
       ctx.stroke();
     }
   }
+
   ctx.restore();
 
   return regions;
@@ -1070,30 +1266,28 @@ function pickUniqueName(
   return fallback;
 }
 
-function pickUniqueDualName(
-  poolZh: string[],
-  poolEn: string[],
-  usedZh: Set<string>,
-  usedEn: Set<string>,
+function pickUniqueLocalizedNames(
+  pools: Record<LocaleCode, string[]>,
+  used: Record<LocaleCode, Set<string>>,
   x: number,
   y: number,
   salt: number
-): { nameZh: string; nameEn: string } {
-  return {
-    nameZh: pickUniqueName(poolZh, usedZh, x, y, salt),
-    nameEn: pickUniqueName(poolEn, usedEn, x, y, salt)
-  };
+): Record<LocaleCode, string> {
+  const result = {} as Record<LocaleCode, string>;
+  for (const loc of ALL_LOCALES) {
+    result[loc] = pickUniqueName(pools[loc], used[loc], x, y, salt);
+  }
+  return result;
 }
 
-function buildRegionDualName(
+function buildRegionLocalizedNames(
   reg: KingdomRegion,
   anchor: Point,
   boardSize: number,
   rivers: RiverPath[],
   mapSeed: number,
-  usedZh: Set<string>,
-  usedEn: Set<string>
-): { nameZh: string; nameEn: string } {
+  used: Record<LocaleCode, Set<string>>
+): Record<LocaleCode, string> {
   const mid = (boardSize - 1) * 0.5;
   const dx = (anchor.x - mid) / Math.max(1, mid);
   const dy = (anchor.y - mid) / Math.max(1, mid);
@@ -1102,44 +1296,194 @@ function buildRegionDualName(
   );
   const hasRiver = reg.cells.some((p) => riverDistanceAtGrid(p.x, p.y, rivers) <= 1.5);
 
-  const ns = dy < -0.26 ? "北" : dy > 0.26 ? "南" : "";
-  const ew = dx < -0.26 ? "西" : dx > 0.26 ? "东" : "";
-  const dirZh = ew && ns ? `${ew}${ns}` : ew || ns;
+  const nsKey = dy < -0.26 ? "N" : dy > 0.26 ? "S" : "";
+  const ewKey = dx < -0.26 ? "W" : dx > 0.26 ? "E" : "";
+  const dirCode = `${nsKey}${ewKey}` as "" | "N" | "S" | "E" | "W" | "NE" | "NW" | "SE" | "SW";
 
-  const nsEn = dy < -0.26 ? "Northern" : dy > 0.26 ? "Southern" : "";
-  const ewEn = dx < -0.26 ? "Western" : dx > 0.26 ? "Eastern" : "";
-  const dirEn = [nsEn, ewEn].filter(Boolean).join(" ");
+  const dirZhS =
+    dirCode === "NE"
+      ? "东北"
+      : dirCode === "NW"
+        ? "西北"
+        : dirCode === "SE"
+          ? "东南"
+          : dirCode === "SW"
+            ? "西南"
+            : dirCode === "N"
+              ? "北"
+              : dirCode === "S"
+                ? "南"
+                : dirCode === "E"
+                  ? "东"
+                  : dirCode === "W"
+                    ? "西"
+                    : "";
+  const dirZhT = dirZhS.replace("东", "東");
+  const dirJa = dirZhT;
+  const dirKo: Record<typeof dirCode, string> = {
+    "": "",
+    N: "북부",
+    S: "남부",
+    E: "동부",
+    W: "서부",
+    NE: "북동",
+    NW: "북서",
+    SE: "남동",
+    SW: "남서"
+  };
+  const dirEn: Record<typeof dirCode, string> = {
+    "": "",
+    N: "Northern",
+    S: "Southern",
+    E: "Eastern",
+    W: "Western",
+    NE: "Northeast",
+    NW: "Northwest",
+    SE: "Southeast",
+    SW: "Southwest"
+  };
+  const dirFr: Record<typeof dirCode, string> = {
+    "": "",
+    N: "Nord",
+    S: "Sud",
+    E: "Est",
+    W: "Ouest",
+    NE: "Nord-Est",
+    NW: "Nord-Ouest",
+    SE: "Sud-Est",
+    SW: "Sud-Ouest"
+  };
+  const dirDe: Record<typeof dirCode, string> = {
+    "": "",
+    N: "Nord",
+    S: "Süd",
+    E: "Ost",
+    W: "West",
+    NE: "Nordost",
+    NW: "Nordwest",
+    SE: "Südost",
+    SW: "Südwest"
+  };
 
-  let candidatesZh: string[];
-  let candidatesEn: string[];
-
-  if (!dirZh) {
-    candidatesZh = hasRiver
+  const pools = {} as Record<LocaleCode, string[]>;
+  if (!dirCode) {
+    pools["zh-CN"] = hasRiver
       ? ["中央河谷", "中央领地", "中州川原", "中腹王土"]
       : ["中央领地", "中腹王土", "中央高原", "中州腹地"];
-  } else if (touchesCoast && hasRiver) {
-    candidatesZh = [`${dirZh}河口平原`, `${dirZh}海岸河谷`, `${dirZh}水泽领地`];
-  } else if (touchesCoast) {
-    candidatesZh = [`${dirZh}海岸低地`, `${dirZh}海湾平原`, `${dirZh}岬角领地`, `${dirZh}临海高地`];
-  } else if (hasRiver) {
-    candidatesZh = [`${dirZh}岸河谷`, `${dirZh}川泽平原`, `${dirZh}水乡领地`];
-  } else {
-    candidatesZh = [`${dirZh}境高地`, `${dirZh}域平原`, `${dirZh}麓王土`, `${dirZh}塞领地`];
-  }
-
-  if (!dirEn) {
-    candidatesEn = hasRiver
+    pools["zh-TW"] = hasRiver
+      ? ["中央河谷", "中央領地", "中州川原", "中腹王土"]
+      : ["中央領地", "中腹王土", "中央高原", "中州腹地"];
+    pools["en-US"] = hasRiver
       ? ["Central Valley", "Heartland Basin", "Central Crownlands"]
       : ["Central Heartland", "High Crownlands", "Midland Reach"];
+    pools["ja-JP"] = hasRiver
+      ? ["中央渓谷", "中央領", "中州平原", "中津川原"]
+      : ["中央領", "中央高地", "中州腹地", "本丸王土"];
+    pools["ko-KR"] = hasRiver
+      ? ["중앙 하곡", "중앙 영지", "중원 평야"]
+      : ["중앙 영지", "중앙 고원", "중원 복판"];
+    pools["fr-FR"] = hasRiver
+      ? ["Val Central", "Cœur Fluvial"]
+      : ["Terres Centrales", "Haut-Domaine"];
+    pools["de-DE"] = hasRiver
+      ? ["Zentraltal", "Kronbecken"]
+      : ["Kronland", "Hochland"];
+  } else if (touchesCoast && hasRiver) {
+    pools["zh-CN"] = [`${dirZhS}河口平原`, `${dirZhS}海岸河谷`, `${dirZhS}水泽领地`];
+    pools["zh-TW"] = [`${dirZhT}河口平原`, `${dirZhT}海岸河谷`, `${dirZhT}水澤領地`];
+    pools["en-US"] = [`${dirEn[dirCode]} Estuary`, `${dirEn[dirCode]} Coast`, `${dirEn[dirCode]} Basin`];
+    pools["ja-JP"] = [`${dirJa}河口平野`, `${dirJa}沿岸河谷`, `${dirJa}水郷領`];
+    pools["ko-KR"] = [`${dirKo[dirCode]} 하구 평야`, `${dirKo[dirCode]} 해안 하곡`, `${dirKo[dirCode]} 수향 영지`];
+    pools["fr-FR"] = [`Estuaire ${dirFr[dirCode]}`, `Côte ${dirFr[dirCode]}`];
+    pools["de-DE"] = [`${dirDe[dirCode]}mündung`, `${dirDe[dirCode]}küste`];
   } else if (touchesCoast) {
-    candidatesEn = [`${dirEn} Coast`, `${dirEn} Bay Lowlands`, `${dirEn} Reach`];
+    pools["zh-CN"] = [`${dirZhS}海岸低地`, `${dirZhS}海湾平原`, `${dirZhS}岬角领地`, `${dirZhS}临海高地`];
+    pools["zh-TW"] = [`${dirZhT}海岸低地`, `${dirZhT}海灣平原`, `${dirZhT}岬角領地`, `${dirZhT}臨海高地`];
+    pools["en-US"] = [`${dirEn[dirCode]} Coast`, `${dirEn[dirCode]} Bay`, `${dirEn[dirCode]} Reach`];
+    pools["ja-JP"] = [`${dirJa}海岸低地`, `${dirJa}湾岸平地`, `${dirJa}岬の領地`];
+    pools["ko-KR"] = [`${dirKo[dirCode]} 해안 저지`, `${dirKo[dirCode]} 해만 평야`, `${dirKo[dirCode]} 곶 영지`];
+    pools["fr-FR"] = [`Côte ${dirFr[dirCode]}`, `Baie ${dirFr[dirCode]}`, `Cap ${dirFr[dirCode]}`];
+    pools["de-DE"] = [`${dirDe[dirCode]}küste`, `${dirDe[dirCode]}bucht`, `${dirDe[dirCode]}kap`];
   } else if (hasRiver) {
-    candidatesEn = [`${dirEn} River Vale`, `${dirEn} Floodplain`, `${dirEn} Basin`];
+    pools["zh-CN"] = [`${dirZhS}岸河谷`, `${dirZhS}川泽平原`, `${dirZhS}水乡领地`];
+    pools["zh-TW"] = [`${dirZhT}岸河谷`, `${dirZhT}川澤平原`, `${dirZhT}水鄉領地`];
+    pools["en-US"] = [`${dirEn[dirCode]} River Vale`, `${dirEn[dirCode]} Valley`, `${dirEn[dirCode]} Basin`];
+    pools["ja-JP"] = [`${dirJa}岸河谷`, `${dirJa}水郷平地`, `${dirJa}川筋領`];
+    pools["ko-KR"] = [`${dirKo[dirCode]} 강변 평야`, `${dirKo[dirCode]} 하곡`, `${dirKo[dirCode]} 수향 영지`];
+    pools["fr-FR"] = [`Val ${dirFr[dirCode]}`, `Plaine ${dirFr[dirCode]}`];
+    pools["de-DE"] = [`${dirDe[dirCode]}tal`, `${dirDe[dirCode]}auenland`];
   } else {
-    candidatesEn = [`${dirEn} Highlands`, `${dirEn} March`, `${dirEn} Plains`];
+    pools["zh-CN"] = [`${dirZhS}境高地`, `${dirZhS}域平原`, `${dirZhS}麓王土`, `${dirZhS}塞领地`];
+    pools["zh-TW"] = [`${dirZhT}境高地`, `${dirZhT}域平原`, `${dirZhT}麓王土`, `${dirZhT}塞領地`];
+    pools["en-US"] = [`${dirEn[dirCode]} Highlands`, `${dirEn[dirCode]} March`, `${dirEn[dirCode]} Plains`];
+    pools["ja-JP"] = [`${dirJa}境高地`, `${dirJa}部平原`, `${dirJa}麓の領`];
+    pools["ko-KR"] = [`${dirKo[dirCode]} 고지대`, `${dirKo[dirCode]} 평야`, `${dirKo[dirCode]} 내륙 영지`];
+    pools["fr-FR"] = [`Hauts ${dirFr[dirCode]}`, `Marche ${dirFr[dirCode]}`, `Plaine ${dirFr[dirCode]}`];
+    pools["de-DE"] = [`${dirDe[dirCode]}mark`, `${dirDe[dirCode]}ebene`, `${dirDe[dirCode]}höhe`];
   }
 
-  return pickUniqueDualName(candidatesZh, candidatesEn, usedZh, usedEn, anchor.x, anchor.y, mapSeed + 881);
+  return pickUniqueLocalizedNames(pools, used, anchor.x, anchor.y, mapSeed + 881);
+}
+
+function computeRegionVisualCenter(
+  region: KingdomRegion,
+  boardSize: number
+): { center: Point; bounds: { minX: number; maxX: number; minY: number; maxY: number } } {
+  let sumX = 0;
+  let sumY = 0;
+  let minX = boardSize - 1;
+  let maxX = 0;
+  let minY = boardSize - 1;
+  let maxY = 0;
+
+  for (const c of region.cells) {
+    sumX += c.x;
+    sumY += c.y;
+    if (c.x < minX) minX = c.x;
+    if (c.x > maxX) maxX = c.x;
+    if (c.y < minY) minY = c.y;
+    if (c.y > maxY) maxY = c.y;
+  }
+
+  const area = region.cells.length;
+  const meanX = sumX / area;
+  const meanY = sumY / area;
+  const boundaryCells = region.cells.filter((pt) => {
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1]
+    ]) {
+      const nx = pt.x + dx;
+      const ny = pt.y + dy;
+      if (nx >= 0 && ny >= 0 && nx < boardSize && ny < boardSize && !region.cellSet.has(keyOf(nx, ny))) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  let bestCell = region.cells[0];
+  let bestScore = -Infinity;
+  for (const c of region.cells) {
+    let minBoundaryDist = 3.5;
+    for (const b of boundaryCells) {
+      const d = Math.hypot(c.x - b.x, c.y - b.y);
+      if (d < minBoundaryDist) minBoundaryDist = d;
+    }
+    const distCentroid = Math.hypot(c.x - meanX, c.y - meanY);
+    const sc = minBoundaryDist * 0.9 - distCentroid * 1.15;
+    if (sc > bestScore) {
+      bestScore = sc;
+      bestCell = c;
+    }
+  }
+
+  return {
+    center: bestCell,
+    bounds: { minX, maxX, minY, maxY }
+  };
 }
 
 function isFirmRearCitySite(
@@ -1340,7 +1684,7 @@ export function planKingdomScene(
   const { pad, cell } = metrics;
   const regions = extractRegions(field, territoryAge, boardSize);
   const world = getOrResetWorldState(mapSeed, boardSize, board);
-  const isZh = locale === "zh-CN" || locale === "zh-TW" || locale === "ja-JP";
+  const spacedRegionScript = locale === "zh-CN" || locale === "zh-TW" || locale === "ja-JP";
   const minCityArea = boardSize <= 9 ? 4 : 5;
   const minRegionLabelArea = boardSize <= 9 ? 7 : boardSize <= 13 ? 10 : 12;
 
@@ -1365,17 +1709,14 @@ export function planKingdomScene(
   }
 
   // Rebuild used name sets cleanly from surviving settlements so evicted names become reusable
-  world.usedCityNamesZh.clear();
-  world.usedCityNamesEn.clear();
-  world.usedPortNamesZh.clear();
-  world.usedPortNamesEn.clear();
+  for (const loc of ALL_LOCALES) {
+    world.usedCityNames[loc].clear();
+    world.usedPortNames[loc].clear();
+  }
   for (const s of world.settlements.values()) {
-    if (s.kind === "city") {
-      world.usedCityNamesZh.add(s.nameZh);
-      world.usedCityNamesEn.add(s.nameEn);
-    } else {
-      world.usedPortNamesZh.add(s.nameZh);
-      world.usedPortNamesEn.add(s.nameEn);
+    const targetUsed = s.kind === "city" ? world.usedCityNames : world.usedPortNames;
+    for (const loc of ALL_LOCALES) {
+      targetUsed[loc].add(s.names[loc]);
     }
   }
 
@@ -1404,11 +1745,13 @@ export function planKingdomScene(
     }
   }
 
-  world.usedRegionNamesZh.clear();
-  world.usedRegionNamesEn.clear();
+  for (const loc of ALL_LOCALES) {
+    world.usedRegionNames[loc].clear();
+  }
   for (const rl of world.regionLabels.values()) {
-    world.usedRegionNamesZh.add(rl.nameZh);
-    world.usedRegionNamesEn.add(rl.nameEn);
+    for (const loc of ALL_LOCALES) {
+      world.usedRegionNames[loc].add(rl.names[loc]);
+    }
   }
 
   const riverScreenSegs: { ax: number; ay: number; bx: number; by: number; widthPx: number }[] = [];
@@ -1545,11 +1888,9 @@ export function planKingdomScene(
               ? 3
               : 2
             : 1;
-          const names = pickUniqueDualName(
-            ZH_PORT_CITIES,
-            EN_PORT_CITIES,
-            world.usedPortNamesZh,
-            world.usedPortNamesEn,
+          const names = pickUniqueLocalizedNames(
+            PORT_CITY_POOLS,
+            world.usedPortNames,
             pt.x,
             pt.y,
             mapSeed + 401
@@ -1561,8 +1902,7 @@ export function planKingdomScene(
             kind: isPortCity ? "port_city" : "port",
             tier,
             side: region.side,
-            nameZh: names.nameZh,
-            nameEn: names.nameEn,
+            names,
             suburbCells: []
           };
           world.settlements.set(spawned.id, spawned);
@@ -1615,11 +1955,9 @@ export function planKingdomScene(
               : open >= 2 && (age >= 4 || growth >= 10)
                 ? 2
                 : 1;
-          const names = pickUniqueDualName(
-            region.side === 1 ? ZH_BLACK_CITIES : ZH_WHITE_CITIES,
-            region.side === 1 ? EN_BLACK_CITIES : EN_WHITE_CITIES,
-            world.usedCityNamesZh,
-            world.usedCityNamesEn,
+          const names = pickUniqueLocalizedNames(
+            region.side === 1 ? BLACK_CITY_POOLS : WHITE_CITY_POOLS,
+            world.usedCityNames,
             pt.x,
             pt.y,
             mapSeed + 911
@@ -1631,8 +1969,7 @@ export function planKingdomScene(
             kind: "city",
             tier,
             side: region.side,
-            nameZh: names.nameZh,
-            nameEn: names.nameEn,
+            names,
             suburbCells: []
           };
           world.settlements.set(spawned.id, spawned);
@@ -1679,7 +2016,7 @@ export function planKingdomScene(
         kind: s.kind,
         tier: s.tier,
         side: s.side,
-        name: isZh ? s.nameZh : s.nameEn,
+        name: s.names[locale] ?? s.names["en-US"],
         suburbCells: s.suburbCells.slice()
       });
     }
@@ -1962,7 +2299,7 @@ export function planKingdomScene(
       }
     }
 
-    // 7. Settlement Labels & Persistent Region Labels
+    // 7. Settlement Labels & Block-Centered Persistent Region Labels
     for (const s of regPersisted) {
       const sizePx = Math.max(9.5, Math.min(12.2, cell * (s.tier >= 3 ? 0.34 : 0.31)));
       let lx = pad + s.x * cell;
@@ -1974,7 +2311,7 @@ export function planKingdomScene(
         else if (s.x === boardSize - 1) lx -= cell * 0.44;
       }
       labels.push({
-        text: isZh ? s.nameZh : s.nameEn,
+        text: s.names[locale] ?? s.names["en-US"],
         x: lx,
         y: ly,
         kind: s.kind === "city" ? "city" : "port",
@@ -1985,64 +2322,60 @@ export function planKingdomScene(
     }
 
     let persistedLabel = regionLabelByRegion.get(rIdx);
-    if (!persistedLabel && area >= minRegionLabelArea) {
-      let sumX = 0;
-      let sumY = 0;
-      for (const c of region.cells) {
-        sumX += c.x;
-        sumY += c.y;
-      }
-      const centroid = { x: sumX / area, y: sumY / area };
-      let bestAnchor = region.cells[0];
-      let bestScore = -Infinity;
-      for (const c of region.cells) {
-        const distCentroid = Math.hypot(c.x - centroid.x, c.y - centroid.y);
-        let minSettDist = Infinity;
-        for (const s of regPersisted) {
-          const sd = Math.hypot(c.x - s.x, c.y - s.y);
-          if (sd < minSettDist) minSettDist = sd;
-        }
-        const stonePenalty = (board[c.y]?.[c.x] ?? 0) === 0 ? 0 : 1.2;
-        const sc = Math.min(3.5, minSettDist) * 1.4 - distCentroid * 0.45 - stonePenalty;
-        if (sc > bestScore) {
-          bestScore = sc;
-          bestAnchor = c;
-        }
-      }
-      const dual = buildRegionDualName(
+    const visualCenter =
+      persistedLabel || area >= minRegionLabelArea ? computeRegionVisualCenter(region, boardSize) : null;
+
+    if (!persistedLabel && area >= minRegionLabelArea && visualCenter) {
+      const names = buildRegionLocalizedNames(
         region,
-        bestAnchor,
+        visualCenter.center,
         boardSize,
         rivers,
         mapSeed,
-        world.usedRegionNamesZh,
-        world.usedRegionNamesEn
+        world.usedRegionNames
       );
       const seq = world.nextSeq++;
       persistedLabel = {
         id: `rl-${seq}`,
         seq,
         side: region.side,
-        anchorX: bestAnchor.x,
-        anchorY: bestAnchor.y,
-        nameZh: dual.nameZh,
-        nameEn: dual.nameEn
+        anchorX: visualCenter.center.x,
+        anchorY: visualCenter.center.y,
+        names
       };
       world.regionLabels.set(persistedLabel.id, persistedLabel);
       regionLabelByRegion.set(rIdx, persistedLabel);
     }
 
-    if (persistedLabel) {
-      const rawName = isZh ? persistedLabel.nameZh : persistedLabel.nameEn;
-      const spacedName = isZh ? rawName.split("").join(" ") : rawName.toUpperCase();
+    if (persistedLabel && visualCenter) {
+      // Keep the persisted name fixed while smoothly centering its anchor inside the block
+      persistedLabel.anchorX = visualCenter.center.x;
+      persistedLabel.anchorY = visualCenter.center.y;
+      const rawName = persistedLabel.names[locale] ?? persistedLabel.names["en-US"];
+      const spacedName = spacedRegionScript
+        ? rawName.split("").join(" ")
+        : locale === "ko-KR"
+          ? rawName
+          : rawName.toUpperCase();
+      const regionFontSize = spacedRegionScript
+        ? Math.max(11.5, Math.min(16, cell * 0.42))
+        : locale === "ko-KR"
+          ? Math.max(10.5, Math.min(14.5, cell * 0.39))
+          : Math.max(9.5, Math.min(13, cell * 0.34));
       labels.push({
         text: spacedName,
-        x: pad + persistedLabel.anchorX * cell,
-        y: pad + persistedLabel.anchorY * cell,
+        x: pad + visualCenter.center.x * cell,
+        y: pad + visualCenter.center.y * cell,
         kind: "region",
         side: region.side,
-        fontSize: Math.max(11.5, Math.min(16.5, cell * 0.44)),
-        priority: 2
+        fontSize: regionFontSize,
+        priority: 2,
+        boundsPx: {
+          minX: pad + visualCenter.bounds.minX * cell,
+          maxX: pad + visualCenter.bounds.maxX * cell,
+          minY: pad + visualCenter.bounds.minY * cell,
+          maxY: pad + visualCenter.bounds.maxY * cell
+        }
       });
     }
   }
@@ -2534,13 +2867,26 @@ export function drawKingdomCartographyLabels(
 ): void {
   if (scene.labels.length === 0) return;
   const { size, pad, cell } = metrics;
-  const placed: { x1: number; y1: number; x2: number; y2: number }[] = [];
+  interface Box {
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+  }
+
+  const placedCityBoxes: Box[] = [];
+  const placedRegionBoxes: Box[] = [];
+  const reservedIconBoxes: Box[] = scene.settlements.map((s) => {
+    const cx = pad + s.x * cell;
+    const cy = pad + s.y * cell;
+    const rad = cell * (s.tier >= 3 ? 0.56 : 0.45);
+    return { x1: cx - rad, y1: cy - rad, x2: cx + rad, y2: cy + rad };
+  });
+
   const sorted = scene.labels.slice().sort((a, b) => b.priority - a.priority);
 
-  const overlaps = (box: { x1: number; y1: number; x2: number; y2: number }) =>
-    placed.some(
-      (p) => !(box.x2 < p.x1 || box.x1 > p.x2 || box.y2 < p.y1 || box.y1 > p.y2)
-    );
+  const hitsAny = (box: Box, list: Box[]) =>
+    list.some((p) => !(box.x2 < p.x1 || box.x1 > p.x2 || box.y2 < p.y1 || box.y1 > p.y2));
 
   ctx.save();
   ctx.textAlign = "center";
@@ -2551,71 +2897,125 @@ export function drawKingdomCartographyLabels(
     const weight = lb.kind === "region" ? 600 : 700;
     ctx.font = `${weight} ${lb.fontSize.toFixed(1)}px ${CARTO_SERIF_FONT}`;
     const width = ctx.measureText(lb.text).width;
-    const halfW = width * 0.5 + 3;
-    const halfH = lb.fontSize * 0.56 + 2;
+    const padX = lb.kind === "region" ? 4 : 4;
+    const padY = lb.kind === "region" ? 3 : 2.5;
+    const halfW = width * 0.5 + padX;
+    const halfH = lb.fontSize * 0.56 + padY;
 
     const minX = Math.max(halfW + 4, pad * 0.4 + halfW);
     const maxX = Math.min(size - halfW - 4, size - pad * 0.4 - halfW);
     const minY = Math.max(halfH + 4, pad * 0.4 + halfH);
     const maxY = Math.min(size - halfH - 4, size - pad * 0.4 - halfH);
 
-    const offsets =
-      lb.kind === "region"
-        ? [
-            [0, 0],
-            [0, -cell * 0.55],
-            [0, cell * 0.55]
-          ]
-        : [
-            [0, 0],
-            [0, -cell * 1.18],
-            [cell * 0.65, -cell * 0.42],
-            [-cell * 0.65, -cell * 0.42]
-          ];
+    if (lb.kind !== "region") {
+      const cityOffsets: [number, number][] = [
+        [0, 0],
+        [0, -cell * 1.18],
+        [cell * 0.65, -cell * 0.42],
+        [-cell * 0.65, -cell * 0.42]
+      ];
+      let chosenX = Math.max(minX, Math.min(maxX, lb.x));
+      let chosenY = Math.max(minY, Math.min(maxY, lb.y));
+      let placedBox: Box | null = null;
 
-    let chosenX = Math.max(minX, Math.min(maxX, lb.x));
-    let chosenY = Math.max(minY, Math.min(maxY, lb.y));
-    let placedBox: { x1: number; y1: number; x2: number; y2: number } | null = null;
-
-    for (const [ox, oy] of offsets) {
-      const tx = Math.max(minX, Math.min(maxX, lb.x + ox));
-      const ty = Math.max(minY, Math.min(maxY, lb.y + oy));
-      const box = { x1: tx - halfW, y1: ty - halfH, x2: tx + halfW, y2: ty + halfH };
-      if (!overlaps(box)) {
-        chosenX = tx;
-        chosenY = ty;
-        placedBox = box;
-        break;
+      for (const [ox, oy] of cityOffsets) {
+        const tx = Math.max(minX, Math.min(maxX, lb.x + ox));
+        const ty = Math.max(minY, Math.min(maxY, lb.y + oy));
+        const box = { x1: tx - halfW, y1: ty - halfH, x2: tx + halfW, y2: ty + halfH };
+        if (!hitsAny(box, placedCityBoxes)) {
+          chosenX = tx;
+          chosenY = ty;
+          placedBox = box;
+          break;
+        }
       }
-    }
+      if (!placedBox) {
+        placedBox = {
+          x1: chosenX - halfW,
+          y1: chosenY - halfH,
+          x2: chosenX + halfW,
+          y2: chosenY + halfH
+        };
+      }
+      placedCityBoxes.push(placedBox);
 
-    if (!placedBox) {
-      if (lb.kind === "region") continue;
-      placedBox = {
-        x1: chosenX - halfW,
-        y1: chosenY - halfH,
-        x2: chosenX + halfW,
-        y2: chosenY + halfH
-      };
-    }
-
-    placed.push(placedBox);
-
-    if (lb.kind === "region") {
-      ctx.strokeStyle =
-        lb.side === 1 ? "rgba(18, 28, 24, 0.72)" : "rgba(248, 240, 218, 0.86)";
-      ctx.lineWidth = 3.2;
-      ctx.strokeText(lb.text, chosenX, chosenY);
-      ctx.fillStyle =
-        lb.side === 1 ? "rgba(244, 218, 148, 0.92)" : "rgba(44, 66, 108, 0.88)";
-      ctx.fillText(lb.text, chosenX, chosenY);
-    } else {
-      ctx.strokeStyle = "rgba(246, 236, 208, 0.88)";
+      ctx.strokeStyle = "rgba(246, 236, 208, 0.9)";
       ctx.lineWidth = 2.8;
       ctx.strokeText(lb.text, chosenX, chosenY);
       ctx.fillStyle = lb.side === 1 ? "#1b262c" : "#1f3d6e";
       ctx.fillText(lb.text, chosenX, chosenY);
+      continue;
     }
+
+    // Center-first spiral for region labels, keeping inside region bounds and strictly clear of city labels
+    const regionOffsets: [number, number][] = [
+      [0, 0],
+      [0, -cell * 0.72],
+      [0, cell * 0.72],
+      [-cell * 0.85, 0],
+      [cell * 0.85, 0],
+      [0, -cell * 1.28],
+      [0, cell * 1.28],
+      [-cell * 0.95, -cell * 0.78],
+      [cell * 0.95, -cell * 0.78],
+      [-cell * 0.95, cell * 0.78],
+      [cell * 0.95, cell * 0.78],
+      [0, -cell * 1.8],
+      [0, cell * 1.8],
+      [-cell * 1.5, 0],
+      [cell * 1.5, 0]
+    ];
+
+    let chosenX = 0;
+    let chosenY = 0;
+    let chosenBox: Box | null = null;
+    const bnd = lb.boundsPx;
+    const clampRegionPos = (rx: number, ry: number): [number, number] => {
+      const rMinX = bnd ? Math.max(minX, bnd.minX - cell * 0.35) : minX;
+      const rMaxX = bnd ? Math.min(maxX, bnd.maxX + cell * 0.35) : maxX;
+      const rMinY = bnd ? Math.max(minY, bnd.minY - cell * 0.35) : minY;
+      const rMaxY = bnd ? Math.min(maxY, bnd.maxY + cell * 0.35) : maxY;
+      const loX = Math.min(rMinX, rMaxX);
+      const hiX = Math.max(rMinX, rMaxX);
+      const loY = Math.min(rMinY, rMaxY);
+      const hiY = Math.max(rMinY, rMaxY);
+      return [Math.max(loX, Math.min(hiX, rx)), Math.max(loY, Math.min(hiY, ry))];
+    };
+
+    // Pass 1: zero overlap with cities, other regions, AND settlement icons
+    for (const [ox, oy] of regionOffsets) {
+      const [tx, ty] = clampRegionPos(lb.x + ox, lb.y + oy);
+      const box = { x1: tx - halfW, y1: ty - halfH, x2: tx + halfW, y2: ty + halfH };
+      if (!hitsAny(box, placedCityBoxes) && !hitsAny(box, placedRegionBoxes) && !hitsAny(box, reservedIconBoxes)) {
+        chosenX = tx;
+        chosenY = ty;
+        chosenBox = box;
+        break;
+      }
+    }
+
+    // Pass 2: strictly zero overlap with city/port labels and other region labels
+    if (!chosenBox) {
+      for (const [ox, oy] of regionOffsets) {
+        const [tx, ty] = clampRegionPos(lb.x + ox, lb.y + oy);
+        const box = { x1: tx - halfW, y1: ty - halfH, x2: tx + halfW, y2: ty + halfH };
+        if (!hitsAny(box, placedCityBoxes) && !hitsAny(box, placedRegionBoxes)) {
+          chosenX = tx;
+          chosenY = ty;
+          chosenBox = box;
+          break;
+        }
+      }
+    }
+
+    if (!chosenBox) continue; // Skip rather than obscuring a city name in an ultra-tight block
+    placedRegionBoxes.push(chosenBox);
+
+    ctx.strokeStyle = lb.side === 1 ? "rgba(18, 28, 24, 0.72)" : "rgba(248, 240, 218, 0.86)";
+    ctx.lineWidth = 3.2;
+    ctx.strokeText(lb.text, chosenX, chosenY);
+    ctx.fillStyle = lb.side === 1 ? "rgba(244, 218, 148, 0.92)" : "rgba(44, 66, 108, 0.88)";
+    ctx.fillText(lb.text, chosenX, chosenY);
   }
 
   ctx.restore();
