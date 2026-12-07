@@ -243,11 +243,14 @@ class KataGoAnalysisEngine:
             str(model_path),
             "-quit-without-waiting",
         ]
+        exe_path = Path(katago_exe)
+        exe_cwd = str(exe_path.resolve().parent) if exe_path.exists() else None
         self.process = subprocess.Popen(
             cmd,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            cwd=exe_cwd,
             text=True,
             encoding="utf-8",
             errors="replace",
