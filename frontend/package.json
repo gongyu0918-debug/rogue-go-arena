@@ -7,8 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -p tsconfig.json && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "preview": "vite preview --host 127.0.0.1",
-    "audit:visual": "node scripts/visual-audit.mjs"
+    "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
     "react": "^19.0.0",

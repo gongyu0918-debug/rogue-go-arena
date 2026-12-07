@@ -216,7 +216,7 @@ CARD_DEFAULT_POINTS = 12.0
 # Run curve (see app/gameplay/run_curve.py): five stages; each gives the AI
 # handicap stones (0 or 2+) and komi points. About 0, 5, 51, 76, 121 points before
 # cards: friendly first two stages, close games from stage 3 on (calibrated by
-# self-play, see docs/balance-update-20261020.md).
+# self-play).
 RUN_STAGE1_AI_STONES = 0
 RUN_STAGE1_KOMI_POINTS = 0.0
 RUN_STAGE2_AI_STONES = 0
