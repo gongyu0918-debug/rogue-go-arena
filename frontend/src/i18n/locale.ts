@@ -65,16 +65,106 @@ export function getCardText(
 ): { name: string; desc: string; summary: string } {
   const fromPack = pack?.cards?.rogue?.[cardId];
   const locale = pack?.locale ?? "zh-CN";
-  const pickFromCatalog = (field: Record<string, string> | string | undefined): string => {
+  const pickExact = (field: Record<string, string> | string | undefined): string => {
     if (!field) return "";
     if (typeof field === "string") return field;
-    return field[locale] ?? field["zh-CN"] ?? field["en-US"] ?? Object.values(field)[0] ?? "";
+    return field[locale] ?? "";
+  };
+  const pickFallback = (field: Record<string, string> | string | undefined): string => {
+    if (!field || typeof field === "string") return "";
+    return field["zh-CN"] ?? field["en-US"] ?? Object.values(field)[0] ?? "";
   };
   return {
-    name: pickFromCatalog(catalogCard?.name) || offerFallback?.name || fromPack?.name || cardId,
-    desc: pickFromCatalog(catalogCard?.desc) || offerFallback?.desc || fromPack?.desc || "",
-    summary: pickFromCatalog(catalogCard?.summary) || fromPack?.summary || ""
+    name:
+      pickExact(catalogCard?.name) ||
+      fromPack?.name ||
+      pickFallback(catalogCard?.name) ||
+      offerFallback?.name ||
+      cardId,
+    desc:
+      pickExact(catalogCard?.desc) ||
+      fromPack?.desc ||
+      pickFallback(catalogCard?.desc) ||
+      offerFallback?.desc ||
+      "",
+    summary: pickExact(catalogCard?.summary) || fromPack?.summary || pickFallback(catalogCard?.summary) || ""
   };
+}
+
+export function tCardCategory(pack: LocalePack | null, locale: LocaleCode, rawCategory?: string): string {
+  if (!rawCategory) return uiLabel(locale, "catOther");
+  if (rawCategory === "all") return uiLabel(locale, "allCategories");
+  return pack?.cardMeta?.[rawCategory] ?? tPhrase(pack, rawCategory, rawCategory);
+}
+
+export function formatRankLabel(locale: LocaleCode, pack: LocalePack | null, rank: { id: string; label: string }): string {
+  if (rank.id === "standard") return uiLabel(locale, "standardAi");
+  const mapped = pack?.phrases?.[rank.label];
+  if (mapped) return mapped;
+
+  const kyuMatch = /^(\d+)k$/.exec(rank.id);
+  if (kyuMatch) {
+    const n = kyuMatch[1];
+    switch (locale) {
+      case "zh-TW":
+      case "ja-JP":
+        return `${n}級`;
+      case "ko-KR":
+        return `${n}급`;
+      case "en-US":
+        return `${n} Kyu`;
+      case "fr-FR":
+        return `${n}e kyu`;
+      case "de-DE":
+        return `${n}. Kyu`;
+      default:
+        return rank.label;
+    }
+  }
+
+  const amMatch = /^a(\d+)d$/.exec(rank.id);
+  if (amMatch) {
+    const n = amMatch[1];
+    switch (locale) {
+      case "zh-TW":
+        return `業餘${n}段`;
+      case "ja-JP":
+        return `アマ${n}段`;
+      case "ko-KR":
+        return `아마 ${n}단`;
+      case "en-US":
+        return `${n} Dan (Am.)`;
+      case "fr-FR":
+        return `${n}e dan am.`;
+      case "de-DE":
+        return `${n}. Dan Am.`;
+      default:
+        return rank.label;
+    }
+  }
+
+  const proMatch = /^p(\d+)d$/.exec(rank.id);
+  if (proMatch) {
+    const n = proMatch[1];
+    switch (locale) {
+      case "zh-TW":
+        return `職業${n}段`;
+      case "ja-JP":
+        return `プロ${n}段`;
+      case "ko-KR":
+        return `프로 ${n}단`;
+      case "en-US":
+        return `${n} Pro`;
+      case "fr-FR":
+        return `${n}e dan pro`;
+      case "de-DE":
+        return `${n}. Dan Pro`;
+      default:
+        return rank.label;
+    }
+  }
+
+  return rank.label;
 }
 
 const ACTIVE_SKILL_CARDS = new Set(["twin", "puppet", "exchange", "coach_mode"]);
@@ -115,7 +205,8 @@ function formatParam(
   key: string,
   kind: string | undefined,
   extraArgs: string[],
-  params: Record<string, unknown>
+  params: Record<string, unknown>,
+  catalogCards?: Record<string, CatalogCardConfig>
 ): string {
   const value = params[key];
   const terms = pack?.eventTerms ?? {};
@@ -123,7 +214,7 @@ function formatParam(
   if (!kind) return value == null ? "" : String(value);
   if (kind === "card") {
     const cid = String(value ?? "");
-    return pack?.cards?.rogue?.[cid]?.name ?? cid;
+    return getCardText(pack, cid, catalogCards?.[cid]).name;
   }
   if (kind === "color") {
     return terms[`color.${String(value ?? "")}`] ?? String(value ?? "");
@@ -159,7 +250,8 @@ export function formatEventMessage(
   pack: LocalePack | null,
   fallbackText: string,
   eventKey?: string,
-  params?: Record<string, unknown>
+  params?: Record<string, unknown>,
+  catalogCards?: Record<string, CatalogCardConfig>
 ): string {
   if (!eventKey) {
     return tPhrase(pack, fallbackText, fallbackText);
@@ -171,10 +263,10 @@ export function formatEventMessage(
   const safeParams = params ?? {};
   return template.replace(/\{([a-zA-Z0-9_]+)(?:\|([^}]+))?\}/g, (_match, rawKey: string, pipeSpec?: string) => {
     if (!pipeSpec) {
-      return formatParam(pack, rawKey, undefined, [], safeParams);
+      return formatParam(pack, rawKey, undefined, [], safeParams, catalogCards);
     }
     const [kind, ...rest] = pipeSpec.split(":");
-    return formatParam(pack, rawKey, kind, rest, safeParams);
+    return formatParam(pack, rawKey, kind, rest, safeParams, catalogCards);
   });
 }
 
@@ -212,6 +304,10 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     touchOff: "直落",
     boardThemeLabel: "棋盘材质",
     themeKingdom: "王国海图",
+    themeKaya: "Kaya 榧木",
+    themeHinoki: "Hinoki 桧木",
+    themeWalnut: "Walnut 胡桃",
+    themeSlate: "Slate 曜石",
     ownershipStyleLabel: "热力图样式",
     styleKingdom: "王国地图",
     styleTraditional: "传统点阵",
@@ -224,7 +320,107 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     engineReady: "KataGo 就绪",
     engineOffline: "离线双人",
     engineBusy: "引擎启动中",
-    desktopExit: "关闭程序"
+    desktopExit: "关闭程序",
+    blackTurn: "黑行棋",
+    whiteTurn: "白行棋",
+    blackWinShort: "黑胜",
+    whiteWinShort: "白胜",
+    drawShort: "平局",
+    moveCount: "第 {n} 手",
+    capturesPair: "提子 {b}/{w}",
+    playerBlack: "黑方",
+    playerWhite: "白方",
+    youBlack: "你 (黑)",
+    youWhite: "你 (白)",
+    aiBlack: "KataGo (黑)",
+    aiWhite: "KataGo (白)",
+    capShort: "提 {n}",
+    komiShort: "贴 {komi}",
+    quickthinkTitle: "⚡ 快速思考倒计时",
+    useSkillNamed: "发动「{name}」（剩余 {n} 次）",
+    useSkill: "发动技能（剩余 {n} 次）",
+    lastTrigger: "上次触发：+{g}子 / 消{l}子",
+    winrateDelta: "胜率 {d}%",
+    challengeProgress: "第 {s}/5 关 · 已携 {c} 张卡",
+    challengeTarget: "残局让子 {n} · 贴目 {k}",
+    challengeLineup: "阵容：{names}",
+    challengeStageLineup: "第 {s}/5 关阵容：{names}",
+    aiCardLine: "AI 卡牌：{name}",
+    blackWinrate: "黑胜率 {n}%",
+    evalEven: "均势",
+    evalBlackLead: "黑 +{n}",
+    evalWhiteLead: "白 +{n}",
+    aiAnalyzePos: "AI 分析当前局面",
+    standardPlay: "标准对弈",
+    readyToStart: "待开局",
+    menuToggle: "菜单 ▾",
+    matchMenu: "对局菜单",
+    languageLabel: "界面语言",
+    engineHeading: "KataGo 分析引擎",
+    engineStopped: "未运行",
+    idle60: "空闲 60 秒释放",
+    idle300: "空闲 5 分钟释放",
+    idle900: "空闲 15 分钟释放",
+    idleNever: "永不自动释放",
+    restartEngine: "重启引擎",
+    stopEngine: "暂停引擎",
+    gpuCpuMode: "CPU 模式",
+    gpuUnknown: "未知",
+    newGameTitle: "开始新对局",
+    backendReady: "{backend} 就绪",
+    modeRogue: "肉鸽对战 AI",
+    modeChallenge: "5 关闯关",
+    modeNormal: "标准围棋",
+    modeStudy: "AI 观战",
+    modeTwoPlayer: "本地双人",
+    boardSizeLabel: "棋盘路数",
+    playAsLabel: "执棋",
+    playBlack: "执黑先",
+    playWhite: "执白",
+    difficultyLabel: "对局难度",
+    diffEasy: "轻松",
+    diffNormal: "标准",
+    diffHard: "挑战",
+    diffMaster: "大师",
+    aiMirrorLabel: "AI 镜像肉鸽",
+    aiMirrorToggle: "AI 同步抽卡",
+    twoPlayerRogueLabel: "双人肉鸽",
+    twoPlayerRogueToggle: "开局抽卡",
+    advancedSettings: "高级设置",
+    rulesLabel: "规则",
+    rulesChinese: "中国规则",
+    rulesJapanese: "日本规则",
+    komiLabel: "贴目",
+    handicapLabel: "让子",
+    evenGame: "分先",
+    handicapStones: "让 {h} 子",
+    aiStyleLabel: "AI 棋风",
+    styleBalanced: "均衡",
+    styleTerritory: "实地",
+    styleInfluence: "厚势",
+    styleAttack: "好战",
+    styleDefense: "稳健",
+    aiRankLabel: "AI 算力段位",
+    standardAi: "标准 AI",
+    offlineTwoPlayerOnly: "仅支持本地双人",
+    startMatch: "开始对局",
+    searchCardsPlaceholder: "搜索卡牌...",
+    allCategories: "全部",
+    catOther: "其他",
+    challengeDraftTitle: "第 {s} 关 · 抽取卡牌",
+    blackWins: "黑棋获胜",
+    whiteWins: "白棋获胜",
+    drawResult: "平局",
+    reasonResign: "认输",
+    reasonTimeout: "超时",
+    nextStageBtn: "进入第 {s} 关 →",
+    reviewGameBtn: "复盘查看",
+    playAgainBtn: "再来一局",
+    eventAiCard: "AI 获得卡牌：{name}",
+    errPickEnemyStone: "请选择一颗对方棋子",
+    errPickEmptyPoint: "请选择一个空点放置",
+    errSgfNoMoves: "未在 SGF 文件中解析到有效手顺",
+    eventSgfLoaded: "已加载 SGF 棋谱（{size} 路，共 {n} 手）"
   },
   "zh-TW": {
     newGame: "新局",
@@ -259,6 +455,10 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     touchOff: "直落",
     boardThemeLabel: "棋盤材質",
     themeKingdom: "王國海圖",
+    themeKaya: "Kaya 榧木",
+    themeHinoki: "Hinoki 檜木",
+    themeWalnut: "Walnut 胡桃",
+    themeSlate: "Slate 曜石",
     ownershipStyleLabel: "熱力圖樣式",
     styleKingdom: "王國地圖",
     styleTraditional: "傳統點陣",
@@ -271,7 +471,107 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     engineReady: "KataGo 就緒",
     engineOffline: "離線雙人",
     engineBusy: "引擎啟動中",
-    desktopExit: "關閉程式"
+    desktopExit: "關閉程式",
+    blackTurn: "黑行棋",
+    whiteTurn: "白行棋",
+    blackWinShort: "黑勝",
+    whiteWinShort: "白勝",
+    drawShort: "和棋",
+    moveCount: "第 {n} 手",
+    capturesPair: "提子 {b}/{w}",
+    playerBlack: "黑方",
+    playerWhite: "白方",
+    youBlack: "你 (黑)",
+    youWhite: "你 (白)",
+    aiBlack: "KataGo (黑)",
+    aiWhite: "KataGo (白)",
+    capShort: "提 {n}",
+    komiShort: "貼 {komi}",
+    quickthinkTitle: "⚡ 快速思考倒數",
+    useSkillNamed: "發動「{name}」（剩餘 {n} 次）",
+    useSkill: "發動技能（剩餘 {n} 次）",
+    lastTrigger: "上次觸發：+{g}子 / 消{l}子",
+    winrateDelta: "勝率 {d}%",
+    challengeProgress: "第 {s}/5 關 · 已攜 {c} 張卡",
+    challengeTarget: "殘局讓子 {n} · 貼目 {k}",
+    challengeLineup: "陣容：{names}",
+    challengeStageLineup: "第 {s}/5 關陣容：{names}",
+    aiCardLine: "AI 卡牌：{name}",
+    blackWinrate: "黑勝率 {n}%",
+    evalEven: "均勢",
+    evalBlackLead: "黑 +{n}",
+    evalWhiteLead: "白 +{n}",
+    aiAnalyzePos: "AI 分析當前局面",
+    standardPlay: "標準對弈",
+    readyToStart: "待開局",
+    menuToggle: "選單 ▾",
+    matchMenu: "對局選單",
+    languageLabel: "介面語言",
+    engineHeading: "KataGo 分析引擎",
+    engineStopped: "未執行",
+    idle60: "閒置 60 秒釋放",
+    idle300: "閒置 5 分鐘釋放",
+    idle900: "閒置 15 分鐘釋放",
+    idleNever: "永不自動釋放",
+    restartEngine: "重啟引擎",
+    stopEngine: "暫停引擎",
+    gpuCpuMode: "CPU 模式",
+    gpuUnknown: "未知",
+    newGameTitle: "開始新對局",
+    backendReady: "{backend} 就緒",
+    modeRogue: "肉鴿對戰 AI",
+    modeChallenge: "5 關闖關",
+    modeNormal: "標準圍棋",
+    modeStudy: "AI 觀戰",
+    modeTwoPlayer: "本地雙人",
+    boardSizeLabel: "棋盤路數",
+    playAsLabel: "執棋",
+    playBlack: "執黑先",
+    playWhite: "執白",
+    difficultyLabel: "對局難度",
+    diffEasy: "輕鬆",
+    diffNormal: "標準",
+    diffHard: "挑戰",
+    diffMaster: "大師",
+    aiMirrorLabel: "AI 鏡像肉鴿",
+    aiMirrorToggle: "AI 同步抽卡",
+    twoPlayerRogueLabel: "雙人肉鴿",
+    twoPlayerRogueToggle: "開局抽卡",
+    advancedSettings: "進階設定",
+    rulesLabel: "規則",
+    rulesChinese: "中國規則",
+    rulesJapanese: "日本規則",
+    komiLabel: "貼目",
+    handicapLabel: "讓子",
+    evenGame: "分先",
+    handicapStones: "讓 {h} 子",
+    aiStyleLabel: "AI 棋風",
+    styleBalanced: "均衡",
+    styleTerritory: "實地",
+    styleInfluence: "厚勢",
+    styleAttack: "好戰",
+    styleDefense: "穩健",
+    aiRankLabel: "AI 算力段位",
+    standardAi: "標準 AI",
+    offlineTwoPlayerOnly: "僅支援本地雙人",
+    startMatch: "開始對局",
+    searchCardsPlaceholder: "搜尋卡牌...",
+    allCategories: "全部",
+    catOther: "其他",
+    challengeDraftTitle: "第 {s} 關 · 抽取卡牌",
+    blackWins: "黑棋獲勝",
+    whiteWins: "白棋獲勝",
+    drawResult: "和棋",
+    reasonResign: "認輸",
+    reasonTimeout: "超時",
+    nextStageBtn: "進入第 {s} 關 →",
+    reviewGameBtn: "復盤查看",
+    playAgainBtn: "再來一局",
+    eventAiCard: "AI 獲得卡牌：{name}",
+    errPickEnemyStone: "請選擇一顆對方棋子",
+    errPickEmptyPoint: "請選擇一個空點放置",
+    errSgfNoMoves: "未在 SGF 檔案中解析到有效手順",
+    eventSgfLoaded: "已載入 SGF 棋譜（{size} 路，共 {n} 手）"
   },
   "en-US": {
     newGame: "New Game",
@@ -306,6 +606,10 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     touchOff: "Direct",
     boardThemeLabel: "Board Surface",
     themeKingdom: "Kingdom Sea",
+    themeKaya: "Kaya",
+    themeHinoki: "Hinoki",
+    themeWalnut: "Walnut",
+    themeSlate: "Slate",
     ownershipStyleLabel: "Heatmap Style",
     styleKingdom: "Kingdom Map",
     styleTraditional: "Classic Dots",
@@ -318,7 +622,107 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     engineReady: "KataGo Ready",
     engineOffline: "Offline",
     engineBusy: "Starting Engine",
-    desktopExit: "Quit App"
+    desktopExit: "Quit App",
+    blackTurn: "Black",
+    whiteTurn: "White",
+    blackWinShort: "Black Wins",
+    whiteWinShort: "White Wins",
+    drawShort: "Draw",
+    moveCount: "Move {n}",
+    capturesPair: "Cap {b}/{w}",
+    playerBlack: "Black",
+    playerWhite: "White",
+    youBlack: "You (B)",
+    youWhite: "You (W)",
+    aiBlack: "KataGo (B)",
+    aiWhite: "KataGo (W)",
+    capShort: "Cap {n}",
+    komiShort: "Komi {komi}",
+    quickthinkTitle: "⚡ Quick Think",
+    useSkillNamed: "Use \"{name}\" ({n} left)",
+    useSkill: "Activate Skill ({n} left)",
+    lastTrigger: "Last: +{g} / -{l}",
+    winrateDelta: "WR {d}%",
+    challengeProgress: "Stage {s}/5 · {c} cards",
+    challengeTarget: "Handicap {n} · Komi {k}",
+    challengeLineup: "Deck: {names}",
+    challengeStageLineup: "Stage {s}/5 deck: {names}",
+    aiCardLine: "AI Card: {name}",
+    blackWinrate: "Black {n}%",
+    evalEven: "Even",
+    evalBlackLead: "B +{n}",
+    evalWhiteLead: "W +{n}",
+    aiAnalyzePos: "AI Analyze",
+    standardPlay: "Standard",
+    readyToStart: "Ready",
+    menuToggle: "Menu ▾",
+    matchMenu: "Match Menu",
+    languageLabel: "Language",
+    engineHeading: "KataGo Engine",
+    engineStopped: "Stopped",
+    idle60: "Release after 60s idle",
+    idle300: "Release after 5m idle",
+    idle900: "Release after 15m idle",
+    idleNever: "Keep engine active",
+    restartEngine: "Restart Engine",
+    stopEngine: "Stop Engine",
+    gpuCpuMode: "CPU Mode",
+    gpuUnknown: "Unknown",
+    newGameTitle: "New Match",
+    backendReady: "{backend} Ready",
+    modeRogue: "Rogue vs AI",
+    modeChallenge: "5-Stage Trial",
+    modeNormal: "Classic Go",
+    modeStudy: "AI vs AI",
+    modeTwoPlayer: "2 Players",
+    boardSizeLabel: "Board Size",
+    playAsLabel: "Play As",
+    playBlack: "Black (1st)",
+    playWhite: "White (2nd)",
+    difficultyLabel: "Difficulty",
+    diffEasy: "Easy",
+    diffNormal: "Normal",
+    diffHard: "Hard",
+    diffMaster: "Master",
+    aiMirrorLabel: "AI Mirror Rogue",
+    aiMirrorToggle: "AI drafts too",
+    twoPlayerRogueLabel: "2P Rogue",
+    twoPlayerRogueToggle: "Opening draft",
+    advancedSettings: "Advanced",
+    rulesLabel: "Rules",
+    rulesChinese: "Chinese",
+    rulesJapanese: "Japanese",
+    komiLabel: "Komi",
+    handicapLabel: "Handicap",
+    evenGame: "Even",
+    handicapStones: "{h} Stones",
+    aiStyleLabel: "AI Style",
+    styleBalanced: "Balanced",
+    styleTerritory: "Territory",
+    styleInfluence: "Influence",
+    styleAttack: "Aggressive",
+    styleDefense: "Solid",
+    aiRankLabel: "AI Rank",
+    standardAi: "Standard AI",
+    offlineTwoPlayerOnly: "Local 2P Only",
+    startMatch: "Start Game",
+    searchCardsPlaceholder: "Search cards...",
+    allCategories: "All",
+    catOther: "Other",
+    challengeDraftTitle: "Stage {s} · Draft Card",
+    blackWins: "Black Wins",
+    whiteWins: "White Wins",
+    drawResult: "Draw",
+    reasonResign: "Resign",
+    reasonTimeout: "Timeout",
+    nextStageBtn: "Next Stage ({s}) →",
+    reviewGameBtn: "Review Board",
+    playAgainBtn: "Play Again",
+    eventAiCard: "AI drafted: {name}",
+    errPickEnemyStone: "Select an opponent's stone",
+    errPickEmptyPoint: "Select an empty intersection",
+    errSgfNoMoves: "No valid moves found in SGF",
+    eventSgfLoaded: "Loaded SGF ({size}×{size}, {n} moves)"
   },
   "ja-JP": {
     newGame: "新規",
@@ -353,6 +757,10 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     touchOff: "即座に打つ",
     boardThemeLabel: "盤面素材",
     themeKingdom: "王国海図",
+    themeKaya: "榧 (Kaya)",
+    themeHinoki: "檜 (Hinoki)",
+    themeWalnut: "胡桃 (Walnut)",
+    themeSlate: "玄武岩 (Slate)",
     ownershipStyleLabel: "勢力図スタイル",
     styleKingdom: "王国マップ",
     styleTraditional: "伝統ドット",
@@ -365,7 +773,107 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     engineReady: "KataGo 稼働中",
     engineOffline: "オフライン / エンジンなし",
     engineBusy: "エンジン起動中",
-    desktopExit: "終了"
+    desktopExit: "終了",
+    blackTurn: "黒番",
+    whiteTurn: "白番",
+    blackWinShort: "黒勝",
+    whiteWinShort: "白勝",
+    drawShort: "持碁",
+    moveCount: "{n}手目",
+    capturesPair: "アゲハマ {b}/{w}",
+    playerBlack: "黒番",
+    playerWhite: "白番",
+    youBlack: "あなた (黒)",
+    youWhite: "あなた (白)",
+    aiBlack: "KataGo (黒)",
+    aiWhite: "KataGo (白)",
+    capShort: "アゲ {n}",
+    komiShort: "コミ {komi}",
+    quickthinkTitle: "⚡ 早碁タイマー",
+    useSkillNamed: "「{name}」発動（残り{n}回）",
+    useSkill: "スキル発動（残り{n}回）",
+    lastTrigger: "直近発動: +{g} / -{l}",
+    winrateDelta: "勝率 {d}%",
+    challengeProgress: "第{s}/5関 · カード{c}枚",
+    challengeTarget: "置石 {n} · コミ {k}",
+    challengeLineup: "編成: {names}",
+    challengeStageLineup: "第{s}/5関編成: {names}",
+    aiCardLine: "AIカード: {name}",
+    blackWinrate: "黒勝率 {n}%",
+    evalEven: "互角",
+    evalBlackLead: "黒 +{n}",
+    evalWhiteLead: "白 +{n}",
+    aiAnalyzePos: "AI 局面解析",
+    standardPlay: "通常対局",
+    readyToStart: "対局前",
+    menuToggle: "メニュー ▾",
+    matchMenu: "対局メニュー",
+    languageLabel: "表示言語",
+    engineHeading: "KataGo 解析エンジン",
+    engineStopped: "停止中",
+    idle60: "60秒アイドルで解放",
+    idle300: "5分アイドルで解放",
+    idle900: "15分アイドルで解放",
+    idleNever: "自動解放しない",
+    restartEngine: "エンジン再起動",
+    stopEngine: "エンジン停止",
+    gpuCpuMode: "CPU モード",
+    gpuUnknown: "不明",
+    newGameTitle: "新規対局",
+    backendReady: "{backend} 準備完了",
+    modeRogue: "ローグ対AI",
+    modeChallenge: "5連戦チャレンジ",
+    modeNormal: "通常囲碁",
+    modeStudy: "AI観戦",
+    modeTwoPlayer: "二人打ち",
+    boardSizeLabel: "碁盤サイズ",
+    playAsLabel: "手番",
+    playBlack: "黒番 (先手)",
+    playWhite: "白番",
+    difficultyLabel: "難易度",
+    diffEasy: "初級",
+    diffNormal: "標準",
+    diffHard: "挑戦",
+    diffMaster: "達人",
+    aiMirrorLabel: "AIローグ共有",
+    aiMirrorToggle: "AIもカードを引く",
+    twoPlayerRogueLabel: "2人ローグ",
+    twoPlayerRogueToggle: "開始時カード選択",
+    advancedSettings: "詳細設定",
+    rulesLabel: "ルール",
+    rulesChinese: "中国ルール",
+    rulesJapanese: "日本ルール",
+    komiLabel: "コミ",
+    handicapLabel: "置石",
+    evenGame: "互先",
+    handicapStones: "{h}子局",
+    aiStyleLabel: "AI棋風",
+    styleBalanced: "バランス",
+    styleTerritory: "実利重視",
+    styleInfluence: "厚重視",
+    styleAttack: "積極",
+    styleDefense: "堅実",
+    aiRankLabel: "AI棋力",
+    standardAi: "標準 AI",
+    offlineTwoPlayerOnly: "2人打ち専用",
+    startMatch: "対局開始",
+    searchCardsPlaceholder: "カードを検索...",
+    allCategories: "すべて",
+    catOther: "その他",
+    challengeDraftTitle: "第{s}関 · カード選択",
+    blackWins: "黒番勝ち",
+    whiteWins: "白番勝ち",
+    drawResult: "持碁",
+    reasonResign: "中押し",
+    reasonTimeout: "時間切れ",
+    nextStageBtn: "第{s}関へ →",
+    reviewGameBtn: "棋譜検討",
+    playAgainBtn: "もう一局",
+    eventAiCard: "AIがカード獲得: {name}",
+    errPickEnemyStone: "相手の石を選択してください",
+    errPickEmptyPoint: "空点を選択してください",
+    errSgfNoMoves: "SGFに有効な手が見つかりません",
+    eventSgfLoaded: "SGF読込完了（{size}路・{n}手）"
   },
   "ko-KR": {
     newGame: "새 대국",
@@ -400,6 +908,10 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     touchOff: "즉시 착수",
     boardThemeLabel: "바둑판 재질",
     themeKingdom: "왕국 해도",
+    themeKaya: "비자나무 (Kaya)",
+    themeHinoki: "편백 (Hinoki)",
+    themeWalnut: "호두나무 (Walnut)",
+    themeSlate: "슬레이트 (Slate)",
     ownershipStyleLabel: "세력도 스타일",
     styleKingdom: "왕국 지도",
     styleTraditional: "전통 점",
@@ -412,7 +924,107 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     engineReady: "KataGo 준비됨",
     engineOffline: "오프라인 / 엔진 없음",
     engineBusy: "엔진 시작 중",
-    desktopExit: "종료"
+    desktopExit: "종료",
+    blackTurn: "흑 차례",
+    whiteTurn: "백 차례",
+    blackWinShort: "흑승",
+    whiteWinShort: "백승",
+    drawShort: "무승부",
+    moveCount: "{n}수",
+    capturesPair: "사석 {b}/{w}",
+    playerBlack: "흑",
+    playerWhite: "백",
+    youBlack: "나 (흑)",
+    youWhite: "나 (백)",
+    aiBlack: "KataGo (흑)",
+    aiWhite: "KataGo (백)",
+    capShort: "사석 {n}",
+    komiShort: "덤 {komi}",
+    quickthinkTitle: "⚡ 퀵 싱크",
+    useSkillNamed: "\"{name}\" 발동 (남은 {n}회)",
+    useSkill: "스킬 발동 (남은 {n}회)",
+    lastTrigger: "직전 발동: +{g} / -{l}",
+    winrateDelta: "승률 {d}%",
+    challengeProgress: "{s}/5단계 · 카드 {c}장",
+    challengeTarget: "접바둑 {n} · 덤 {k}",
+    challengeLineup: "덱: {names}",
+    challengeStageLineup: "{s}/5단계 덱: {names}",
+    aiCardLine: "AI 카드: {name}",
+    blackWinrate: "흑 승률 {n}%",
+    evalEven: "호각",
+    evalBlackLead: "흑 +{n}",
+    evalWhiteLead: "백 +{n}",
+    aiAnalyzePos: "AI 형세 분석",
+    standardPlay: "일반 대국",
+    readyToStart: "대기 중",
+    menuToggle: "메뉴 ▾",
+    matchMenu: "대국 메뉴",
+    languageLabel: "언어",
+    engineHeading: "KataGo 분석 엔진",
+    engineStopped: "중지됨",
+    idle60: "유휴 60초 후 해제",
+    idle300: "유휴 5분 후 해제",
+    idle900: "유휴 15분 후 해제",
+    idleNever: "자동 해제 안 함",
+    restartEngine: "엔진 재시작",
+    stopEngine: "엔진 중지",
+    gpuCpuMode: "CPU 모드",
+    gpuUnknown: "알 수 없음",
+    newGameTitle: "새 대국 시작",
+    backendReady: "{backend} 준비됨",
+    modeRogue: "로그 vs AI",
+    modeChallenge: "5단계 도전",
+    modeNormal: "정통 바둑",
+    modeStudy: "AI 관전",
+    modeTwoPlayer: "2인 대국",
+    boardSizeLabel: "바둑판 크기",
+    playAsLabel: "돌 색상",
+    playBlack: "흑 (선)",
+    playWhite: "백 (후)",
+    difficultyLabel: "난이도",
+    diffEasy: "쉬움",
+    diffNormal: "보통",
+    diffHard: "도전",
+    diffMaster: "마스터",
+    aiMirrorLabel: "AI 미러 로그",
+    aiMirrorToggle: "AI도 카드 획득",
+    twoPlayerRogueLabel: "2인 로그",
+    twoPlayerRogueToggle: "시작 시 카드 뽑기",
+    advancedSettings: "고급 설정",
+    rulesLabel: "규칙",
+    rulesChinese: "중국 룰",
+    rulesJapanese: "일본 룰",
+    komiLabel: "덤",
+    handicapLabel: "접바둑",
+    evenGame: "맞바둑",
+    handicapStones: "{h}점",
+    aiStyleLabel: "AI 기풍",
+    styleBalanced: "균형",
+    styleTerritory: "실리",
+    styleInfluence: "두터움",
+    styleAttack: "전투",
+    styleDefense: "견실",
+    aiRankLabel: "AI 기력",
+    standardAi: "표준 AI",
+    offlineTwoPlayerOnly: "2인 대국만 가능",
+    startMatch: "대국 시작",
+    searchCardsPlaceholder: "카드 검색...",
+    allCategories: "전체",
+    catOther: "기타",
+    challengeDraftTitle: "{s}단계 · 카드 선택",
+    blackWins: "흑 승",
+    whiteWins: "백 승",
+    drawResult: "무승부",
+    reasonResign: "불계",
+    reasonTimeout: "시간패",
+    nextStageBtn: "{s}단계로 →",
+    reviewGameBtn: "복기 보기",
+    playAgainBtn: "한 판 더",
+    eventAiCard: "AI 카드 획득: {name}",
+    errPickEnemyStone: "상대 돌을 선택하세요",
+    errPickEmptyPoint: "빈 교차점을 선택하세요",
+    errSgfNoMoves: "SGF에서 유효한 수순을 찾지 못했습니다",
+    eventSgfLoaded: "SGF 불러옴 ({size}줄, {n}수)"
   },
   "fr-FR": {
     newGame: "Nouveau",
@@ -447,6 +1059,10 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     touchOff: "Direct",
     boardThemeLabel: "Goban",
     themeKingdom: "Carte Royale",
+    themeKaya: "Kaya",
+    themeHinoki: "Hinoki",
+    themeWalnut: "Noyer",
+    themeSlate: "Ardoise",
     ownershipStyleLabel: "Style de territoire",
     styleKingdom: "Carte Royaume",
     styleTraditional: "Points classiques",
@@ -459,7 +1075,107 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     engineReady: "KataGo prêt",
     engineOffline: "Hors ligne",
     engineBusy: "Démarrage...",
-    desktopExit: "Quitter"
+    desktopExit: "Quitter",
+    blackTurn: "Noir",
+    whiteTurn: "Blanc",
+    blackWinShort: "Noir gagne",
+    whiteWinShort: "Blanc gagne",
+    drawShort: "Nulle",
+    moveCount: "Coup {n}",
+    capturesPair: "Prises {b}/{w}",
+    playerBlack: "Noir",
+    playerWhite: "Blanc",
+    youBlack: "Vous (N)",
+    youWhite: "Vous (B)",
+    aiBlack: "KataGo (N)",
+    aiWhite: "KataGo (B)",
+    capShort: "Prises {n}",
+    komiShort: "Komi {komi}",
+    quickthinkTitle: "⚡ Jeu éclair",
+    useSkillNamed: "Activer « {name} » ({n})",
+    useSkill: "Activer ({n})",
+    lastTrigger: "Dernier : +{g} / -{l}",
+    winrateDelta: "Prob. {d}%",
+    challengeProgress: "Étape {s}/5 · {c} cartes",
+    challengeTarget: "Handicap {n} · Komi {k}",
+    challengeLineup: "Cartes : {names}",
+    challengeStageLineup: "Étape {s}/5 : {names}",
+    aiCardLine: "Carte IA : {name}",
+    blackWinrate: "Noir {n}%",
+    evalEven: "Égal",
+    evalBlackLead: "N +{n}",
+    evalWhiteLead: "B +{n}",
+    aiAnalyzePos: "Analyser (IA)",
+    standardPlay: "Classique",
+    readyToStart: "Prêt",
+    menuToggle: "Menu ▾",
+    matchMenu: "Menu de partie",
+    languageLabel: "Langue",
+    engineHeading: "Moteur KataGo",
+    engineStopped: "Arrêté",
+    idle60: "Libérer après 60s",
+    idle300: "Libérer après 5m",
+    idle900: "Libérer après 15m",
+    idleNever: "Toujours actif",
+    restartEngine: "Redémarrer",
+    stopEngine: "Arrêter",
+    gpuCpuMode: "Mode CPU",
+    gpuUnknown: "Inconnu",
+    newGameTitle: "Nouvelle partie",
+    backendReady: "{backend} prêt",
+    modeRogue: "Rogue vs IA",
+    modeChallenge: "Défi 5 étapes",
+    modeNormal: "Go classique",
+    modeStudy: "IA vs IA",
+    modeTwoPlayer: "2 Joueurs",
+    boardSizeLabel: "Taille",
+    playAsLabel: "Couleur",
+    playBlack: "Noir (1er)",
+    playWhite: "Blanc",
+    difficultyLabel: "Difficulté",
+    diffEasy: "Facile",
+    diffNormal: "Normal",
+    diffHard: "Difficile",
+    diffMaster: "Maître",
+    aiMirrorLabel: "IA Miroir Rogue",
+    aiMirrorToggle: "L'IA tire aussi",
+    twoPlayerRogueLabel: "Rogue 2J",
+    twoPlayerRogueToggle: "Tirage d'ouverture",
+    advancedSettings: "Avancé",
+    rulesLabel: "Règles",
+    rulesChinese: "Chinoise",
+    rulesJapanese: "Japonaise",
+    komiLabel: "Komi",
+    handicapLabel: "Handicap",
+    evenGame: "Égal",
+    handicapStones: "{h} pierres",
+    aiStyleLabel: "Style IA",
+    styleBalanced: "Équilibré",
+    styleTerritory: "Territoire",
+    styleInfluence: "Influence",
+    styleAttack: "Agressif",
+    styleDefense: "Solide",
+    aiRankLabel: "Niveau IA",
+    standardAi: "IA standard",
+    offlineTwoPlayerOnly: "2J local uniquement",
+    startMatch: "Lancer",
+    searchCardsPlaceholder: "Rechercher...",
+    allCategories: "Tout",
+    catOther: "Autre",
+    challengeDraftTitle: "Étape {s} · Tirage",
+    blackWins: "Noir gagne",
+    whiteWins: "Blanc gagne",
+    drawResult: "Nulle",
+    reasonResign: "Abandon",
+    reasonTimeout: "Temps écoulé",
+    nextStageBtn: "Étape {s} →",
+    reviewGameBtn: "Analyser",
+    playAgainBtn: "Rejouer",
+    eventAiCard: "Carte IA : {name}",
+    errPickEnemyStone: "Choisissez une pierre adverse",
+    errPickEmptyPoint: "Choisissez une intersection libre",
+    errSgfNoMoves: "Aucun coup valide dans le SGF",
+    eventSgfLoaded: "SGF chargé ({size}×{size}, {n} coups)"
   },
   "de-DE": {
     newGame: "Neu",
@@ -494,6 +1210,10 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     touchOff: "Direkt",
     boardThemeLabel: "Brett-Design",
     themeKingdom: "Königreich",
+    themeKaya: "Kaya",
+    themeHinoki: "Hinoki",
+    themeWalnut: "Nussbaum",
+    themeSlate: "Schiefer",
     ownershipStyleLabel: "Gebietsstil",
     styleKingdom: "Königreichskarte",
     styleTraditional: "Klassisch",
@@ -506,7 +1226,107 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     engineReady: "KataGo bereit",
     engineOffline: "Offline",
     engineBusy: "Startet...",
-    desktopExit: "Beenden"
+    desktopExit: "Beenden",
+    blackTurn: "Schwarz",
+    whiteTurn: "Weiß",
+    blackWinShort: "Schwarz siegt",
+    whiteWinShort: "Weiß siegt",
+    drawShort: "Remis",
+    moveCount: "Zug {n}",
+    capturesPair: "Gef. {b}/{w}",
+    playerBlack: "Schwarz",
+    playerWhite: "Weiß",
+    youBlack: "Du (S)",
+    youWhite: "Du (W)",
+    aiBlack: "KataGo (S)",
+    aiWhite: "KataGo (W)",
+    capShort: "Gef. {n}",
+    komiShort: "Komi {komi}",
+    quickthinkTitle: "⚡ Blitz-Zug",
+    useSkillNamed: "„{name}“ nutzen ({n})",
+    useSkill: "Fähigkeit nutzen ({n})",
+    lastTrigger: "Letzter: +{g} / -{l}",
+    winrateDelta: "Sieg {d}%",
+    challengeProgress: "Stufe {s}/5 · {c} Karten",
+    challengeTarget: "Vorgabe {n} · Komi {k}",
+    challengeLineup: "Deck: {names}",
+    challengeStageLineup: "Stufe {s}/5: {names}",
+    aiCardLine: "KI-Karte: {name}",
+    blackWinrate: "Schwarz {n}%",
+    evalEven: "Ausgeglichen",
+    evalBlackLead: "S +{n}",
+    evalWhiteLead: "W +{n}",
+    aiAnalyzePos: "KI-Analyse",
+    standardPlay: "Standard",
+    readyToStart: "Bereit",
+    menuToggle: "Menü ▾",
+    matchMenu: "Spielmenü",
+    languageLabel: "Sprache",
+    engineHeading: "KataGo-Engine",
+    engineStopped: "Gestoppt",
+    idle60: "Nach 60s freigeben",
+    idle300: "Nach 5m freigeben",
+    idle900: "Nach 15m freigeben",
+    idleNever: "Nie freigeben",
+    restartEngine: "Neu starten",
+    stopEngine: "Stoppen",
+    gpuCpuMode: "CPU-Modus",
+    gpuUnknown: "Unbekannt",
+    newGameTitle: "Neues Spiel",
+    backendReady: "{backend} bereit",
+    modeRogue: "Rogue vs KI",
+    modeChallenge: "5-Stufen-Lauf",
+    modeNormal: "Klassisch",
+    modeStudy: "KI vs KI",
+    modeTwoPlayer: "2 Spieler",
+    boardSizeLabel: "Brettgröße",
+    playAsLabel: "Farbe",
+    playBlack: "Schwarz",
+    playWhite: "Weiß",
+    difficultyLabel: "Stufe",
+    diffEasy: "Leicht",
+    diffNormal: "Normal",
+    diffHard: "Schwer",
+    diffMaster: "Meister",
+    aiMirrorLabel: "KI-Spiegel-Rogue",
+    aiMirrorToggle: "KI zieht auch",
+    twoPlayerRogueLabel: "2S Rogue",
+    twoPlayerRogueToggle: "Start-Kartenwahl",
+    advancedSettings: "Erweitert",
+    rulesLabel: "Regeln",
+    rulesChinese: "Chinesisch",
+    rulesJapanese: "Japanisch",
+    komiLabel: "Komi",
+    handicapLabel: "Vorgabe",
+    evenGame: "Gleichauf",
+    handicapStones: "{h} Steine",
+    aiStyleLabel: "KI-Stil",
+    styleBalanced: "Ausgewogen",
+    styleTerritory: "Gebiet",
+    styleInfluence: "Einfluss",
+    styleAttack: "Aggressiv",
+    styleDefense: "Solide",
+    aiRankLabel: "KI-Rang",
+    standardAi: "Standard-KI",
+    offlineTwoPlayerOnly: "Nur 2-Spieler",
+    startMatch: "Starten",
+    searchCardsPlaceholder: "Karten suchen...",
+    allCategories: "Alle",
+    catOther: "Sonstige",
+    challengeDraftTitle: "Stufe {s} · Kartenwahl",
+    blackWins: "Schwarz gewinnt",
+    whiteWins: "Weiß gewinnt",
+    drawResult: "Remis",
+    reasonResign: "Aufgabe",
+    reasonTimeout: "Zeitablauf",
+    nextStageBtn: "Stufe {s} →",
+    reviewGameBtn: "Analyse",
+    playAgainBtn: "Nochmal",
+    eventAiCard: "KI erhält: {name}",
+    errPickEnemyStone: "Gegnerischen Stein wählen",
+    errPickEmptyPoint: "Leeres Feld wählen",
+    errSgfNoMoves: "Keine gültigen Züge im SGF",
+    eventSgfLoaded: "SGF geladen ({size}×{size}, {n} Züge)"
   }
 };
 
@@ -515,8 +1335,45 @@ export function uiLabel(locale: LocaleCode, key: string, vars?: Record<string, s
   let text = dict[key] ?? UI_LABELS["zh-CN"][key] ?? key;
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
-      text = text.replace(`{${k}}`, String(v));
+      text = text.replaceAll(`{${k}}`, String(v));
     }
   }
   return text;
+}
+
+export function formatSkillButtonText(
+  locale: LocaleCode,
+  skill: UsableSkill,
+  totalSkills: number,
+  activeCardId: string | null
+): string {
+  if (totalSkills > 1 || skill.id !== activeCardId) {
+    return uiLabel(locale, "useSkillNamed", { name: skill.name, n: skill.uses });
+  }
+  return uiLabel(locale, "useSkill", { n: skill.uses });
+}
+
+export function localizeEngineMessage(
+  locale: LocaleCode,
+  pack: LocalePack | null,
+  status: { no_katago?: boolean; katago_ready?: boolean; engine_phase?: string; engine_backend?: string | null; engine_message?: string } | null | undefined,
+  fallbackKey: string = "engineStopped"
+): string {
+  if (!status) return uiLabel(locale, fallbackKey);
+  if (locale === "zh-CN") return status.engine_message || uiLabel(locale, fallbackKey);
+  if (status.no_katago) return uiLabel(locale, "engineOffline");
+  if (status.katago_ready) {
+    return uiLabel(locale, "backendReady", { backend: status.engine_backend || "KataGo" });
+  }
+  if (status.engine_phase === "starting") return uiLabel(locale, "engineBusy");
+  const raw = status.engine_message ?? "";
+  if (raw && pack?.phrases?.[raw]) return pack.phrases[raw];
+  return uiLabel(locale, fallbackKey);
+}
+
+export function localizeGpuTier(locale: LocaleCode, tierLabel?: string | null): string {
+  if (!tierLabel) return "";
+  if (tierLabel === "CPU模式") return uiLabel(locale, "gpuCpuMode");
+  if (tierLabel === "未知") return uiLabel(locale, "gpuUnknown");
+  return tierLabel;
 }

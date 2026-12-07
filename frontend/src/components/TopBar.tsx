@@ -1,4 +1,4 @@
-import { SUPPORTED_LOCALES, uiLabel } from "../i18n/locale";
+import { localizeEngineMessage, SUPPORTED_LOCALES, uiLabel } from "../i18n/locale";
 import type { LocaleCode } from "../contracts/protocol";
 import { useGame } from "../state/gameStore";
 
@@ -6,20 +6,33 @@ export function TopBar() {
   const {
     status,
     game,
+    localePack,
     settings,
     updateSettings,
     displayedCaptures,
+    displayedMovesList,
+    reviewIndex,
     setNewGameOpen,
     setSettingsOpen,
     setWikiOpen,
     exitDesktopApp
   } = useGame();
 
+  const displayedMoveNum = reviewIndex !== null ? displayedMovesList.length : game?.move_number ?? 0;
+  const displayedTurn =
+    reviewIndex !== null && displayedMovesList.length > 0
+      ? displayedMovesList[displayedMovesList.length - 1][0] === "B"
+        ? "W"
+        : "B"
+      : game?.current_player ?? "B";
+
   const engineLabel = status?.no_katago
     ? uiLabel(settings.locale, "engineOffline")
     : status?.katago_ready
       ? uiLabel(settings.locale, "engineReady")
       : uiLabel(settings.locale, "engineBusy");
+
+  const engineTitle = localizeEngineMessage(settings.locale, localePack, status, "engineBusy");
 
   const engineDotClass = status?.no_katago
     ? "dot-offline"
@@ -43,23 +56,23 @@ export function TopBar() {
 
         {game && (
           <div className="match-pill" data-testid="topbar-match-pill">
-            <span className={`stone-badge ${game.current_player === "B" ? "stone-b" : "stone-w"}`} />
+            <span className={`stone-badge ${displayedTurn === "B" ? "stone-b" : "stone-w"}`} />
             <span className="match-turn">
-              {game.game_over
+              {game.game_over && reviewIndex === null
                 ? game.winner === "B"
-                  ? "黑胜"
+                  ? uiLabel(settings.locale, "blackWinShort")
                   : game.winner === "W"
-                    ? "白胜"
-                    : "平局"
-                : game.current_player === "B"
-                  ? "黑行棋"
-                  : "白行棋"}
+                    ? uiLabel(settings.locale, "whiteWinShort")
+                    : uiLabel(settings.locale, "drawShort")
+                : displayedTurn === "B"
+                  ? uiLabel(settings.locale, "blackTurn")
+                  : uiLabel(settings.locale, "whiteTurn")}
             </span>
             <span className="sep">·</span>
-            <span className="tabular">第 {game.move_number} 手</span>
+            <span className="tabular">{uiLabel(settings.locale, "moveCount", { n: displayedMoveNum })}</span>
             <span className="sep desktop-only">·</span>
             <span className="tabular desktop-only">
-              提子 {displayedCaptures.B}/{displayedCaptures.W}
+              {uiLabel(settings.locale, "capturesPair", { b: displayedCaptures.B, w: displayedCaptures.W })}
             </span>
           </div>
         )}
@@ -70,7 +83,7 @@ export function TopBar() {
           className="engine-pill"
           data-testid="engine-status-pill"
           onClick={() => setSettingsOpen(true)}
-          title={status?.engine_message || engineLabel}
+          title={engineTitle}
           type="button"
         >
           <span className={`status-dot ${engineDotClass}`} />

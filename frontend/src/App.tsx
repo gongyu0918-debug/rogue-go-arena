@@ -12,7 +12,7 @@ import { SidePanel } from "./components/SidePanel";
 import { ToastStack } from "./components/ToastStack";
 import { TopBar } from "./components/TopBar";
 import { WikiModal } from "./components/WikiModal";
-import { getCardText } from "./i18n/locale";
+import { getCardText, uiLabel } from "./i18n/locale";
 import { useGame } from "./state/gameStore";
 
 export function App() {
@@ -76,7 +76,11 @@ export function App() {
             </>
           ) : (
             <span className="mobile-strip-empty">
-              {game ? (game.two_player ? "本地双人" : "标准对弈") : "待开局"}
+              {game
+                ? game.two_player
+                  ? uiLabel(settings.locale, "modeTwoPlayer")
+                  : uiLabel(settings.locale, "standardPlay")
+                : uiLabel(settings.locale, "readyToStart")}
             </span>
           )}
         </div>
@@ -84,9 +88,9 @@ export function App() {
           {quickthinkLeft !== null ? (
             <span className="qt-pill">⚡ {quickthinkLeft.toFixed(1)}s</span>
           ) : analysis?.analysis_ready ? (
-            <span>黑胜率 {Math.round(analysis.winrate * 100)}%</span>
+            <span>{uiLabel(settings.locale, "blackWinrate", { n: Math.round(analysis.winrate * 100) })}</span>
           ) : (
-            <span>菜单 ▾</span>
+            <span>{uiLabel(settings.locale, "menuToggle")}</span>
           )}
         </div>
       </button>

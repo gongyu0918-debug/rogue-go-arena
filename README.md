@@ -1,160 +1,123 @@
 <p align="center">
-  <img src="rogue-go-arena.png" width="92" alt="rogue-go-arena icon">
+  <img src="rogue-go-arena.png" width="96" alt="Rogue Go Arena">
 </p>
 
-<h1 align="center">rogue-go-arena</h1>
+<h1 align="center">Rogue Go Arena · 肉鸽围棋竞技场</h1>
 
 <p align="center">
-  Real Go against KataGo, with roguelike cards that shake up every game.<br>
-  <a href="https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest"><strong>Download for Windows</strong></a>
+  <strong>当千年围棋撞上 40 张肉鸽神卡，还会自动长出城堡、道路与海港的奇幻棋盘。</strong><br>
+  认真下围棋，顺便整点活，把 KataGo 逼疯。
+</p>
+
+<p align="center">
+  <a href="https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest"><strong>立即下载 / Releases</strong></a>
   ·
-  <a href="docs/README.zh-CN.md">简体中文</a>
+  <a href="docs/README.en.md">English</a>
   ·
   <a href="docs/README.ja.md">日本語</a>
   ·
   <a href="docs/README.ko.md">한국어</a>
+  ·
+  <a href="LICENSE">开源协议（禁止商用）</a>
 </p>
 
 <p align="center">
-  <img src="docs/assets/rogue-go-arena-hero-current.jpg" alt="The game board with the win-rate bar and the wooden table">
+  <img src="docs/assets/kingdom-map.png" alt="王国领地海图模式：19路实况对局，城堡、港口、河流、桥梁、道路与动态边界一应俱全">
 </p>
 
-## What is this?
+---
 
-rogue-go-arena is a Go game for Windows. You play real Go on a real board
-against KataGo, one of the strongest Go engines around.
+## 为什么你会停不下来？
 
-Before the game starts, you pick a card. Cards bend the rules a little. One
-might grow a free stone every time you capture. Another might force the AI to
-play where you choose. No two games feel the same, but it is still Go, and
-good moves still win.
+平时下棋输给 AI，只能默默点头说“AI 下得真好”；
+在这里不一样——**开局先抽一张肉鸽卡，下一秒棋盘就可能不太讲武德了。**
 
-If you are new to Go, this is a friendly way in. If you already play, it is a
-fresh way to play against a strong engine.
+你可以：
+- 给棋盘中央焊死一个**黑洞**，让 AI 这辈子都别想碰天元；
+- 按下**傀儡术**，亲手指定 AI 下一手必须落在哪个大恶手；
+- 点燃**双子星辰 / 连击**，自己连下两手直接把角掏穿；
+- 看 AI 点三三时笑出声，因为你的**三三陷阱**当场白赚一颗子；
+- 实在下不过了？**代练上号！** 直接召唤更强的 AI 替你接管 30 手。
 
-## Download and play
+而且**围棋还是货真价实的围棋**——气、打劫、提子、终局数目一个不少，背后由强力围棋引擎 **KataGo** 陪你过招、实时画胜率曲线、顺便替你把地盘变成一片活过来的中世纪王国海图。
 
-1. Open the [latest release](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest).
-2. Download `rogue-go-arena_WebView_Setup_<version>.exe`.
-3. Run it. It installs for your user only, so you don't need admin rights.
-4. Start rogue-go-arena from the desktop or the Start menu.
+---
 
-You need Windows 10 or 11 (64-bit). A graphics card helps but is not
-required: the game uses your GPU when it can and falls back to the CPU.
+## 🗺️ 新版本主角：把你的领地变成王国海图
 
-The installer picks its language from your Windows settings. The game itself
-speaks English, Simplified Chinese, Traditional Chinese, Japanese, Korean,
-French and German. You can switch at any time.
+谁说围棋的热力图只能是糊在棋盘上的一块块黑漆方块？
 
-## Game modes
+在全新的 **王国地图模式** 里，每一寸实空都会长出生命：
+- **四面环海，河水入海**：棋盘边缘化作深邃海洋，数条细长河流从高地蜿蜒流向四周海湾，架起木桥连接两岸。
+- **后方筑城，沿海开港**：牢牢守住的大片腹地会自动建起 **1 级到 3 级城堡**，沿海岸线则会刷新**港口城市**；一旦势力易主，旧城与旧港才会从版图抹去。
+- **通路修桥，边疆对峙**：同阵营城池之间会自动寻路铺设道路、合并干道；前线僵持之地镶上鲜明的金色、赤红与蔚蓝边疆线，还会为整片疆域题上「断锋堡」「鹤鸣城」「白帆港」「东海湾平原」等 7 国语言地名！
+- **半透明棋子 + 5 套棋盘皮肤**：王国模式下所有棋子温柔半透，城池道路一眼看清；喜欢木盘质感也可以随时在设置里切回 **王国海图 / 榧木 / 桧木 / 胡桃 / 曜石** 与 **传统点阵热力图**。
 
-Click **Start** and choose a mode.
+---
 
-**Game.** Plain Go against the AI. Pick a difficulty and you get handicap
-stones to match. Tick *Advanced* if you'd rather set the AI's rank, the
-handicap and komi yourself. You can choose 19×19, 13×13 or 9×9, Chinese or
-Japanese rules, and a time control.
-
-**Rogue.** Go with cards, on 19×19.
-- *Quick Game:* you pick one card out of three. One game, start to finish.
-- *Dual Draft:* you pick a card, and the AI gets one too.
-
-**Challenge.** A run of five games in a row. You play White and pick one more
-card before each stage. The AI gets a bigger head start every stage: more
-komi, and from stage 3 on it starts with handicap stones.
-
-**Study.** Watch the AI play itself. Good for learning openings and shape.
-
-**Two Players.** Two people share one board on the same computer.
-
-## The cards
-
-At the start of a Rogue game you see three cards and keep one. Each card says
-in one line what it does. Tap *How it works* for the full rules.
+## 🃏 40 张脑洞肉鸽卡牌，局局都能玩出新花样
 
 <p align="center">
-  <img src="docs/assets/rogue-go-arena-card-pick.jpg" alt="Picking one card out of three: each card shows its art, name, type and a one-line summary">
+  <img src="docs/assets/card-draft.png" alt="开局三选一肉鸽抽卡界面">
 </p>
 
-Up to 28 different cards can show up in the draft. Some examples:
+每局开打前，从三张全息卡牌中选一张带进战场（还能开启 **AI 镜像肉鸽**，让 AI 也抽一张一起疯！）。每次发动还会记录**实时胜率跳变**，触发次数够多更会从 **Lv.1 进化到 Lv.3**，给你加倍爽感。
 
-| Card | What it does |
+<p align="center">
+  <img src="docs/assets/card-effect.png" alt="对局中发动肉鸽卡牌的实时浮现特效">
+</p>
+
+40 张卡牌覆盖养成、偷家、整蛊、大逆转，挑几张人气王先睹为快：
+
+| 人气卡牌 | 一句话搞事指南 |
 | --- | --- |
-| Sprout | Every capture grows a free stone next to it. |
-| 3-3 Trap | Whenever the AI takes a 3-3 point, you get a free stone beside it. |
-| Momentum | Keep attacking: every third contact move in a row adds a free stone. |
-| Capture Chain | Capture on back-to-back turns for bonus stones. |
-| Puppet | Once per game, pick a point and the AI must play there next. |
-| Combo | Once per game, play two moves in a row. |
-| Dice Roll | Each AI move has a small chance to turn into a pass. |
-| No Regrets | No undo, but after each AI move you sometimes get a free stone. |
-| Hand of God | Find the hidden spot to get three free stones around it. |
-| Last Stand | Once, if your win rate drops below 26%, removes an enemy stone near the last move and adds one of yours. |
+| **🌱 萌芽** | 只要提子，尸体旁边立刻白长 1 颗你的棋子——越杀越停不下来。 |
+| **🎭 傀儡术** | 限一次：全盘点一个空位，AI 下一手必须乖乖往那儿落子。 |
+| **⚡ 连击** | 限一次：一回合连下两手，瞬间打出围棋版“时间停止”。 |
+| **🎧 代练上号** | 主动技能：把鼠标交出去，召唤高段位强化 AI 替你连续下 30 手！ |
+| **🕳️ 黑洞 / 🌫️ 战争迷雾** | 把棋盘中央或变动禁区锁死，看着 AI 憋屈绕路。 |
+| **🎲 掷骰 / 🫧 手滑了** | AI 每手都有概率突然手滑偏一格，甚至当场虚手。 |
+| **🕳️ 三三陷阱** | 专治各种 AI 点三三——它敢点进来，你就在旁边白嫖一子。 |
+| **✋ 神之一手** | 全盘藏着一个秘密点，踩中瞬间周围天降 3 颗神兵天降。 |
+| **🫀 起死回生** | 胜率跌破 26% 时自动触发：当场替你拔掉对方 1 子再补 1 子！ |
+| **🚫 永不悔棋** | 自废悔棋武功，换取 AI 每次落子后都有机会反手送你一子。 |
 
-Each card shows a small tag so you know what kind it is: free stones, combo,
-active skill, hinders the AI, tempo, or komi.
+> 想自己当策划？打开右上角 **「卡库实验室」**，全盘 40 张卡的开关、权重、数值都能可视化自由魔改！
 
-Cards can also level up. A card that triggers often enough grows to Lv 2 and
-Lv 3 and gives a little extra each time. When a card changes the board, the
-game shows how much it moved your win rate.
+---
 
-**Fair play.** Strong cards are fun, but they would make every game a
-walkover. So the AI gets some komi back based on how strong your cards are.
-The top bar shows your **target**: how far ahead the AI starts. It also shows
-how far ahead you are right now. Beat the target and you win.
+## 🎮 模式随便挑，电脑手机一起开黑
 
-## Screenshots
+- **肉鸽对战 AI**：19 路经典带卡对决，支持 **AI 同步抽卡**，看谁的套路更脏。
+- **5 关闯关模式**：每关过关后再多揣一张卡进卡组，顶着越滚越大的让子与贴目一路通关。
+- **标准围棋 / AI 观战**：想认真练棋时，支持 `9×9`、`13×13`、`19×19`，从 `18 级` 到 `职业九段` 自由挑对手，也能挂机看两位不同棋风的 AI 互相打架。
+- **本地双人（含双人肉鸽）**：断网也能同屏拼刺刀，照样支持开局抽卡。
+- **手机 / 平板局域网直连**：不用另外装 App，在**设置**里点一下复制局域网地址，家里手机浏览器扫码/打开就能直接躺在沙发上和电脑里的 KataGo 过招（带触控落子确认防误触）。
+- **清脆陶瓷落子音 + 7 国语言 + SGF 复盘**：支持导入导出 SGF 棋谱、逐步滑块复盘、AI 随时重算当前局面，界面、卡牌、地名全部原生支持 **简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch**。
 
-| The in-game guide | Picking a card |
-| --- | --- |
-| <img src="docs/assets/rogue-go-arena-rogue-guide.jpg" alt="The in-game guide to modes and cards"> | <img src="docs/assets/rogue-go-arena-card-draft.jpg" alt="The card draft screen"> |
+---
 
-## FAQ
+## 🚀 怎么开玩？
 
-**Is this real Go?**
-Yes. Captures, ko and scoring all work as usual, and KataGo counts the score
-at the end. Cards add, move or remove a few stones and adjust komi, but the
-game underneath is plain Go.
+### 方式一：直接下载即开即玩
+前往 [**GitHub Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest) 下载对应版本，解压或安装后双击即可开局：
+- **macOS (Apple Silicon)**：`Rogue-Go-Arena-0.2.0-macOS-arm64.zip`（内置引擎与 Apple Metal GPU 加速，开箱即玩）
+- **Windows**：历史打包版本同样可在 Releases 中获取
 
-**Which difficulty should I pick?**
-Start with *Beginner* or *Easy*. The AI always plays at the same strength
-(unless you pick a rank under *Advanced*), and the difficulty decides how much
-help you get. In Game mode that means handicap
-stones; with cards it means komi. Move up when you start winning easily.
+### 方式二：本地从源码启动
 
-**Do I need a strong graphics card?**
-No. A GPU makes the AI think faster, but the game also runs on the CPU. The
-first start can take a little longer while the engine gets ready.
+```bash
+git clone https://github.com/gongyu0918-debug/rogue-go-arena.git
+cd rogue-go-arena
+npm ci --prefix frontend && npm run build --prefix frontend
+python launcher.py
+```
 
-**Can I change the cards?**
-Yes. Open **Settings** and choose **Card Editor**. You can turn cards on or
-off and tweak their numbers. Changes apply from your next game.
+浏览器或桌面窗口会自动弹开，不需要手写任何繁琐配置。（需要了解项目开发与打包细节的开发者，可移步 [开发说明](docs/development.md)。）
 
-**Where are my settings, and how do I uninstall?**
-Your saved card settings and engine data live in
-`%LOCALAPPDATA%\rogue-go-arena`. Uninstall from Windows *Settings → Apps*. The
-uninstaller asks whether to remove your saved data too.
+---
 
-**Windows warns me about the installer.**
-The installer isn't code-signed, so Windows SmartScreen may show a warning.
-Choose *More info* and then *Run anyway* if you downloaded it from the
-releases page above.
+## 📜 开源协议与致谢
 
-**Is there a Mac or Linux version?**
-Not right now. The game is built and tested for Windows.
-
-**Can I save my games?**
-Yes. The *Review / SGF* panel can save and load SGF files and step through a
-game move by move.
-
-## Credits and license
-
-rogue-go-arena is open source under the [MIT License](LICENSE).
-
-It is built on [KataGo](https://github.com/lightvector/KataGo) by David J Wu
-(lightvector) and contributors, with networks from
-[katagotraining.org](https://katagotraining.org/). It is not an official
-KataGo project. Third-party licenses are listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-Want to build it yourself or help out? See the [development notes](docs/development.md).
+- 本项目源代码以 **[PolyForm Noncommercial License 1.0.0](LICENSE)** 开源发布：**允许任何非商业用途的学习、游玩、修改与分发，禁止用于一切商业用途。**
+- 围棋对局与形势判断基于 [KataGo](https://github.com/lightvector/KataGo)（David J Wu / lightvector 等作者）及 [katagotraining.org](https://katagotraining.org/) 神经网络权重；本项目并非 KataGo 官方作品，第三方许可证详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

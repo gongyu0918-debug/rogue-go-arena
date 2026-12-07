@@ -1,37 +1,35 @@
-# rogue-go-arena (한국어)
-
-[English](../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
-
 <p align="center">
-  <img src="assets/rogue-go-arena-hero-current.jpg" alt="바둑판과 승률 막대">
+  <img src="../rogue-go-arena.png" width="88" alt="Rogue Go Arena">
 </p>
 
-rogue-go-arena는 Windows용 바둑 게임입니다. 진짜 바둑판에서 최강급 바둑 엔진인 KataGo와 대국합니다.
+<h1 align="center">Rogue Go Arena (한국어)</h1>
 
-대국 전에 카드를 한 장 고릅니다. 카드는 규칙을 조금 바꿉니다. 돌을 따낼 때마다 돌이 하나 자라나는 카드도 있고, AI가 둘 곳을 정해 주는 카드도 있습니다. 매 판이 다르게 흘러가지만 결국 바둑이라서 좋은 수가 이깁니다.
+<p align="center">
+  <strong>정통 바둑 엔진 KataGo × 규칙을 비트는 40장의 로그라이크 카드 × 살아 숨 쉬는 왕국 지도.</strong><br>
+  <a href="https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest"><strong>최신 릴리스</strong></a> · <a href="../README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="../LICENSE">비상업용 라이선스</a>
+</p>
 
-## 다운로드와 시작
+<p align="center">
+  <img src="assets/kingdom-map.png" alt="왕국 지도 모드 실전 화면">
+</p>
 
-1. [최신 릴리스](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest)를 엽니다.
-2. `rogue-go-arena_WebView_Setup_<버전>.exe`를 내려받아 실행합니다. 현재 사용자에게만 설치되므로 관리자 권한이 필요 없습니다.
-3. 바탕화면이나 시작 메뉴에서 실행합니다.
+## 왜 이렇게 재밌을까요?
 
-Windows 10 또는 11(64비트)이 필요합니다. 그래픽카드가 있으면 더 빠르지만 없어도 CPU로 돌아갑니다. 영어, 중국어 간체·번체, 일본어, 한국어, 프랑스어, 독일어를 지원합니다.
+그냥 바둑만 두다 지쳤다면, 대국 전에 카드 한 장만 뽑아 보세요. 판이 순식간에 기발한 전략전으로 바뀝니다!
 
-## 모드
+- **🗺️ 왕국 지도 모드**: 내 집이 바다에 둘러싸인 왕국으로 변신합니다! 후방 영토에는 Lv.1~Lv.3 성채가 세워지고, 해안에는 항구 도시가 자라며, 강 위 다리와 도로가 성들을 자동으로 연결합니다(7개 언어 지명 지원).
+- **🃏 40가지 로그라이크 카드**: 따낼 때마다 옆에 내 돌이 자라는 '싹트기', AI의 다음 수를 강제하는 '꼭두각시', 한 턴에 두 번 착수하는 '연격', 강화 AI가 30수를 대신 둬 주는 '대리 로그인'까지! 발동 횟수에 따라 카드가 Lv.3까지 진화합니다.
+- **🎮 다양한 모드 & 모바일 LAN 연결**: 로그 대국(AI 미러 카드 지원), 5단계 도전, 정통 바둑(9/13/19줄), AI 관전, 2인 대국을 지원하며, 설정의 LAN 주소로 휴대폰 브라우저에서도 바로 접속해 둘 수 있습니다.
 
-- **대국**: 일반 AI 대국입니다. 난이도에 따라 접바둑 돌을 받습니다. '고급'을 체크하면 기력, 접바둑, 덤을 직접 정할 수 있습니다.
-- **Rogue**: 19줄 카드 대국입니다. '빠른 대국'은 나만 카드를 갖고, '듀얼 드래프트'는 AI도 카드를 받습니다.
-- **도전**: 5판 연전입니다. 나는 백으로 두고 단계마다 카드를 한 장 더 고릅니다. AI의 덤은 단계마다 늘고, 3단계부터는 접바둑 돌을 놓고 시작합니다.
-- **학습**: AI끼리 두는 대국을 봅니다.
-- **2인**: 한 컴퓨터에서 두 사람이 둡니다.
+<p align="center">
+  <img src="assets/card-draft.png" alt="카드 드래프트 화면">
+</p>
 
-카드마다 한 줄 설명이 있고, '자세히 보기'에서 전체 규칙을 볼 수 있습니다. 카드가 강할수록 AI가 덤을 더 받습니다. 화면 위에 '목표'(AI가 앞서 시작하는 만큼)와 현재 내 리드가 표시되며, 목표를 넘으면 이깁니다.
+<p align="center">
+  <img src="assets/card-effect.png" alt="카드 효과 발동 장면">
+</p>
 
-## 자주 묻는 질문
+## 시작하기 & 라이선스
 
-- **난이도는?** '입문'이나 '쉬움'부터 시작하세요. AI 실력은 고정이고, 난이도는 내가 받는 도움의 양을 정합니다.
-- **카드를 바꿀 수 있나요?** 네. '설정'에서 카드 편집기를 여세요. 다음 대국부터 적용됩니다.
-- **Windows가 설치 파일을 경고해요.** 코드 서명이 없어서 SmartScreen이 뜰 수 있습니다. 위 릴리스 페이지에서 받은 파일이라면 '추가 정보' → '실행'을 누르세요.
-
-자세한 내용은 [영어 README](../README.md)를 보세요. [MIT 라이선스](../LICENSE) 오픈소스이며 [KataGo](https://github.com/lightvector/KataGo)를 사용하지만 KataGo 공식 프로젝트는 아닙니다.
+- [**GitHub Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest)에서 빌드를 내려받거나 소스에서 `npm ci --prefix frontend && npm run build --prefix frontend && python launcher.py`로 실행하세요.
+- 이 프로젝트는 **상업적 이용이 금지된 [PolyForm Noncommercial License 1.0.0](../LICENSE)** 으로 공개됩니다(비상업적 학습·플레이·수정·공유 허용). [KataGo](https://github.com/lightvector/KataGo)를 사용하지만 공식 KataGo 프로젝트는 아니며, 자세한 서드파티 고지는 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)에 있습니다.

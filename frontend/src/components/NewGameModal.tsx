@@ -1,32 +1,43 @@
 import { useState } from "react";
 import type { BoardSize, GameMode, NewGameOptions, StoneColor } from "../contracts/protocol";
+import { formatRankLabel, uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
-const MODE_OPTIONS: { id: GameMode; title: string; needsEngine: boolean }[] = [
-  { id: "rogue", title: "肉鸽对战 AI", needsEngine: true },
-  { id: "challenge", title: "5 关闯关", needsEngine: true },
-  { id: "normal", title: "标准围棋", needsEngine: true },
-  { id: "study", title: "AI 观战", needsEngine: true },
-  { id: "two_player", title: "本地双人", needsEngine: false }
+const MODE_OPTIONS: { id: GameMode; labelKey: string; needsEngine: boolean }[] = [
+  { id: "rogue", labelKey: "modeRogue", needsEngine: true },
+  { id: "challenge", labelKey: "modeChallenge", needsEngine: true },
+  { id: "normal", labelKey: "modeNormal", needsEngine: true },
+  { id: "study", labelKey: "modeStudy", needsEngine: true },
+  { id: "two_player", labelKey: "modeTwoPlayer", needsEngine: false }
 ];
 
 const DIFFICULTIES = [
-  { id: "easy", label: "轻松" },
-  { id: "normal", label: "标准" },
-  { id: "hard", label: "挑战" },
-  { id: "master", label: "大师" }
+  { id: "easy", labelKey: "diffEasy" },
+  { id: "normal", labelKey: "diffNormal" },
+  { id: "hard", labelKey: "diffHard" },
+  { id: "master", labelKey: "diffMaster" }
 ];
 
 const AI_STYLES = [
-  { id: "balanced", label: "均衡" },
-  { id: "territory", label: "实地" },
-  { id: "influence", label: "厚势" },
-  { id: "attack", label: "好战" },
-  { id: "defense", label: "稳健" }
+  { id: "balanced", labelKey: "styleBalanced" },
+  { id: "territory", labelKey: "styleTerritory" },
+  { id: "influence", labelKey: "styleInfluence" },
+  { id: "attack", labelKey: "styleAttack" },
+  { id: "defense", labelKey: "styleDefense" }
 ];
 
 export function NewGameModal() {
-  const { newGameOpen, setNewGameOpen, status, ranks, lastNewGameOpts, game, startNewGame } = useGame();
+  const {
+    newGameOpen,
+    setNewGameOpen,
+    status,
+    ranks,
+    localePack,
+    settings,
+    lastNewGameOpts,
+    game,
+    startNewGame
+  } = useGame();
   const [mode, setMode] = useState<GameMode>(lastNewGameOpts.mode);
   const [size, setSize] = useState<BoardSize>(lastNewGameOpts.size);
   const [color, setColor] = useState<StoneColor>(lastNewGameOpts.player_color);
@@ -81,13 +92,13 @@ export function NewGameModal() {
       <div className="modal-card modal-lg" data-testid="new-game-modal" role="dialog">
         <div className="modal-head">
           <div className="modal-head-inline">
-            <h2>开始新对局</h2>
+            <h2>{uiLabel(settings.locale, "newGameTitle")}</h2>
             <span className={`head-status-chip ${noKataGo ? "is-off" : status?.katago_ready ? "is-ok" : "is-busy"}`}>
               {noKataGo
-                ? "离线双人"
+                ? uiLabel(settings.locale, "engineOffline")
                 : status?.katago_ready
-                  ? `${status.engine_backend || "KataGo"} 就绪`
-                  : "引擎加载中"}
+                  ? uiLabel(settings.locale, "backendReady", { backend: status.engine_backend || "KataGo" })
+                  : uiLabel(settings.locale, "engineBusy")}
             </span>
           </div>
           {game && (
@@ -109,7 +120,7 @@ export function NewGameModal() {
                   onClick={() => setMode(item.id)}
                   type="button"
                 >
-                  <div className="mode-title">{item.title}</div>
+                  <div className="mode-title">{uiLabel(settings.locale, item.labelKey)}</div>
                 </button>
               );
             })}
@@ -117,7 +128,7 @@ export function NewGameModal() {
 
           <div className="setup-rows">
             <div className="setup-field">
-              <label>棋盘路数</label>
+              <label>{uiLabel(settings.locale, "boardSizeLabel")}</label>
               <div className="pill-group">
                 {([9, 13, 19] as BoardSize[]).map((sz) => (
                   <button
@@ -135,21 +146,21 @@ export function NewGameModal() {
 
             {mode !== "two_player" && mode !== "study" && (
               <div className="setup-field">
-                <label>执棋</label>
+                <label>{uiLabel(settings.locale, "playAsLabel")}</label>
                 <div className="pill-group">
                   <button
                     className={`pill-btn ${color === "B" ? "is-active" : ""}`}
                     onClick={() => setColor("B")}
                     type="button"
                   >
-                    执黑先
+                    {uiLabel(settings.locale, "playBlack")}
                   </button>
                   <button
                     className={`pill-btn ${color === "W" ? "is-active" : ""}`}
                     onClick={() => setColor("W")}
                     type="button"
                   >
-                    执白
+                    {uiLabel(settings.locale, "playWhite")}
                   </button>
                 </div>
               </div>
@@ -157,7 +168,7 @@ export function NewGameModal() {
 
             {(mode === "rogue" || mode === "challenge" || mode === "normal") && (
               <div className="setup-field">
-                <label>对局难度</label>
+                <label>{uiLabel(settings.locale, "difficultyLabel")}</label>
                 <div className="pill-group">
                   {DIFFICULTIES.map((d) => (
                     <button
@@ -166,7 +177,7 @@ export function NewGameModal() {
                       onClick={() => setDifficulty(d.id)}
                       type="button"
                     >
-                      {d.label}
+                      {uiLabel(settings.locale, d.labelKey)}
                     </button>
                   ))}
                 </div>
@@ -175,17 +186,17 @@ export function NewGameModal() {
 
             {mode === "rogue" && (
               <div className="setup-field">
-                <label>AI 镜像肉鸽</label>
+                <label>{uiLabel(settings.locale, "aiMirrorLabel")}</label>
                 <label className="switch-inline">
                   <input checked={aiRogue} onChange={(e) => setAiRogue(e.target.checked)} type="checkbox" />
-                  <span>AI 同步抽卡</span>
+                  <span>{uiLabel(settings.locale, "aiMirrorToggle")}</span>
                 </label>
               </div>
             )}
 
             {mode === "two_player" && (
               <div className="setup-field">
-                <label>双人肉鸽</label>
+                <label>{uiLabel(settings.locale, "twoPlayerRogueLabel")}</label>
                 <label className="switch-inline">
                   <input
                     checked={twoPlayerRogue}
@@ -193,7 +204,7 @@ export function NewGameModal() {
                     onChange={(e) => setTwoPlayerRogue(e.target.checked)}
                     type="checkbox"
                   />
-                  <span>开局抽卡</span>
+                  <span>{uiLabel(settings.locale, "twoPlayerRogueToggle")}</span>
                 </label>
               </div>
             )}
@@ -204,20 +215,21 @@ export function NewGameModal() {
             onClick={() => setShowAdvanced((v) => !v)}
             type="button"
           >
-            {showAdvanced ? "▾ 高级设置" : "▸ 高级设置"}
+            {showAdvanced ? "▾ " : "▸ "}
+            {uiLabel(settings.locale, "advancedSettings")}
           </button>
 
           {showAdvanced && (
             <div className="advanced-box">
               <div className="setup-field">
-                <label>规则</label>
+                <label>{uiLabel(settings.locale, "rulesLabel")}</label>
                 <select onChange={(e) => setRules(e.target.value as "chinese" | "japanese")} value={rules}>
-                  <option value="chinese">中国规则</option>
-                  <option value="japanese">日本规则</option>
+                  <option value="chinese">{uiLabel(settings.locale, "rulesChinese")}</option>
+                  <option value="japanese">{uiLabel(settings.locale, "rulesJapanese")}</option>
                 </select>
               </div>
               <div className="setup-field">
-                <label>贴目</label>
+                <label>{uiLabel(settings.locale, "komiLabel")}</label>
                 <input
                   max={100}
                   min={-100}
@@ -228,37 +240,37 @@ export function NewGameModal() {
                 />
               </div>
               <div className="setup-field">
-                <label>让子</label>
+                <label>{uiLabel(settings.locale, "handicapLabel")}</label>
                 <select onChange={(e) => setHandicap(Number(e.target.value))} value={handicap}>
-                  <option value={0}>分先</option>
+                  <option value={0}>{uiLabel(settings.locale, "evenGame")}</option>
                   {[2, 3, 4, 5, 6, 7, 8, 9].map((h) => (
                     <option key={h} value={h}>
-                      让 {h} 子
+                      {uiLabel(settings.locale, "handicapStones", { h })}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="setup-field">
-                <label>AI 棋风</label>
+                <label>{uiLabel(settings.locale, "aiStyleLabel")}</label>
                 <select onChange={(e) => setAiStyle(e.target.value)} value={aiStyle}>
                   {AI_STYLES.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.label}
+                      {uiLabel(settings.locale, s.labelKey)}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="setup-field">
-                <label>AI 算力段位</label>
+                <label>{uiLabel(settings.locale, "aiRankLabel")}</label>
                 <select onChange={(e) => setLevel(e.target.value)} value={level}>
                   {ranks.length > 0 ? (
                     ranks.map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.label} ({r.visits}v)
+                        {formatRankLabel(settings.locale, localePack, r)} ({r.visits}v)
                       </option>
                     ))
                   ) : (
-                    <option value="standard">标准 AI</option>
+                    <option value="standard">{uiLabel(settings.locale, "standardAi")}</option>
                   )}
                 </select>
               </div>
@@ -274,7 +286,9 @@ export function NewGameModal() {
             onClick={handleLaunch}
             type="button"
           >
-            {noKataGo && mode !== "two_player" ? "仅支持本地双人" : "开始对局"}
+            {noKataGo && mode !== "two_player"
+              ? uiLabel(settings.locale, "offlineTwoPlayerOnly")
+              : uiLabel(settings.locale, "startMatch")}
           </button>
         </div>
       </div>

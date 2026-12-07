@@ -30,6 +30,7 @@ import type {
   CatalogCardConfig,
   GameState,
   GpuInfo,
+  LocaleCode,
   NewGameOptions,
   OwnershipStyle,
   RankOption,
@@ -43,6 +44,7 @@ import {
   formatEventMessage,
   getCardText,
   loadLocalePack,
+  uiLabel,
   type LocalePack
 } from "../i18n/locale";
 import { replayGoHistory } from "../utils/goReplay";
@@ -56,6 +58,39 @@ export interface EventEntry {
   time: string;
   text: string;
   tone: "info" | "rogue" | "error" | "good";
+  uiKey?: string;
+  uiVars?: Record<string, string | number>;
+  aiCardId?: string;
+  aiCardFallbackName?: string;
+  eventKey?: string;
+  eventParams?: Record<string, unknown>;
+  fallbackText?: string;
+}
+
+export type EventEntryMeta = Omit<EventEntry, "id" | "time" | "text" | "tone">;
+
+export function resolveEventText(
+  entry: EventEntry,
+  locale: LocaleCode,
+  pack: LocalePack | null,
+  catalogCards: Record<string, CatalogCardConfig>
+): string {
+  if (entry.aiCardId) {
+    const name = getCardText(pack, entry.aiCardId, catalogCards[entry.aiCardId], {
+      name: entry.aiCardFallbackName
+    }).name;
+    return uiLabel(locale, "eventAiCard", { name });
+  }
+  if (entry.uiKey) {
+    return uiLabel(locale, entry.uiKey, entry.uiVars);
+  }
+  if (entry.eventKey) {
+    return formatEventMessage(pack, entry.fallbackText ?? entry.text, entry.eventKey, entry.eventParams, catalogCards);
+  }
+  if (entry.fallbackText) {
+    return formatEventMessage(pack, entry.fallbackText, undefined, undefined, catalogCards);
+  }
+  return entry.text;
 }
 
 export interface PendingOffer {
@@ -347,11 +382,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
 
   const pushEvent = useCallback(
-    (text: string, tone: EventEntry["tone"] = "info", toast = true) => {
+    (
+      text: string,
+      tone: EventEntry["tone"] = "info",
+      toast = true,
+      meta?: EventEntryMeta
+    ) => {
       const id = seqRef.current++;
       const now = new Date();
       const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
-      const entry: EventEntry = { id, time, text, tone };
+      const entry: EventEntry = { id, time, text, tone, ...meta };
       setEvents((prev) => [entry, ...prev].slice(0, 80));
       if (toast) {
         setToasts((prev) => [...prev.slice(-3), entry]);
@@ -452,6 +492,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
           setImpactPopup(null);
           setCardBanner(null);
           setEvolvedBanner(null);
+          if (msg.type === "game_start") {
+            setEvents([]);
+            setToasts([]);
+          }
           if (msg.type === "reconnected") {
             setNewGameOpen(false);
           }
@@ -509,8 +553,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
         case "rogue_ai_selected": {
           setGame(msg);
-          const aiName = pack?.cards?.rogue?.[msg.card_id]?.name || msg.name || msg.card_id;
-          pushEvent(`AI 获得卡牌：${aiName}`, "rogue", false);
+          const aiName = getCardText(pack, msg.card_id, catalogCardsRef.current[msg.card_id], {
+            name: msg.name
+          }).name;
+          pushEvent(
+            uiLabel(settingsRef.current.locale, "eventAiCard", { name: aiName }),
+            "rogue",
+            false,
+            { aiCardId: msg.card_id, aiCardFallbackName: msg.name }
+          );
           break;
         }
         case "rogue_seal_update": {
@@ -528,13 +579,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
           break;
         }
         case "rogue_event": {
-          const rendered = formatEventMessage(pack, msg.msg, msg.key, msg.params);
+          const rendered = formatEventMessage(
+            pack,
+            msg.msg,
+            msg.key,
+            msg.params,
+            catalogCardsRef.current
+          );
           const eventCardId =
             typeof msg.params?.card === "string"
               ? msg.params.card
               : gameRef.current?.rogue_card ?? null;
           showCardBanner(eventCardId, rendered, "trigger", 2600);
-          pushEvent(rendered, "rogue", false);
+          pushEvent(rendered, "rogue", false, {
+            eventKey: msg.key,
+            eventParams: msg.params,
+            fallbackText: msg.msg
+          });
           break;
         }
         case "ai_move": {
@@ -586,13 +647,32 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
         case "engine_not_ready": {
           if (msg.message) {
-            pushEvent(formatEventMessage(pack, msg.message), "info", true);
+            pushEvent(
+              formatEventMessage(pack, msg.message, msg.key, msg.params, catalogCardsRef.current),
+              "info",
+              true,
+              {
+                eventKey: msg.key,
+                eventParams: msg.params,
+                fallbackText: msg.message
+              }
+            );
           }
           break;
         }
         case "error": {
-          const rendered = formatEventMessage(pack, msg.message, msg.key, msg.params);
-          pushEvent(rendered, "error", true);
+          const rendered = formatEventMessage(
+            pack,
+            msg.message,
+            msg.key,
+            msg.params,
+            catalogCardsRef.current
+          );
+          pushEvent(rendered, "error", true, {
+            eventKey: msg.key,
+            eventParams: msg.params,
+            fallbackText: msg.message
+          });
           break;
         }
         default:
@@ -773,7 +853,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       if (targetingMode === "exchange_from") {
         const oppVal = game.player_color === "B" ? 2 : 1;
         if (game.board[hit.y]?.[hit.x] !== oppVal) {
-          pushEvent("请选择一颗对方棋子", "error", true);
+          pushEvent(uiLabel(settings.locale, "errPickEnemyStone"), "error", true, {
+            uiKey: "errPickEnemyStone"
+          });
           return;
         }
         setExchangeFrom([hit.x, hit.y]);
@@ -782,7 +864,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       }
       if (targetingMode === "exchange_to" && exchangeFrom) {
         if (game.board[hit.y]?.[hit.x] !== 0) {
-          pushEvent("请选择一个空点放置", "error", true);
+          pushEvent(uiLabel(settings.locale, "errPickEmptyPoint"), "error", true, {
+            uiKey: "errPickEmptyPoint"
+          });
           return;
         }
         const [fx, fy] = exchangeFrom;
@@ -817,7 +901,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
       }
       setPendingPoint(hit);
     },
-    [commitPlayPoint, exchangeFrom, game, pendingPoint, pushEvent, reviewIndex, settings.touchConfirm, targetingMode]
+    [
+      commitPlayPoint,
+      exchangeFrom,
+      game,
+      pendingPoint,
+      pushEvent,
+      reviewIndex,
+      settings.locale,
+      settings.touchConfirm,
+      targetingMode
+    ]
   );
 
   const confirmPendingMove = useCallback(() => {
@@ -948,7 +1042,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
     (text: string) => {
       const parsed = parseSgf(text);
       if (parsed.moves.length === 0) {
-        pushEvent("未在 SGF 文件中解析到有效手顺", "error", true);
+        pushEvent(uiLabel(settings.locale, "errSgfNoMoves"), "error", true, {
+          uiKey: "errSgfNoMoves"
+        });
         return;
       }
       setImportedSgf(parsed);
@@ -956,9 +1052,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setReviewIndex(parsed.moves.length);
       setNewGameOpen(false);
       setMobileSheetOpen(false);
-      pushEvent(`已加载 SGF 棋谱（${parsed.size} 路，共 ${parsed.moves.length} 手）`, "good", true);
+      pushEvent(
+        uiLabel(settings.locale, "eventSgfLoaded", { size: parsed.size, n: parsed.moves.length }),
+        "good",
+        true,
+        {
+          uiKey: "eventSgfLoaded",
+          uiVars: { size: parsed.size, n: parsed.moves.length }
+        }
+      );
     },
-    [pushEvent]
+    [pushEvent, settings.locale]
   );
 
   const exportCurrentSgf = useCallback(() => {

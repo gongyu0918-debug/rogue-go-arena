@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { getCardText, uiLabel } from "../i18n/locale";
+import { getCardText, tCardCategory, uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
 function resolveWikiColumns(): number {
@@ -42,7 +42,7 @@ export function WikiModal() {
     return Object.entries(catalogCards)
       .map(([id, raw]) => {
         const text = getCardText(localePack, id, raw);
-        const category = raw.meta?.type || raw.challenge_category || "其他";
+        const category = raw.meta?.type || raw.challenge_category || "";
         return { id, raw, category, ...text };
       })
       .filter((item) => {
@@ -97,7 +97,7 @@ export function WikiModal() {
           <input
             className="wiki-search"
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索卡牌..."
+            placeholder={uiLabel(settings.locale, "searchCardsPlaceholder")}
             type="search"
             value={query}
           />
@@ -110,7 +110,7 @@ export function WikiModal() {
                   onClick={() => setCategoryFilter(cat)}
                   type="button"
                 >
-                  {cat === "all" ? "全部" : cat}
+                  {tCardCategory(localePack, settings.locale, cat)}
                 </button>
               ))}
             </div>

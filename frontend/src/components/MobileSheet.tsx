@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import { getCardText, listUsableSkills, uiLabel } from "../i18n/locale";
-import { useGame } from "../state/gameStore";
+import { formatSkillButtonText, getCardText, listUsableSkills, uiLabel } from "../i18n/locale";
+import { resolveEventText, useGame } from "../state/gameStore";
 
 export function MobileSheet() {
   const {
@@ -58,7 +58,7 @@ export function MobileSheet() {
       <section className="bottom-sheet" data-testid="mobile-sheet">
         <div className="sheet-handle" />
         <div className="sheet-header">
-          <h3>对局菜单</h3>
+          <h3>{uiLabel(settings.locale, "matchMenu")}</h3>
           <button className="sheet-close" onClick={() => setMobileSheetOpen(false)} type="button">
             ✕
           </button>
@@ -103,14 +103,17 @@ export function MobileSheet() {
                   }}
                   type="button"
                 >
-                  {usableSkills.length > 1 || skill.id !== activeCardId
-                    ? `发动「${skill.name}」（剩余 ${skill.uses} 次）`
-                    : `发动技能（剩余 ${skill.uses} 次）`}
+                  {formatSkillButtonText(settings.locale, skill, usableSkills.length, activeCardId)}
                 </button>
               ))}
               {game?.challenge_beta && challengeNames && (
                 <div className="challenge-strip">
-                  <span>第 {game.challenge_stage}/5 关阵容：{challengeNames}</span>
+                  <span>
+                    {uiLabel(settings.locale, "challengeStageLineup", {
+                      s: game.challenge_stage,
+                      names: challengeNames
+                    })}
+                  </span>
                 </div>
               )}
             </div>
@@ -119,8 +122,8 @@ export function MobileSheet() {
           )}
 
           <div className="sheet-eval tabular">
-            <span>黑胜率 {blackWr}%</span>
-            <span>贴目 {game?.komi ?? 7.5}</span>
+            <span>{uiLabel(settings.locale, "blackWinrate", { n: blackWr })}</span>
+            <span>{uiLabel(settings.locale, "komiShort", { komi: game?.komi ?? 7.5 })}</span>
           </div>
 
           <div className="sheet-actions-grid">
@@ -221,7 +224,9 @@ export function MobileSheet() {
             {events.slice(0, 12).map((ev) => (
               <div className={`event-item tone-${ev.tone}`} key={ev.id}>
                 <span className="event-time tabular">{ev.time}</span>
-                <span className="event-text">{ev.text}</span>
+                <span className="event-text">
+                  {resolveEventText(ev, settings.locale, localePack, catalogCards)}
+                </span>
               </div>
             ))}
           </div>

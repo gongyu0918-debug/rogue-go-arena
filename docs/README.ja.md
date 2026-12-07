@@ -1,37 +1,35 @@
-# rogue-go-arena（日本語）
-
-[English](../README.md) · [简体中文](README.zh-CN.md) · [한국어](README.ko.md)
-
 <p align="center">
-  <img src="assets/rogue-go-arena-hero-current.jpg" alt="碁盤と勝率バー">
+  <img src="../rogue-go-arena.png" width="88" alt="Rogue Go Arena">
 </p>
 
-rogue-go-arena は Windows 用の囲碁ゲームです。本物の碁盤で、トップクラスの囲碁エンジン KataGo と対局します。
+<h1 align="center">Rogue Go Arena（日本語）</h1>
 
-対局の前にカードを1枚選びます。カードはルールを少しだけ変えます。石を取るたびに石が1つ生えるカードや、AI の着手点を指定できるカードなどがあります。毎局ちがう展開になりますが、中身は囲碁なので、良い手はきちんと勝ちにつながります。
+<p align="center">
+  <strong>本格囲碁 AI「KataGo」× 40 種類のローグライクカード × 生きている王国マップ。</strong><br>
+  <a href="https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest"><strong>最新リリース</strong></a> · <a href="../README.md">简体中文</a> · <a href="README.en.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="../LICENSE">非商用ライセンス</a>
+</p>
 
-## ダウンロードと始め方
+<p align="center">
+  <img src="assets/kingdom-map.png" alt="王国マップモードの実戦画面">
+</p>
 
-1. [最新リリース](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest) を開きます。
-2. `rogue-go-arena_WebView_Setup_<バージョン>.exe` をダウンロードして実行します。ユーザー単位のインストールなので管理者権限は不要です。
-3. デスクトップかスタートメニューから起動します。
+## ここが面白い！
 
-Windows 10 または 11（64 ビット）が必要です。GPU があると速くなりますが、なくても CPU で動きます。表示言語は英語、簡体中国語、繁体中国語、日本語、韓国語、フランス語、ドイツ語から選べます。
+普通に KataGo と打つだけじゃ物足りない？対局前にカードを 1 枚引くだけで、碁盤の常識がひっくり返ります。
 
-## モード
+- **🗺️ 王国マップモード**：陣地が海に浮かぶ王国に！後方では城が Lv.1〜Lv.3 へ発展し、海辺には港が誕生。川を越える橋や都市間の道が自動で結ばれ、前線は鮮やかな国境線で彩られます（7 言語の地名にも対応）。
+- **🃏 40 種類のカードで奇策連発**：アゲハマの隣に石が芽吹く「芽吹き」、AI に好きな場所を打たせる「傀儡」、1 ターンに 2 回打てる「連撃」、強豪 AI に 30 手代打ちさせる「代打ログイン」など盛りだくさん。カードの発動回数で Lv.3 まで進化！
+- **🎮 豊富なモードと LAN スマホ対戦**：ローグ対局・5 連戦チャレンジ・通常囲碁（9/13/19路）・AI 観戦・ローカル 2 人打ちに対応。設定画面の LAN URL をスマホで開けば、ベッドの上からタップ確認で快適に対局できます。
 
-- **対局**：通常の AI 対局。難易度に応じて置き石がつきます。「上級者向け」にチェックすると棋力・置き石・コミを自分で決められます。
-- **Rogue**：19路のカード対局。「クイックゲーム」はあなただけがカードを持ち、「デュアルドラフト」では AI もカードを持ちます。
-- **チャレンジ**：5局の連戦。あなたは白番で、ステージごとにカードを1枚追加します。AI のコミはステージごとに増え、第3ステージからは置き石つきで始まります。
-- **研究**：AI 同士の対局を観戦します。
-- **二人**：1台のパソコンで2人が対局します。
+<p align="center">
+  <img src="assets/card-draft.png" alt="カード選択画面">
+</p>
 
-カードは1行の説明つきで、「遊び方」から詳しいルールを見られます。カードが強いほど AI にコミが加わります。画面上部に「目標」（AI の先行分）と現在のリードが表示され、目標を上回れば勝ちです。
+<p align="center">
+  <img src="assets/card-effect.png" alt="カード発動エフェクト">
+</p>
 
-## よくある質問
+## 始め方 & ライセンス
 
-- **難易度は？** まずは「入門」か「かんたん」から。AI の強さは一定で、難易度はあなたへの助けの量を決めます。
-- **カードは変更できる？** できます。「設定」からカード編集を開いてください。次の対局から反映されます。
-- **Windows がインストーラーを警告する？** コード署名がないため SmartScreen が表示されることがあります。上のリリースページから入手したものなら「詳細情報」→「実行」で進めます。
-
-詳しくは [英語版 README](../README.md) をご覧ください。[MIT ライセンス](../LICENSE) のオープンソースで、[KataGo](https://github.com/lightvector/KataGo) を利用していますが、KataGo の公式プロジェクトではありません。
+- [**GitHub Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest) からビルドを入手するか、ソースから `npm ci --prefix frontend && npm run build --prefix frontend && python launcher.py` で起動できます（開発者向けメモは [development.md](development.md)）。
+- 本プロジェクトは **[PolyForm Noncommercial License 1.0.0](../LICENSE)**（**商用利用禁止・非商用オープンソース**）で公開されています。[KataGo](https://github.com/lightvector/KataGo) エンジンを利用していますが公式プロジェクトではありません。サードパーティ表記は [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) をご覧ください。

@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import { getCardText, listUsableSkills, uiLabel } from "../i18n/locale";
-import { useGame } from "../state/gameStore";
+import { formatSkillButtonText, getCardText, listUsableSkills, uiLabel } from "../i18n/locale";
+import { resolveEventText, useGame } from "../state/gameStore";
 
 function WinrateSparkline({ history }: { history: number[] }) {
   if (history.length < 2) return null;
@@ -86,19 +86,27 @@ export function SidePanel() {
           <span className="stone-badge stone-b" />
           <div className="player-meta">
             <div className="player-name">
-              {game?.two_player ? "黑方" : game?.player_color === "B" ? "你 (黑)" : "KataGo (黑)"}
+              {game?.two_player
+                ? uiLabel(settings.locale, "playerBlack")
+                : game?.player_color === "B"
+                  ? uiLabel(settings.locale, "youBlack")
+                  : uiLabel(settings.locale, "aiBlack")}
             </div>
-            <div className="player-sub tabular">提 {displayedCaptures.B}</div>
+            <div className="player-sub tabular">{uiLabel(settings.locale, "capShort", { n: displayedCaptures.B })}</div>
           </div>
         </div>
         <div className={`player-box ${game?.current_player === "W" ? "is-turn" : ""}`}>
           <span className="stone-badge stone-w" />
           <div className="player-meta">
             <div className="player-name">
-              {game?.two_player ? "白方" : game?.player_color === "W" ? "你 (白)" : "KataGo (白)"}
+              {game?.two_player
+                ? uiLabel(settings.locale, "playerWhite")
+                : game?.player_color === "W"
+                  ? uiLabel(settings.locale, "youWhite")
+                  : uiLabel(settings.locale, "aiWhite")}
             </div>
             <div className="player-sub tabular">
-              提 {displayedCaptures.W} · 贴 {game?.komi ?? 7.5}
+              {uiLabel(settings.locale, "capShort", { n: displayedCaptures.W })} · {uiLabel(settings.locale, "komiShort", { komi: game?.komi ?? 7.5 })}
             </div>
           </div>
         </div>
@@ -107,7 +115,7 @@ export function SidePanel() {
       {/* QuickThink countdown bar */}
       {quickthinkLeft !== null && (
         <section className="panel-card quickthink-banner" data-testid="quickthink-banner">
-          <strong>⚡ 快速思考倒计时</strong>
+          <strong>{uiLabel(settings.locale, "quickthinkTitle")}</strong>
           <span className="tabular">{quickthinkLeft.toFixed(1)}s</span>
         </section>
       )}
@@ -163,17 +171,20 @@ export function SidePanel() {
                 onClick={() => triggerActiveSkill(skill.id)}
                 type="button"
               >
-                {usableSkills.length > 1 || skill.id !== activeCardId
-                  ? `发动「${skill.name}」（剩余 ${skill.uses} 次）`
-                  : `发动技能（剩余 ${skill.uses} 次）`}
+                {formatSkillButtonText(settings.locale, skill, usableSkills.length, activeCardId)}
               </button>
             ))}
 
             {lastImpact && (
               <div className="impact-strip tabular">
-                上次触发：+{lastImpact.stones_gained}子 / 消{lastImpact.enemy_stones_lost}子
+                {uiLabel(settings.locale, "lastTrigger", {
+                  g: lastImpact.stones_gained,
+                  l: lastImpact.enemy_stones_lost
+                })}
                 {lastImpact.winrate_delta !== undefined &&
-                  ` · 胜率 ${lastImpact.winrate_delta >= 0 ? "+" : ""}${(lastImpact.winrate_delta * 100).toFixed(1)}%`}
+                  ` · ${uiLabel(settings.locale, "winrateDelta", {
+                    d: `${lastImpact.winrate_delta >= 0 ? "+" : ""}${(lastImpact.winrate_delta * 100).toFixed(1)}`
+                  })}`}
               </div>
             )}
           </>
@@ -184,21 +195,31 @@ export function SidePanel() {
         {game?.challenge_beta && (
           <div className="challenge-strip">
             <span>
-              第 {game.challenge_stage}/5 关 · 已携 {game.challenge_cards.length} 张卡
+              {uiLabel(settings.locale, "challengeProgress", {
+                s: game.challenge_stage,
+                c: game.challenge_cards.length
+              })}
             </span>
             {game.target && (
               <span className="tabular">
-                残局让子 {game.target.stones} · 贴目 {game.komi}
+                {uiLabel(settings.locale, "challengeTarget", {
+                  n: game.target.stones,
+                  k: game.komi
+                })}
               </span>
             )}
-            {challengeNames && <span>阵容：{challengeNames}</span>}
+            {challengeNames && (
+              <span>{uiLabel(settings.locale, "challengeLineup", { names: challengeNames })}</span>
+            )}
           </div>
         )}
 
         {game?.ai_rogue_card && (
           <div className="ai-card-strip">
             <span>
-              AI 卡牌：{getCardText(localePack, game.ai_rogue_card, catalogCards[game.ai_rogue_card]).name}
+              {uiLabel(settings.locale, "aiCardLine", {
+                name: getCardText(localePack, game.ai_rogue_card, catalogCards[game.ai_rogue_card]).name
+              })}
             </span>
           </div>
         )}
@@ -207,9 +228,13 @@ export function SidePanel() {
       {/* Evaluation Bar */}
       <section className="panel-card eval-panel">
         <div className="eval-row">
-          <span className="tabular">黑胜率 {blackWr}%</span>
+          <span className="tabular">{uiLabel(settings.locale, "blackWinrate", { n: blackWr })}</span>
           <span className="tabular">
-            {scoreLead === 0 ? "均势" : scoreLead > 0 ? `黑 +${scoreLead.toFixed(1)}` : `白 +${(-scoreLead).toFixed(1)}`}
+            {scoreLead === 0
+              ? uiLabel(settings.locale, "evalEven")
+              : scoreLead > 0
+                ? uiLabel(settings.locale, "evalBlackLead", { n: scoreLead.toFixed(1) })
+                : uiLabel(settings.locale, "evalWhiteLead", { n: (-scoreLead).toFixed(1) })}
           </span>
         </div>
         <div className="eval-bar">
@@ -295,7 +320,9 @@ export function SidePanel() {
             {events.map((ev) => (
               <div className={`event-item tone-${ev.tone}`} key={ev.id}>
                 <span className="event-time tabular">{ev.time}</span>
-                <span className="event-text">{ev.text}</span>
+                <span className="event-text">
+                  {resolveEventText(ev, settings.locale, localePack, catalogCards)}
+                </span>
               </div>
             ))}
           </div>

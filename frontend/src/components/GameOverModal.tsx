@@ -1,9 +1,11 @@
+import { uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
 export function GameOverModal() {
   const {
     gameOverInfo,
     game,
+    settings,
     lastNewGameOpts,
     closeGameOverModal,
     startNewGame,
@@ -19,15 +21,15 @@ export function GameOverModal() {
   );
   const winnerTitle =
     gameOverInfo.winner === "B"
-      ? "黑棋获胜"
+      ? uiLabel(settings.locale, "blackWins")
       : gameOverInfo.winner === "W"
-        ? "白棋获胜"
-        : "平局";
+        ? uiLabel(settings.locale, "whiteWins")
+        : uiLabel(settings.locale, "drawResult");
   const reasonTag =
     gameOverInfo.reason === "resign"
-      ? "认输"
+      ? uiLabel(settings.locale, "reasonResign")
       : gameOverInfo.reason === "timeout"
-        ? "超时"
+        ? uiLabel(settings.locale, "reasonTimeout")
         : "";
   const title = reasonTag ? `${winnerTitle} · ${reasonTag}` : winnerTitle;
 
@@ -48,7 +50,7 @@ export function GameOverModal() {
         <div className="modal-foot gameover-actions">
           {canAdvanceChallenge && (
             <button className="btn-launch" onClick={proceedNextChallengeStage} type="button">
-              进入第 {(game?.challenge_stage || 1) + 1} 关 →
+              {uiLabel(settings.locale, "nextStageBtn", { s: (game?.challenge_stage || 1) + 1 })}
             </button>
           )}
           <button
@@ -59,10 +61,10 @@ export function GameOverModal() {
             }}
             type="button"
           >
-            复盘查看
+            {uiLabel(settings.locale, "reviewGameBtn")}
           </button>
           <button className="act-btn act-primary" onClick={() => startNewGame(lastNewGameOpts)} type="button">
-            再来一局
+            {uiLabel(settings.locale, "playAgainBtn")}
           </button>
         </div>
       </div>

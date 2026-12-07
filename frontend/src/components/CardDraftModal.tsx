@@ -89,7 +89,7 @@ export function CardDraftModal() {
         <div className="draft-stage-head">
           <h2>
             {pendingOffer.challengeBeta
-              ? `第 ${pendingOffer.challengeStage} 关 · 抽取卡牌`
+              ? uiLabel(settings.locale, "challengeDraftTitle", { s: pendingOffer.challengeStage })
               : uiLabel(settings.locale, "pickCardPrompt")}
           </h2>
           {pendingOffer.challengeBeta && (

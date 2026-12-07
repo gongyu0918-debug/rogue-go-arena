@@ -1,7 +1,7 @@
-import { useGame } from "../state/gameStore";
+import { resolveEventText, useGame } from "../state/gameStore";
 
 export function ToastStack() {
-  const { toasts, dismissToast } = useGame();
+  const { toasts, dismissToast, settings, localePack, catalogCards } = useGame();
 
   if (toasts.length === 0) return null;
 
@@ -14,7 +14,7 @@ export function ToastStack() {
           onClick={() => dismissToast(item.id)}
           type="button"
         >
-          <span>{item.text}</span>
+          <span>{resolveEventText(item, settings.locale, localePack, catalogCards)}</span>
         </button>
       ))}
     </div>

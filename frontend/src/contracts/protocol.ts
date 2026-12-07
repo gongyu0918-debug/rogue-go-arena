@@ -252,7 +252,15 @@ export type WsIncomingMessage =
   | { type: "ai_move"; gtp: string; color: StoneColor; x: number | null; y: number | null }
   | { type: "game_over"; winner: StoneColor | "draw"; score?: string | null; reason?: string }
   | { type: "error"; message: string; key?: string; params?: Record<string, unknown> }
-  | { type: "engine_not_ready"; phase?: string; message?: string; last_error?: string; log_tail?: string[] }
+  | {
+      type: "engine_not_ready";
+      phase?: string;
+      message?: string;
+      key?: string;
+      params?: Record<string, unknown>;
+      last_error?: string;
+      log_tail?: string[];
+    }
   | { type: "level_set"; level: string }
   | {
       type: "rogue_offer";

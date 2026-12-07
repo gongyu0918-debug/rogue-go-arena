@@ -45,7 +45,7 @@ export function ReviewBar() {
       <div className="review-actions">
         {!status?.no_katago && (
           <button className="mini-btn" onClick={analyzeCurrentReview} type="button">
-            AI 分析当前局面
+            {uiLabel(settings.locale, "aiAnalyzePos")}
           </button>
         )}
         <button className="mini-btn" onClick={exportCurrentSgf} type="button">
