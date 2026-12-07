@@ -726,9 +726,13 @@ def _apply_streak_cards(
         if triggers.get(key, 0) >= gameplay_config.ROGUE_STREAK_MAX_TRIGGERS:
             continue
         if card_id == "capture_chain":
-            if streak < 2:
+            big_single_capture = captured >= 2
+            if not big_single_capture and streak < 2:
                 continue
-            count = min(streak - 1, gameplay_config.ROGUE_CAPTURE_CHAIN_MAX_STONES)
+            count = min(
+                2 if big_single_capture and streak < 2 else streak,
+                gameplay_config.ROGUE_CAPTURE_CHAIN_MAX_STONES,
+            )
             points = _capture_chain_points(game, x, y, color)
         elif streak % gameplay_config.ROGUE_STREAK_LENGTH == 0:
             count = 1

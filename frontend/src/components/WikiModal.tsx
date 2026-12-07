@@ -10,11 +10,17 @@ function resolveWikiColumns(): number {
 }
 
 export function WikiModal() {
-  const { wikiOpen, setWikiOpen, catalogCards, localePack, settings } = useGame();
+  const { wikiOpen, setWikiOpen, catalogCards, disabledCardIds, localePack, settings } = useGame();
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [colCount, setColCount] = useState<number>(resolveWikiColumns);
+
+  const disabledSet = useMemo(() => new Set(disabledCardIds), [disabledCardIds]);
+  const activeCards = useMemo(
+    () => Object.entries(catalogCards).filter(([id]) => !disabledSet.has(id)),
+    [catalogCards, disabledSet]
+  );
 
   useEffect(() => {
     const onResize = () => setColCount(resolveWikiColumns());
@@ -39,7 +45,7 @@ export function WikiModal() {
 
   const entries = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return Object.entries(catalogCards)
+    return activeCards
       .map(([id, raw]) => {
         const text = getCardText(localePack, id, raw);
         const category = raw.meta?.type || raw.challenge_category || "";
@@ -54,16 +60,16 @@ export function WikiModal() {
           item.id.toLowerCase().includes(q)
         );
       });
-  }, [catalogCards, categoryFilter, localePack, query]);
+  }, [activeCards, categoryFilter, localePack, query]);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
-    Object.values(catalogCards).forEach((raw) => {
+    activeCards.forEach(([, raw]) => {
       const cat = raw.meta?.type || raw.challenge_category;
       if (cat) set.add(cat);
     });
     return ["all", ...Array.from(set)];
-  }, [catalogCards]);
+  }, [activeCards]);
 
   const columns = useMemo(() => {
     const cols: typeof entries[] = Array.from({ length: colCount }, () => []);
@@ -86,7 +92,7 @@ export function WikiModal() {
       <div className="modal-card modal-xl" data-testid="wiki-modal" role="dialog">
         <div className="modal-head">
           <h2>
-            {uiLabel(settings.locale, "wiki")} · {Object.keys(catalogCards).length}
+            {uiLabel(settings.locale, "wiki")} · {activeCards.length}
           </h2>
           <button className="modal-close" onClick={() => setWikiOpen(false)} type="button">
             ✕

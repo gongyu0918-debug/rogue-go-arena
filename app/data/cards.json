@@ -115,25 +115,25 @@
           "de-DE": "Marionette"
         },
         "desc": {
-          "zh-CN": "先选定 AI 下一手的落点；你先正常落子，随后 AI 会被迫下在那里（限 1 次）",
-          "en-US": "Mark the AI's next forced point first. You play your move, then the AI must answer there (once per game).",
-          "ja-JP": "先にAIの次の着点を指定します。あなたが通常どおり着手したあと、AIはその点に打たされます。1局1回。",
-          "ko-KR": "AI의 다음 착점부터 지정합니다. 내가 정상 착수한 뒤 AI는 그 점에 강제로 둡니다. 한 판 1회.",
-          "zh-TW": "先選定 AI 下一手的落點；你先正常落子，隨後 AI 會被迫下在那裡（限 1 次）",
-          "fr-FR": "Marquez d'abord le prochain point forcé de l'IA. Vous jouez votre coup, puis l'IA doit répondre là-bas, une fois par partie.",
-          "de-DE": "Markiere zuerst den erzwungenen nächsten Punkt der KI. Du spielst deinen Zug, dann muss die KI dort antworten, einmal pro Partie."
+          "zh-CN": "先选定 AI 下一手的落点；你先正常落子，随后 AI 会被迫下在那里（每局限 2 次）",
+          "zh-TW": "先選定 AI 下一手的落點；你先正常落子，隨後 AI 會被迫下在那裡（每局限 2 次）",
+          "en-US": "Mark the AI's next forced point first. You play your move, then the AI must answer there (2 uses per game).",
+          "ja-JP": "先にAIの次の着点を指定します。あなたが通常どおり着手したあと、AIはその点に打たされます（1局2回）。",
+          "ko-KR": "AI의 다음 착점부터 지정합니다. 내가 정상 착수한 뒤 AI는 그 점에 강제로 둡니다 (한 판 2회).",
+          "fr-FR": "Marquez d'abord le prochain point forcé de l'IA. Vous jouez votre coup, puis l'IA doit répondre là (2 fois par partie).",
+          "de-DE": "Markiere zuerst den erzwungenen nächsten Punkt der KI. Du spielst deinen Zug, dann muss die KI dort antworten (2-mal pro Partie)."
         },
         "summary": {
-          "zh-CN": "限一次：指定一个点，AI 下一手必须下在那里。",
-          "en-US": "Once: pick a point and the AI must play there next.",
-          "ja-JP": "1回だけ：点を指定すると、AIは次にそこへ打たされます。",
-          "ko-KR": "한 번: 점을 고르면 AI가 다음 수를 반드시 거기에 둬요.",
-          "zh-TW": "限一次：指定一個點，AI 下一手必須下在那裡。",
-          "fr-FR": "Une fois : choisissez un point, l'IA devra y jouer ensuite.",
-          "de-DE": "Einmal: Wähle einen Punkt, dort muss die KI als Nächstes spielen."
+          "zh-CN": "限两次：指定一个点，AI 下一手必须下在那里。",
+          "zh-TW": "限兩次：指定一個點，AI 下一手必須下在那裡。",
+          "en-US": "2 uses: pick a point and the AI must play there next.",
+          "ja-JP": "2回まで：点を指定すると、AIは次にそこへ打たされます。",
+          "ko-KR": "2회: 점을 고르면 AI가 다음 수를 반드시 거기에 둬요.",
+          "fr-FR": "2 fois : choisissez un point, l'IA devra y jouer ensuite.",
+          "de-DE": "2-mal: Wähle einen Punkt, dort muss die KI als Nächstes spielen."
         },
         "icon": "🎁",
-        "uses": 1,
+        "uses": 2,
         "value_points": -2.5
       },
       "seal": {
@@ -455,25 +455,25 @@
           "de-DE": "Steinverschiebung"
         },
         "desc": {
-          "zh-CN": "主动效果，限 1 次：你可以把对方一颗棋子摆动到你指定的空点，不消耗你的落子权。",
-          "en-US": "Active, once per game: move one opponent stone to an empty point you choose without consuming your move.",
-          "ja-JP": "能動効果、1回限り：相手の石1子を指定した空点へ移動できます。自分の手番は消費しません。",
-          "ko-KR": "능동 효과, 1회 한정: 상대 돌 하나를 내가 지정한 빈 점으로 옮기며 내 착수권은 소모하지 않습니다.",
-          "zh-TW": "主動效果，限 1 次：你可以把對方一顆棋子擺動到你指定的空點，不消耗你的落子權。",
-          "fr-FR": "Actif, une fois par partie : déplacez une pierre adverse vers un point vide de votre choix sans consommer votre coup.",
-          "de-DE": "Aktiv, einmal pro Partie: Bewege einen gegnerischen Stein auf einen leeren Punkt deiner Wahl, ohne deinen Zug zu verbrauchen."
+          "zh-CN": "主动效果，每局限 2 次：你可以把对方一颗棋子挪到你指定的空点，不消耗你的落子权。",
+          "zh-TW": "主動效果，每局限 2 次：你可以把對方一顆棋子挪到你指定的空點，不消耗你的落子權。",
+          "en-US": "Active, 2 uses per game: move one opponent stone to an empty point you choose without consuming your move.",
+          "ja-JP": "能動効果、1局2回まで：相手の石1子を指定した空点へ移動できます。自分の手番は消費しません。",
+          "ko-KR": "능동 효과, 한 판 2회: 상대 돌 하나를 지정한 빈 점으로 옮기며 내 착수권은 소모하지 않습니다.",
+          "fr-FR": "Actif, 2 fois par partie : déplacez une pierre adverse vers un point vide de votre choix sans consommer votre coup.",
+          "de-DE": "Aktiv, 2-mal pro Partie: Bewege einen gegnerischen Stein auf einen leeren Punkt deiner Wahl, ohne Zugverbrauch."
         },
         "summary": {
-          "zh-CN": "限一次：把一颗对方棋子挪到任意空点，不占你的手数。",
-          "en-US": "Once: move one enemy stone to any empty point, for free.",
-          "ja-JP": "1回だけ：相手の石1つを好きな空点へ動かせます（手番を使いません）。",
-          "ko-KR": "한 번: 상대 돌 하나를 원하는 빈 점으로 옮겨요(수를 쓰지 않아요).",
-          "zh-TW": "限一次：把一顆對方棋子挪到任意空點，不佔你的手數。",
-          "fr-FR": "Une fois : déplacez une pierre ennemie sur un point vide, gratuitement.",
-          "de-DE": "Einmal: Versetze einen gegnerischen Stein auf einen freien Punkt, gratis."
+          "zh-CN": "限两次：把一颗对方棋子挪到任意空点，不占你的手数。",
+          "zh-TW": "限兩次：把一顆對方棋子挪到任意空點，不佔你的手數。",
+          "en-US": "2 uses: move one enemy stone to any empty point, for free.",
+          "ja-JP": "2回まで：相手の石1つを好きな空点へ動かせます（手番消費なし）。",
+          "ko-KR": "2회: 상대 돌 하나를 원하는 빈 점으로 옮겨요 (수 소모 없음).",
+          "fr-FR": "2 fois : déplacez une pierre ennemie sur un point vide, gratuitement.",
+          "de-DE": "2-mal: Versetze einen gegnerischen Stein auf einen freien Punkt, gratis."
         },
         "icon": "🔄",
-        "uses": 1,
+        "uses": 2,
         "value_points": 13.0
       },
       "fog": {
@@ -984,22 +984,22 @@
           "de-DE": "Coach-Login"
         },
         "desc": {
-          "zh-CN": "主动技能：后 30 手由更强的 AI 代打；若下完后胜率仍低于 50%，则额外再代打 10 手",
-          "en-US": "Active: a stronger AI plays the next 30 turns for you. If your winrate stays below 50% after that, it plays 10 extra turns.",
-          "ja-JP": "能動スキル：以後30手を強いAIが代打します。終了時の勝率が50%未満なら、さらに10手代打します。",
-          "ko-KR": "액티브 스킬: 이후 30수를 더 강한 AI가 대신 둡니다. 끝난 뒤 승률이 50% 미만이면 추가로 10수 더 대리합니다.",
-          "zh-TW": "主動技能：後 30 手由更強的 AI 代打；若下完後勝率仍低於 50%，則額外再代打 10 手",
-          "fr-FR": "Actif : une IA plus forte joue les 30 prochains tours pour vous. Si votre winrate reste sous 50 %, elle joue 10 tours de plus.",
-          "de-DE": "Aktiv: Eine stärkere KI spielt die nächsten 30 Runden für dich. Bleibt deine Winrate danach unter 50 %, spielt sie 10 weitere Runden."
+          "zh-CN": "主动技能：接下来 8 手由更强的 AI 代打；若下完后胜率仍低于 50%，则额外再代打 4 手。",
+          "zh-TW": "主動技能：接下來 8 手由更強的 AI 代打；若下完後勝率仍低於 50%，則額外再代打 4 手。",
+          "en-US": "Active: a stronger AI plays the next 8 turns for you. If your winrate stays below 50% afterward, it plays 4 extra turns.",
+          "ja-JP": "能動スキル：次の8手を強いAIが代打します。終了時の勝率が50%未満なら、さらに4手代打します。",
+          "ko-KR": "액티브 스킬: 다음 8수를 더 강한 AI가 대신 둡니다. 종료 시 승률이 50% 미만이면 4수 더 대리합니다.",
+          "fr-FR": "Actif : une IA plus forte joue les 8 prochains tours pour vous. Sous 50 % ensuite, elle joue 4 tours de plus.",
+          "de-DE": "Aktiv: Eine stärkere KI spielt die nächsten 8 Runden für dich. Bleibst du unter 50 %, spielt sie 4 weitere Runden."
         },
         "summary": {
-          "zh-CN": "主动：更强的 AI 替你下接下来 30 手。",
-          "en-US": "Active: a stronger AI plays your next 30 moves.",
-          "ja-JP": "使用型：強いAIがあなたの次の30手を代わりに打ちます。",
-          "ko-KR": "사용형: 더 강한 AI가 다음 30수를 대신 둬요.",
-          "zh-TW": "主動：更強的 AI 替你下接下來 30 手。",
-          "fr-FR": "Actif : une IA plus forte joue vos 30 prochains coups.",
-          "de-DE": "Aktiv: Eine stärkere KI spielt deine nächsten 30 Züge."
+          "zh-CN": "主动：更强的 AI 替你下接下来 8 手。",
+          "zh-TW": "主動：更強的 AI 替你下接下來 8 手。",
+          "en-US": "Active: a stronger AI plays your next 8 moves.",
+          "ja-JP": "使用型：強いAIがあなたの次の8手を代わりに打ちます。",
+          "ko-KR": "사용형: 더 강한 AI가 다음 8수를 대신 둬요.",
+          "fr-FR": "Actif : une IA plus forte joue vos 8 prochains coups.",
+          "de-DE": "Aktiv: Eine stärkere KI spielt deine nächsten 8 Züge."
         },
         "icon": "🎗",
         "uses": 1,
@@ -1236,22 +1236,22 @@
           "de-DE": "Schlagkette"
         },
         "desc": {
-          "zh-CN": "连续两手及以上都提子时，在提子处周围额外落下己棋（第 2 连 1 颗，之后 2 颗）。不提子则清零，每局最多 5 次。",
-          "en-US": "Capture on consecutive turns to chain: from the 2nd capture in a row, extra stones of yours drop around the captured spot (1, then 2). A turn without a capture resets the chain. Up to 5 times per game.",
-          "ja-JP": "連続した手番で石を取ると連鎖。2連続目から取った場所の周りに自分の石が追加されます（1子、その後2子）。取らない手でリセット。1局最大5回。",
-          "ko-KR": "연속된 차례에 돌을 따내면 연쇄가 이어집니다. 2연속부터 따낸 자리 주변에 내 돌이 추가됩니다(1개, 이후 2개). 따내지 못하면 초기화. 한 판 최대 5회.",
-          "zh-TW": "連續兩手及以上都提子時，在提子處周圍額外落下己棋（第 2 連 1 顆，之後 2 顆）。不提子則歸零，每局最多 5 次。",
-          "fr-FR": "Capturez à des tours consécutifs pour enchaîner : dès la 2e capture d'affilée, des pierres à vous tombent autour de la prise (1, puis 2). Un tour sans capture remet la chaîne à zéro. 5 fois max par partie.",
-          "de-DE": "Schlage in aufeinanderfolgenden Zügen, um eine Kette zu bilden: ab dem 2. Schlagen in Folge fallen eigene Steine um die geschlagene Stelle (1, dann 2). Ein Zug ohne Schlagen setzt die Kette zurück. Höchstens 5-mal pro Partie."
+          "zh-CN": "单手提掉 2 子及以上，或连续两手及以上提子时，在提子处周围额外落下 2 颗己棋（每局最多 5 次）。",
+          "zh-TW": "單手提掉 2 子及以上，或連續兩手及以上提子時，在提子處周圍額外落下 2 顆己棋（每局最多 5 次）。",
+          "en-US": "Capture 2+ stones in one move OR capture on back-to-back turns to drop up to 2 extra friendly stones nearby (up to 5 times per game).",
+          "ja-JP": "1手で2子以上取るか、連続した手番で石を取ると、周囲に自分の石を最大2子追加します（1局最大5回）。",
+          "ko-KR": "한 수에 2점 이상 따내거나 연속 차례로 돌을 따내면 주변에 내 돌 최대 2개가 추가됩니다 (한 판 최대 5회).",
+          "fr-FR": "Capturez 2+ pierres d'un coup ou enchaînez les captures pour poser jusqu'à 2 pierres bonus autour (5 fois max).",
+          "de-DE": "Schlage 2+ Steine auf einmal oder in Folge, um bis zu 2 Bonussteine dort zu setzen (max. 5-mal)."
         },
         "summary": {
-          "zh-CN": "连续回合提子，额外送你 1 子，再连再送 2 子。",
-          "en-US": "Capture on back-to-back turns for bonus stones: 1, then 2.",
-          "ja-JP": "連続したターンで石を取ると追加の石：1子、次は2子。",
-          "ko-KR": "연속된 차례에 돌을 따내면 보너스 돌: 1개, 그다음 2개.",
-          "zh-TW": "連續回合提子，額外送你 1 子，再連再送 2 子。",
-          "fr-FR": "Capturez à des tours consécutifs pour des pierres bonus : 1, puis 2.",
-          "de-DE": "Fange in aufeinanderfolgenden Runden für Bonussteine: 1, dann 2."
+          "zh-CN": "单手提 2+ 子或连续提子，额外送你 2 颗子。",
+          "zh-TW": "單手提 2+ 子或連續提子，額外送你 2 顆子。",
+          "en-US": "Capture 2+ stones or chain captures for 2 bonus stones.",
+          "ja-JP": "一度に2子以上取るか連続捕獲で、追加の石を2子獲得。",
+          "ko-KR": "한 번에 2점 이상 또는 연속 따내기로 보너스 돌 2개 획득.",
+          "fr-FR": "Capturez 2+ pierres ou enchaînez pour 2 pierres bonus.",
+          "de-DE": "Schlage 2+ Steine oder in Serie für 2 Bonussteine."
         },
         "icon": "⛓",
         "value_points": -3.0
@@ -1380,18 +1380,22 @@
       "god_hand",
       "quickthink",
       "five_in_row",
-      "defense_first",
-      "attack_first",
       "methodical",
       "momentum",
       "iron_wall",
-      "capture_chain"
+      "capture_chain",
+      "seal",
+      "blackhole",
+      "golden_corner",
+      "fog",
+      "erosion",
+      "puppet",
+      "exchange",
+      "twin"
     ],
     "challenge_beta": [
       "dice",
-      "nerf",
       "time_press",
-      "suboptimal",
       "seal",
       "blackhole",
       "golden_corner",
@@ -1410,7 +1414,9 @@
       "last_stand",
       "momentum",
       "iron_wall",
-      "capture_chain"
+      "capture_chain",
+      "puppet",
+      "erosion"
     ],
     "two_player_rogue": [
       "erosion",
@@ -1438,16 +1444,15 @@
     "rogue_disabled": [
       "lowline",
       "komi_relief",
-      "erosion",
       "mirror",
       "tengen",
       "gravity",
       "sansan",
-      "seal",
-      "blackhole",
-      "golden_corner",
-      "fog",
-      "shadow"
+      "shadow",
+      "nerf",
+      "suboptimal",
+      "attack_first",
+      "defense_first"
     ],
     "rogue_weights": {
       "sprout": 3,
@@ -1457,15 +1462,21 @@
       "sanrensei": 3,
       "five_in_row": 3,
       "foolish_wisdom": 3,
-      "defense_first": 3,
-      "attack_first": 3,
       "last_stand": 3,
       "capture_foul": 3,
       "joseki_ocd": 3,
       "no_regret": 3,
       "momentum": 3,
       "iron_wall": 3,
-      "capture_chain": 3
+      "capture_chain": 3,
+      "seal": 3,
+      "blackhole": 3,
+      "golden_corner": 3,
+      "fog": 3,
+      "erosion": 3,
+      "puppet": 3,
+      "exchange": 3,
+      "twin": 3
     }
   },
   "challenge": {
@@ -2261,7 +2272,7 @@
       "min": 1,
       "max": 120,
       "step": 1,
-      "value": 30
+      "value": 8
     },
     "ROGUE_COACH_BONUS_TURNS": {
       "group": "Rogue",
@@ -2278,7 +2289,7 @@
       "min": 0,
       "max": 120,
       "step": 1,
-      "value": 10
+      "value": 4
     },
     "ROGUE_COACH_BONUS_THRESHOLD": {
       "group": "Rogue",
@@ -2618,7 +2629,7 @@
       "min": -100,
       "max": 100,
       "step": 0.5,
-      "value": -40.0
+      "value": -8.0
     },
     "DIFFICULTY_EASY_POINTS": {
       "group": "Difficulty",
@@ -2635,7 +2646,7 @@
       "min": -100,
       "max": 100,
       "step": 0.5,
-      "value": -25.0
+      "value": -4.0
     },
     "DIFFICULTY_NORMAL_POINTS": {
       "group": "Difficulty",
@@ -2669,7 +2680,7 @@
       "min": -100,
       "max": 100,
       "step": 0.5,
-      "value": 10.0
+      "value": 0.0
     },
     "DIFFICULTY_BEGINNER_STONES": {
       "group": "Difficulty",
@@ -2805,7 +2816,7 @@
       "min": -100,
       "max": 100,
       "step": 0.5,
-      "value": 5.0
+      "value": 4.0
     },
     "RUN_STAGE3_AI_STONES": {
       "group": "Run",
@@ -2839,7 +2850,7 @@
       "min": -100,
       "max": 100,
       "step": 0.5,
-      "value": 30.0
+      "value": 4.0
     },
     "RUN_STAGE4_AI_STONES": {
       "group": "Run",
@@ -2856,7 +2867,7 @@
       "min": 0,
       "max": 9,
       "step": 1,
-      "value": 4
+      "value": 3
     },
     "RUN_STAGE4_KOMI_POINTS": {
       "group": "Run",
@@ -2873,7 +2884,7 @@
       "min": -100,
       "max": 100,
       "step": 0.5,
-      "value": 27.0
+      "value": 6.0
     },
     "RUN_STAGE5_AI_STONES": {
       "group": "Run",
@@ -2890,7 +2901,7 @@
       "min": 0,
       "max": 9,
       "step": 1,
-      "value": 7
+      "value": 5
     },
     "RUN_STAGE5_KOMI_POINTS": {
       "group": "Run",
@@ -2907,7 +2918,7 @@
       "min": -100,
       "max": 100,
       "step": 0.5,
-      "value": 30.0
+      "value": 8.0
     },
     "CARD_KOMI_SHARE": {
       "group": "Difficulty",
@@ -2924,7 +2935,7 @@
       "min": 0,
       "max": 2,
       "step": 0.05,
-      "value": 1.0
+      "value": 0.25
     },
     "CARD_KOMI_MAX": {
       "group": "Difficulty",
@@ -2941,7 +2952,7 @@
       "min": 0,
       "max": 100,
       "step": 0.5,
-      "value": 60.0
+      "value": 12.0
     },
     "CARD_KOMI_MAX_STAGE1": {
       "group": "Difficulty",
@@ -2958,7 +2969,7 @@
       "min": 0,
       "max": 100,
       "step": 0.5,
-      "value": 15.0
+      "value": 6.0
     },
     "CARD_KOMI_MAX_STAGE2": {
       "group": "Difficulty",
@@ -2975,7 +2986,7 @@
       "min": 0,
       "max": 100,
       "step": 0.5,
-      "value": 25.0
+      "value": 9.0
     },
     "CARD_KOMI_MAX_STAGE3": {
       "group": "Difficulty",
@@ -2992,7 +3003,7 @@
       "min": 0,
       "max": 100,
       "step": 0.5,
-      "value": 35.0
+      "value": 11.0
     },
     "CARD_KOMI_MAX_STAGE4": {
       "group": "Difficulty",
@@ -3009,7 +3020,7 @@
       "min": 0,
       "max": 100,
       "step": 0.5,
-      "value": 50.0
+      "value": 12.0
     },
     "CARD_KOMI_MAX_STAGE5": {
       "group": "Difficulty",
@@ -3026,7 +3037,7 @@
       "min": 0,
       "max": 100,
       "step": 0.5,
-      "value": 60.0
+      "value": 12.0
     },
     "ROGUE_CARD_KOMI_SHARE": {
       "group": "Difficulty",
@@ -3043,7 +3054,7 @@
       "min": 0,
       "max": 2,
       "step": 0.05,
-      "value": 0.9
+      "value": 0.25
     },
     "ROGUE_CARD_KOMI_MAX": {
       "group": "Difficulty",
@@ -3060,7 +3071,7 @@
       "min": 0,
       "max": 200,
       "step": 0.5,
-      "value": 150.0
+      "value": 12.0
     },
     "CARD_DEFAULT_POINTS": {
       "group": "Difficulty",
@@ -3112,6 +3123,40 @@
       "max": 100,
       "step": 1,
       "value": 4
+    },
+    "DIFFICULTY_MASTER_POINTS": {
+      "group": "Difficulty",
+      "card": "",
+      "label": {
+        "zh-CN": "大师难度：给 AI 的目数",
+        "zh-TW": "大師難度：給 AI 的目數",
+        "en-US": "Master: points for the AI",
+        "ja-JP": "達人：AIへの目数",
+        "ko-KR": "마스터: AI에게 주는 집",
+        "fr-FR": "Maître : points pour l'IA",
+        "de-DE": "Meister: Punkte für die KI"
+      },
+      "min": -100,
+      "max": 100,
+      "step": 0.5,
+      "value": 4.0
+    },
+    "DIFFICULTY_MASTER_STONES": {
+      "group": "Difficulty",
+      "card": "",
+      "label": {
+        "zh-CN": "大师难度：普通对局让子数",
+        "zh-TW": "大師難度：普通對局讓子數",
+        "en-US": "Master: handicap stones in normal games",
+        "ja-JP": "達人：通常対局の置石",
+        "ko-KR": "마스터: 일반 대국 접바둑 돌 수",
+        "fr-FR": "Maître : pierres de handicap en partie normale",
+        "de-DE": "Meister: Vorgabesteine im normalen Spiel"
+      },
+      "min": 0,
+      "max": 9,
+      "step": 1,
+      "value": 0
     }
   }
 }

@@ -114,6 +114,7 @@ export interface GameContextValue {
   gpu: GpuInfo | null;
   ranks: RankOption[];
   catalogCards: Record<string, CatalogCardConfig>;
+  disabledCardIds: string[];
   localePack: LocalePack | null;
   settings: UiSettings;
   updateSettings: (patch: Partial<UiSettings>) => void;
@@ -291,6 +292,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [gpu, setGpu] = useState<GpuInfo | null>(null);
   const [ranks, setRanks] = useState<RankOption[]>([]);
   const [catalogCards, setCatalogCards] = useState<Record<string, CatalogCardConfig>>({});
+  const [disabledCardIds, setDisabledCardIds] = useState<string[]>([]);
   const [socketStatus, setSocketStatus] = useState<SocketStatus>("connecting");
   const [gameId] = useState<string>(getOrCreateGameId);
 
@@ -451,7 +453,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
       .then((res) => setRanks(res.ranks))
       .catch(() => undefined);
     void fetchCardConfig()
-      .then((res) => setCatalogCards(res.config?.cards?.rogue ?? {}))
+      .then((res) => {
+        setCatalogCards(res.config?.cards?.rogue ?? {});
+        setDisabledCardIds(res.config?.offers?.rogue_disabled ?? []);
+      })
       .catch(() => undefined);
   }, [refreshStatus]);
 
@@ -1099,6 +1104,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     gpu,
     ranks,
     catalogCards,
+    disabledCardIds,
     localePack,
     settings,
     updateSettings,

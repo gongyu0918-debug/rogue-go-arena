@@ -469,6 +469,7 @@ async def run_ai_turn(game: Any, send_fn: SendFn, engine: Any) -> None:
         time_limit=plan.time_limit,
         avoid_points=forbidden or None,
         style=style,
+        level=plan.effective_level,
     )
     if is_suspicious_ai_pass(game, gtp_move, color):
         gtp_move = await engine.choose_move(
@@ -477,6 +478,7 @@ async def run_ai_turn(game: Any, send_fn: SendFn, engine: Any) -> None:
             visits=plan.visits,
             time_limit=plan.time_limit,
             avoid_points=forbidden or None,
+            level=plan.effective_level,
             forbid_pass_early=True,
         )
 

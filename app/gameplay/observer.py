@@ -33,6 +33,7 @@ async def run_ai_observer_loop(
                 visits=visits,
                 time_limit=time_limit,
                 style=style,
+                level=level,
             )
             if is_suspicious_ai_pass(game, gtp_move, color):
                 gtp_move = await engine.choose_move(
@@ -40,6 +41,7 @@ async def run_ai_observer_loop(
                     color,
                     visits=visits,
                     time_limit=time_limit,
+                    level=level,
                     forbid_pass_early=True,
                 )
 

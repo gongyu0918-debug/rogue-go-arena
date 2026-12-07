@@ -421,8 +421,8 @@
       },
       "puppet": {
         "name": "Puppet",
-        "desc": "Mark the AI's next forced point first. You play your move, then the AI must answer there (once per game).",
-        "summary": "Once: pick a point and the AI must play there next."
+        "desc": "Mark the AI's next forced point first. You play your move, then the AI must answer there (2 uses per game).",
+        "summary": "2 uses: pick a point and the AI must play there next."
       },
       "seal": {
         "name": "Seal",
@@ -476,8 +476,8 @@
       },
       "exchange": {
         "name": "Stone Shift",
-        "desc": "Active, once per game: move one opponent stone to an empty point you choose without consuming your move.",
-        "summary": "Once: move one enemy stone to any empty point, for free."
+        "desc": "Active, 2 uses per game: move one opponent stone to an empty point you choose without consuming your move.",
+        "summary": "2 uses: move one enemy stone to any empty point, for free."
       },
       "fog": {
         "name": "Fog of War",
@@ -561,8 +561,8 @@
       },
       "coach_mode": {
         "name": "Coach Login",
-        "desc": "Active: a stronger AI plays the next 30 turns for you. If your winrate stays below 50% after that, it plays 10 extra turns.",
-        "summary": "Active: a stronger AI plays your next 30 moves."
+        "desc": "Active: a stronger AI plays the next 8 turns for you. If your winrate stays below 50% afterward, it plays 4 extra turns.",
+        "summary": "Active: a stronger AI plays your next 8 moves."
       },
       "capture_foul": {
         "name": "Capture Foul",
@@ -601,8 +601,8 @@
       },
       "capture_chain": {
         "name": "Capture Chain",
-        "desc": "Capture on consecutive turns to chain: from the 2nd capture in a row, extra stones of yours drop around the captured spot (1, then 2). A turn without a capture resets the chain. Up to 5 times per game.",
-        "summary": "Capture on back-to-back turns for bonus stones: 1, then 2."
+        "desc": "Capture 2+ stones in one move OR capture on back-to-back turns to drop up to 2 extra friendly stones nearby (up to 5 times per game).",
+        "summary": "Capture 2+ stones or chain captures for 2 bonus stones."
       }
     }
   },

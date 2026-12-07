@@ -138,6 +138,10 @@ export interface CardConfigResponse {
     cards: {
       rogue: Record<string, CatalogCardConfig>;
     };
+    offers?: {
+      rogue_disabled?: string[];
+      rogue_weights?: Record<string, number>;
+    };
   };
 }
 

@@ -421,8 +421,8 @@
       },
       "puppet": {
         "name": "Marionette",
-        "desc": "Markiere zuerst den erzwungenen nächsten Punkt der KI. Du spielst deinen Zug, dann muss die KI dort antworten, einmal pro Partie.",
-        "summary": "Einmal: Wähle einen Punkt, dort muss die KI als Nächstes spielen."
+        "desc": "Markiere zuerst den erzwungenen nächsten Punkt der KI. Du spielst deinen Zug, dann muss die KI dort antworten (2-mal pro Partie).",
+        "summary": "2-mal: Wähle einen Punkt, dort muss die KI als Nächstes spielen."
       },
       "seal": {
         "name": "Siegel",
@@ -476,8 +476,8 @@
       },
       "exchange": {
         "name": "Steinverschiebung",
-        "desc": "Aktiv, einmal pro Partie: Bewege einen gegnerischen Stein auf einen leeren Punkt deiner Wahl, ohne deinen Zug zu verbrauchen.",
-        "summary": "Einmal: Versetze einen gegnerischen Stein auf einen freien Punkt, gratis."
+        "desc": "Aktiv, 2-mal pro Partie: Bewege einen gegnerischen Stein auf einen leeren Punkt deiner Wahl, ohne Zugverbrauch.",
+        "summary": "2-mal: Versetze einen gegnerischen Stein auf einen freien Punkt, gratis."
       },
       "fog": {
         "name": "Nebel des Krieges",
@@ -561,8 +561,8 @@
       },
       "coach_mode": {
         "name": "Coach-Login",
-        "desc": "Aktiv: Eine stärkere KI spielt die nächsten 30 Runden für dich. Bleibt deine Winrate danach unter 50 %, spielt sie 10 weitere Runden.",
-        "summary": "Aktiv: Eine stärkere KI spielt deine nächsten 30 Züge."
+        "desc": "Aktiv: Eine stärkere KI spielt die nächsten 8 Runden für dich. Bleibst du unter 50 %, spielt sie 4 weitere Runden.",
+        "summary": "Aktiv: Eine stärkere KI spielt deine nächsten 8 Züge."
       },
       "capture_foul": {
         "name": "Fangfoul",
@@ -601,8 +601,8 @@
       },
       "capture_chain": {
         "name": "Schlagkette",
-        "desc": "Schlage in aufeinanderfolgenden Zügen, um eine Kette zu bilden: ab dem 2. Schlagen in Folge fallen eigene Steine um die geschlagene Stelle (1, dann 2). Ein Zug ohne Schlagen setzt die Kette zurück. Höchstens 5-mal pro Partie.",
-        "summary": "Fange in aufeinanderfolgenden Runden für Bonussteine: 1, dann 2."
+        "desc": "Schlage 2+ Steine auf einmal oder in Folge, um bis zu 2 Bonussteine dort zu setzen (max. 5-mal).",
+        "summary": "Schlage 2+ Steine oder in Serie für 2 Bonussteine."
       }
     }
   },

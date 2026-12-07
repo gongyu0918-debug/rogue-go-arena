@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import math
+import random
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -84,6 +87,99 @@ def weaken_rank(level: str, steps: int = 1) -> str:
     except ValueError:
         return level
     return RANK_ORDER[max(0, idx - steps)]
+
+
+def strengthen_rank(level: str, steps: int = 1) -> str:
+    if steps <= 0:
+        return level
+    if level == gameplay_config.STANDARD_AI_LEVEL:
+        level, steps = standard_rank_equivalent(), steps - 1
+    try:
+        idx = RANK_ORDER.index(level)
+    except ValueError:
+        return level
+    return RANK_ORDER[min(len(RANK_ORDER) - 1, idx + steps)]
+
+
+_RANK_SAMPLING_BANDS: tuple[tuple[set[str], float, float, int], ...] = (
+    ({"18k", "17k", "16k", "15k"}, 5.5, 2.6, 10),
+    ({"14k", "13k", "12k"}, 3.2, 1.6, 8),
+    ({"11k", "10k", "9k", "8k"}, 1.5, 0.85, 5),
+    ({"7k", "6k", "5k", "4k"}, 0.45, 0.35, 3),
+)
+
+
+def rank_sampling_profile(level: str | None) -> tuple[float, float, int] | None:
+    """Return ``(max_score_loss, temperature, top_k)`` for sampled kyu ranks, or ``None`` for top-1."""
+    if not level:
+        return None
+    for ranks, max_loss, temp, top_k in _RANK_SAMPLING_BANDS:
+        if level in ranks:
+            return max_loss, temp, top_k
+    return None
+
+
+def choose_ranked_move(
+    top_moves: list[dict[str, Any]],
+    level: str | None,
+    color: str,
+    *,
+    allow_set: set[tuple[int, int]] | None = None,
+    avoid_set: set[tuple[int, int]] | None = None,
+    forbid_pass_early: bool = False,
+    board_checker: Callable[[int, int], bool] | None = None,
+    rng: random.Random | None = None,
+) -> str | None:
+    """Sample a human-like move within a rank-appropriate scoreLead window."""
+    profile = rank_sampling_profile(level)
+    if profile is None or not top_moves:
+        return None
+
+    max_loss, temp, top_k = profile
+    legal_non_pass: list[tuple[str, float]] = []
+    has_pass = False
+
+    for cand in top_moves:
+        mv = str(cand.get("move") or "")
+        if not mv:
+            continue
+        if mv.lower() == "pass":
+            has_pass = True
+            continue
+        coord_x = cand.get("x")
+        coord_y = cand.get("y")
+        if coord_x is None or coord_y is None:
+            continue
+        pt = (int(coord_x), int(coord_y))
+        if avoid_set and pt in avoid_set:
+            continue
+        if allow_set is not None and pt not in allow_set:
+            continue
+        if board_checker is not None and not board_checker(pt[0], pt[1]):
+            continue
+        raw_score = float(cand.get("score", 0.0))
+        side_score = raw_score if color == "B" else -raw_score
+        legal_non_pass.append((mv, side_score))
+
+    if not legal_non_pass:
+        if has_pass and not forbid_pass_early and allow_set is None:
+            return "pass"
+        return None
+
+    best_score = max(score for _mv, score in legal_non_pass)
+    window = [
+        (mv, score)
+        for mv, score in legal_non_pass[:top_k]
+        if (best_score - score) <= max_loss
+    ]
+    if not window:
+        return legal_non_pass[0][0]
+    if len(window) == 1:
+        return window[0][0]
+
+    sampler = rng or random
+    weights = [math.exp(-max(0.0, best_score - score) / max(0.05, temp)) for _mv, score in window]
+    return sampler.choices([mv for mv, _score in window], weights=weights, k=1)[0]
 
 
 def is_suspicious_ai_pass(game: Any, gtp_move: str, color: str) -> bool:

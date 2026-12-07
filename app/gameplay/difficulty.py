@@ -1,10 +1,4 @@
-"""Difficulty: one setting on the start screen instead of picking the AI's rank.
-
-The AI always plays at the standard strength; difficulty changes the handicap.
-Card games (Quick Game and runs) use a points scale, where positive points
-favour the AI and are paid as komi. Plain games carry no cards, so against the
-fixed AI they use traditional handicap stones instead.
-"""
+"""Difficulty presets mapped to real AI ranks + gentle komi nudges."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -12,16 +6,32 @@ from typing import Any
 
 import app.config.gameplay as gameplay_config
 
-DIFFICULTIES = ("beginner", "easy", "normal", "hard")
+DIFFICULTIES = ("beginner", "easy", "normal", "hard", "master")
 DEFAULT_DIFFICULTY = "normal"
 BASE_KOMI = 7.5
 HANDICAP_KOMI = 0.5
+
+DIFFICULTY_AI_LEVELS: dict[str, str] = {
+    "beginner": "16k",
+    "easy": "14k",
+    "normal": "10k",
+    "hard": "6k",
+    "master": "3k",
+}
 
 
 def normalize_difficulty(value: Any) -> str | None:
     """A known difficulty id, or None when the client did not pick one."""
     text = str(value).strip().lower() if value is not None else ""
     return text if text in DIFFICULTIES else None
+
+
+def difficulty_ai_level(difficulty: str | None) -> str:
+    """Return the matched AI rank preset for a difficulty (or standard AI)."""
+    norm = normalize_difficulty(difficulty)
+    if norm and norm in DIFFICULTY_AI_LEVELS:
+        return DIFFICULTY_AI_LEVELS[norm]
+    return gameplay_config.STANDARD_AI_LEVEL
 
 
 def difficulty_points(difficulty: str) -> float:

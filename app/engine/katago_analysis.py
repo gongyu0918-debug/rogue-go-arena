@@ -27,7 +27,7 @@ from app.engine.paths import (
     write_runtime_analysis_config,
 )
 from app.engine.windows_job import attach_kill_on_close_job, close_kill_on_close_job
-from app.gameplay.ai_planning import choose_ai_style_move
+from app.gameplay.ai_planning import choose_ai_style_move, choose_ranked_move, rank_sampling_profile
 
 _CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 _QUERY_SEQ = itertools.count(1)
@@ -644,6 +644,7 @@ class EngineManager:
         allow_points: Iterable[tuple[int, int]] | None = None,
         avoid_points: Iterable[tuple[int, int]] | None = None,
         style: str = "balanced",
+        level: str | None = None,
         forbid_pass_early: bool = False,
     ) -> str:
         if not self.ready:
@@ -664,10 +665,14 @@ class EngineManager:
         if allow_points is not None and not legal_allowed:
             return "pass"
 
+        search_visits = max(10, int(visits))
+        if rank_sampling_profile(level) is not None and allow_points is None and style == "balanced":
+            search_visits = max(24, search_visits)
+
         analysis = await self.analyze_position(
             game,
             color=color,
-            visits=max(10, int(visits)),
+            visits=search_visits,
             time_limit=time_limit,
             include_ownership=False,
             allow_points=legal_allowed if allow_points is not None else None,
@@ -677,13 +682,28 @@ class EngineManager:
             return "? analysis failed"
 
         top_moves = analysis.get("top_moves", [])
+        avoid_set = set(avoid_list)
+        allow_set = set(legal_allowed) if allow_points is not None else None
+
         if style != "balanced" and allow_points is None and not avoid_list:
             styled = choose_ai_style_move(game, color, top_moves, style)
             if styled:
                 return styled
 
-        avoid_set = set(avoid_list)
-        allow_set = set(legal_allowed) if allow_points is not None else None
+        if allow_points is None and style == "balanced":
+            ranked = choose_ranked_move(
+                top_moves,
+                level,
+                color,
+                allow_set=allow_set,
+                avoid_set=avoid_set,
+                forbid_pass_early=forbid_pass_early,
+                board_checker=lambda cx, cy: (
+                    game.board[cy][cx] == 0 and not game.is_ko(cx, cy, color) and game.is_legal_move(cx, cy, color)
+                ),
+            )
+            if ranked:
+                return ranked
 
         for cand in top_moves:
             mv = str(cand.get("move") or "")

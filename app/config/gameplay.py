@@ -170,8 +170,8 @@ ROGUE_CAPTURE_FOUL_BASE = 1.00
 ROGUE_CAPTURE_FOUL_STEP = 0.00
 ROGUE_CAPTURE_FOUL_THRESHOLD = 4
 ROGUE_CAPTURE_FOUL_KOMI_PENALTY = 4.0
-ROGUE_COACH_BASE_TURNS = 30
-ROGUE_COACH_BONUS_TURNS = 10
+ROGUE_COACH_BASE_TURNS = 8
+ROGUE_COACH_BONUS_TURNS = 4
 ROGUE_COACH_BONUS_THRESHOLD = 0.50
 ROGUE_COACH_VISITS = 20000
 
@@ -183,50 +183,43 @@ CHALLENGE_ZONE_EXPAND_RADIUS = 1
 CHALLENGE_RESTRICTION_DECAY_CHANCE = 0.05
 CHALLENGE_ACTIVE_USE_BONUS = 1
 
-# Difficulty (see app/gameplay/difficulty.py). Card games hand the AI these
-# points as komi (negative helps the player); plain games, which have no
-# cards, give the player this many handicap stones against the standard AI.
-DIFFICULTY_BEGINNER_POINTS = -40.0
-DIFFICULTY_EASY_POINTS = -25.0
+# Difficulty (see app/gameplay/difficulty.py). Plan 2 scales AI real rank directly
+# (16k -> 14k -> 10k -> 6k -> 3k) and applies only gentle +/-8..+4 komi nudges.
+DIFFICULTY_BEGINNER_POINTS = -8.0
+DIFFICULTY_EASY_POINTS = -4.0
 DIFFICULTY_NORMAL_POINTS = 0.0
-DIFFICULTY_HARD_POINTS = 10.0
+DIFFICULTY_HARD_POINTS = 0.0
+DIFFICULTY_MASTER_POINTS = 4.0
 DIFFICULTY_BEGINNER_STONES = 9
 DIFFICULTY_EASY_STONES = 6
 DIFFICULTY_NORMAL_STONES = 4
 DIFFICULTY_HARD_STONES = 2
+DIFFICULTY_MASTER_STONES = 0
 
-# Card-strength komi (see app/gameplay/card_komi.py): the AI gets this share
-# of the measured value_points of the cards you hold, up to the cap for the
-# stage. The caps start low so the opening komi is friendly and grow as decks
-# grow; CARD_KOMI_MAX is the overall ceiling.
-CARD_KOMI_SHARE = 1.0
-CARD_KOMI_MAX = 60.0
-CARD_KOMI_MAX_STAGE1 = 15.0
-CARD_KOMI_MAX_STAGE2 = 25.0
-CARD_KOMI_MAX_STAGE3 = 35.0
-CARD_KOMI_MAX_STAGE4 = 50.0
-CARD_KOMI_MAX_STAGE5 = 60.0
-# Rogue mode (one card, one game) charges most of the card's value, measured
-# in Rogue-mode games (rogue_points, else value_points), so a strong card still
-# wins but by a few points, not by thirty or more.
-ROGUE_CARD_KOMI_SHARE = 0.9
-ROGUE_CARD_KOMI_MAX = 150.0
+# Card-strength komi (see app/gameplay/card_komi.py): gentle capped +/-12 tuning
+# so strong cards stay exciting instead of drowning in 70-150 opening komi debt.
+CARD_KOMI_SHARE = 0.25
+CARD_KOMI_MAX = 12.0
+CARD_KOMI_MAX_STAGE1 = 6.0
+CARD_KOMI_MAX_STAGE2 = 9.0
+CARD_KOMI_MAX_STAGE3 = 11.0
+CARD_KOMI_MAX_STAGE4 = 12.0
+CARD_KOMI_MAX_STAGE5 = 12.0
+ROGUE_CARD_KOMI_SHARE = 0.25
+ROGUE_CARD_KOMI_MAX = 12.0
 CARD_DEFAULT_POINTS = 12.0
 
-# Run curve (see app/gameplay/run_curve.py): five stages; each gives the AI
-# handicap stones (0 or 2+) and komi points. About 0, 5, 51, 76, 121 points before
-# cards: friendly first two stages, close games from stage 3 on (calibrated by
-# self-play).
+# Run curve (see app/gameplay/run_curve.py): progressive AI rank + mild handicap/komi.
 RUN_STAGE1_AI_STONES = 0
 RUN_STAGE1_KOMI_POINTS = 0.0
 RUN_STAGE2_AI_STONES = 0
-RUN_STAGE2_KOMI_POINTS = 5.0
+RUN_STAGE2_KOMI_POINTS = 4.0
 RUN_STAGE3_AI_STONES = 2
-RUN_STAGE3_KOMI_POINTS = 30.0
-RUN_STAGE4_AI_STONES = 4
-RUN_STAGE4_KOMI_POINTS = 27.0
-RUN_STAGE5_AI_STONES = 7
-RUN_STAGE5_KOMI_POINTS = 30.0
+RUN_STAGE3_KOMI_POINTS = 4.0
+RUN_STAGE4_AI_STONES = 3
+RUN_STAGE4_KOMI_POINTS = 6.0
+RUN_STAGE5_AI_STONES = 5
+RUN_STAGE5_KOMI_POINTS = 8.0
 
 # AI rally: in Rogue games, when the player leads by a lot, the AI plays one
 # extra stone on its best point so big leads stay contested. The lead needed
@@ -305,10 +298,12 @@ BALANCE_TUNABLES = {
     "DIFFICULTY_EASY_POINTS": {"group": "Difficulty", "card": "", "label": "简单难度：给 AI 的目数", "min": -100, "max": 100, "step": 0.5},
     "DIFFICULTY_NORMAL_POINTS": {"group": "Difficulty", "card": "", "label": "普通难度：给 AI 的目数", "min": -100, "max": 100, "step": 0.5},
     "DIFFICULTY_HARD_POINTS": {"group": "Difficulty", "card": "", "label": "困难难度：给 AI 的目数", "min": -100, "max": 100, "step": 0.5},
+    "DIFFICULTY_MASTER_POINTS": {"group": "Difficulty", "card": "", "label": "大师难度：给 AI 的目数", "min": -100, "max": 100, "step": 0.5},
     "DIFFICULTY_BEGINNER_STONES": {"group": "Difficulty", "card": "", "label": "入门难度：普通对局让子数", "min": 0, "max": 9, "step": 1},
     "DIFFICULTY_EASY_STONES": {"group": "Difficulty", "card": "", "label": "简单难度：普通对局让子数", "min": 0, "max": 9, "step": 1},
     "DIFFICULTY_NORMAL_STONES": {"group": "Difficulty", "card": "", "label": "普通难度：普通对局让子数", "min": 0, "max": 9, "step": 1},
     "DIFFICULTY_HARD_STONES": {"group": "Difficulty", "card": "", "label": "困难难度：普通对局让子数", "min": 0, "max": 9, "step": 1},
+    "DIFFICULTY_MASTER_STONES": {"group": "Difficulty", "card": "", "label": "大师难度：普通对局让子数", "min": 0, "max": 9, "step": 1},
     "CARD_KOMI_SHARE": {"group": "Difficulty", "card": "", "label": "卡牌贴目：按卡牌价值给 AI 的比例", "min": 0, "max": 2, "step": 0.05},
     "CARD_KOMI_MAX": {"group": "Difficulty", "card": "", "label": "卡牌贴目：总上限（各关上限不超过此值）", "min": 0, "max": 100, "step": 0.5},
     "CARD_KOMI_MAX_STAGE1": {"group": "Difficulty", "card": "", "label": "卡牌贴目：第 1 关上限", "min": 0, "max": 100, "step": 0.5},

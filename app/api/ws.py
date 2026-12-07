@@ -30,7 +30,7 @@ from app.domain.coordinates import coord_to_gtp, gtp_to_coord
 from app.domain.event_text import event_text, with_event_keys
 from app.domain.game_state import GoGame
 from app.domain.handicap import fixed_handicap_points
-from app.gameplay.ai_planning import compute_game_visits
+from app.gameplay.ai_planning import compute_game_visits, strengthen_rank
 from app.gameplay.ai_turn import run_ai_turn, run_coach_turn_if_needed
 from app.gameplay.card_komi import settle_card_komi
 from app.gameplay.card_selection import (
@@ -39,6 +39,7 @@ from app.gameplay.card_selection import (
     pick_rogue_choices,
 )
 from app.gameplay.difficulty import (
+    difficulty_ai_level,
     difficulty_points,
     komi_for_ai_points,
     normalize_difficulty,
@@ -328,18 +329,25 @@ class GameSession:
         ai_style = str(data.get("ai_style", "balanced"))
         if ai_style not in gameplay_config.AI_STYLE_OPTIONS:
             ai_style = "balanced"
-        if rogue_enabled or challenge_beta:
-            level = gameplay_config.STANDARD_AI_LEVEL
 
         difficulty = normalize_difficulty(data.get("difficulty"))
         if two_player or ai_observer:
             difficulty = None
+
+        manual_level = level != gameplay_config.STANDARD_AI_LEVEL
+        if not two_player and not ai_observer and not manual_level:
+            base_rank = difficulty_ai_level(difficulty) if difficulty else gameplay_config.STANDARD_AI_LEVEL
+            if challenge_beta and base_rank != gameplay_config.STANDARD_AI_LEVEL:
+                level = strengthen_rank(base_rank, max(0, challenge_stage - 1) * 2)
+            else:
+                level = base_rank
+
         stage_points = chosen_points = 0.0
         if challenge_beta:
             run = run_stage_setup(challenge_stage, difficulty_points(difficulty) if difficulty else 0.0, size=size)
             handicap, komi, player_color = run.handicap, run.komi, "W"
             stage_points, chosen_points = run.stage_points, run.difficulty_points
-        elif difficulty:
+        elif difficulty and not manual_level:
             if rogue_enabled:
                 ai_color = "W" if player_color == "B" else "B"
                 chosen_points = round(difficulty_points(difficulty) * board_scale(size) * 2) / 2

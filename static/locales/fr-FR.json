@@ -421,8 +421,8 @@
       },
       "puppet": {
         "name": "Marionnette",
-        "desc": "Marquez d'abord le prochain point forcé de l'IA. Vous jouez votre coup, puis l'IA doit répondre là-bas, une fois par partie.",
-        "summary": "Une fois : choisissez un point, l'IA devra y jouer ensuite."
+        "desc": "Marquez d'abord le prochain point forcé de l'IA. Vous jouez votre coup, puis l'IA doit répondre là (2 fois par partie).",
+        "summary": "2 fois : choisissez un point, l'IA devra y jouer ensuite."
       },
       "seal": {
         "name": "Sceau",
@@ -476,8 +476,8 @@
       },
       "exchange": {
         "name": "Déplacement de pierre",
-        "desc": "Actif, une fois par partie : déplacez une pierre adverse vers un point vide de votre choix sans consommer votre coup.",
-        "summary": "Une fois : déplacez une pierre ennemie sur un point vide, gratuitement."
+        "desc": "Actif, 2 fois par partie : déplacez une pierre adverse vers un point vide de votre choix sans consommer votre coup.",
+        "summary": "2 fois : déplacez une pierre ennemie sur un point vide, gratuitement."
       },
       "fog": {
         "name": "Brouillard de guerre",
@@ -561,8 +561,8 @@
       },
       "coach_mode": {
         "name": "Connexion coach",
-        "desc": "Actif : une IA plus forte joue les 30 prochains tours pour vous. Si votre winrate reste sous 50 %, elle joue 10 tours de plus.",
-        "summary": "Actif : une IA plus forte joue vos 30 prochains coups."
+        "desc": "Actif : une IA plus forte joue les 8 prochains tours pour vous. Sous 50 % ensuite, elle joue 4 tours de plus.",
+        "summary": "Actif : une IA plus forte joue vos 8 prochains coups."
       },
       "capture_foul": {
         "name": "Faute de capture",
@@ -601,8 +601,8 @@
       },
       "capture_chain": {
         "name": "Chaîne de captures",
-        "desc": "Capturez à des tours consécutifs pour enchaîner : dès la 2e capture d'affilée, des pierres à vous tombent autour de la prise (1, puis 2). Un tour sans capture remet la chaîne à zéro. 5 fois max par partie.",
-        "summary": "Capturez à des tours consécutifs pour des pierres bonus : 1, puis 2."
+        "desc": "Capturez 2+ pierres d'un coup ou enchaînez les captures pour poser jusqu'à 2 pierres bonus autour (5 fois max).",
+        "summary": "Capturez 2+ pierres ou enchaînez pour 2 pierres bonus."
       }
     }
   },
