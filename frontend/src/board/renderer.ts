@@ -1,13 +1,13 @@
 import type { BoardTheme, LocaleCode, OwnershipStyle, StoneColor, TopMove } from "../contracts/protocol";
 import { GTP_LETTERS, gtpToCoord } from "./coordinates";
 import {
+  classifyKingdomStone,
   drawKingdomCartographyLabels,
   drawKingdomFeaturesUnderStones,
   drawKingdomOceanAndIsland,
   drawKingdomTerritoryLayer,
   drawOpeningRivers,
   getOpeningRivers,
-  isFrontierStone,
   planKingdomScene,
   resolveTerritoryField,
   stabilizeTerritoryField,
@@ -407,19 +407,25 @@ export function renderGoBoard(
       const cx = pad + x * cell;
       const cy = pad + y * cell;
       const isBlack = cellVal === 1;
-      const frontier =
+      const stoneRole =
         isKingdomHeatmap && kingdomField
-          ? isFrontierStone(state.board, kingdomField, x, y, boardSize)
-          : false;
+          ? classifyKingdomStone(state.board, kingdomField, x, y, boardSize)
+          : null;
 
       ctx.save();
-      // In Kingdom Map heatmap mode, soften interior stones so map features shine cleanly
-      if (isKingdomHeatmap) {
-        ctx.globalAlpha = frontier ? 0.64 : 0.34;
+      // In Kingdom Map heatmap mode, ghost dead stones & safely-interior rear stones while keeping frontier crisp
+      if (stoneRole === "frontier") {
+        ctx.globalAlpha = 0.88;
+      } else if (stoneRole === "interior") {
+        ctx.globalAlpha = 0.28;
+      } else if (stoneRole === "dead") {
+        ctx.globalAlpha = 0.22;
       }
 
       // Shadow
-      ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+      const shadowAlpha =
+        stoneRole === "dead" ? 0.1 : stoneRole === "interior" ? 0.14 : 0.28;
+      ctx.fillStyle = `rgba(0, 0, 0, ${shadowAlpha})`;
       ctx.beginPath();
       ctx.ellipse(
         cx + stoneRadius * 0.1,
@@ -459,8 +465,8 @@ export function renderGoBoard(
       ctx.lineWidth = 0.8;
       ctx.stroke();
 
-      if (isKingdomHeatmap && frontier) {
-        ctx.strokeStyle = isBlack ? "rgba(226, 184, 87, 0.68)" : "rgba(88, 148, 224, 0.7)";
+      if (stoneRole === "frontier") {
+        ctx.strokeStyle = isBlack ? "rgba(226, 184, 87, 0.72)" : "rgba(88, 148, 224, 0.75)";
         ctx.lineWidth = Math.max(1.2, stoneRadius * 0.11);
         ctx.beginPath();
         ctx.arc(cx, cy, stoneRadius * 1.05, 0, Math.PI * 2);

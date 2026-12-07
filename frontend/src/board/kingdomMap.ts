@@ -49,16 +49,6 @@ interface PersistedSettlement {
   suburbCells: Point[];
 }
 
-interface PersistedRoad {
-  key: string;
-  idA: string;
-  idB: string;
-  side: 1 | -1;
-  gridPath: Point[];
-  tier: 1 | 2 | 3;
-  roadSeed: number;
-}
-
 interface PersistedRegionLabel {
   id: string;
   seq: number;
@@ -71,7 +61,6 @@ interface PersistedRegionLabel {
 
 interface KingdomWorldState {
   settlements: Map<string, PersistedSettlement>;
-  roads: Map<string, PersistedRoad>;
   regionLabels: Map<string, PersistedRegionLabel>;
   usedCityNamesZh: Set<string>;
   usedCityNamesEn: Set<string>;
@@ -147,7 +136,7 @@ export function clearKingdomWorldCache(): void {
 }
 
 /**
- * Light Schmitt-trigger hysteresis: keeps existing settlements, roads, and region labels
+ * Light Schmitt-trigger hysteresis: keeps existing settlements and region labels
  * stable against mild (+/-0.08) ownership estimation wobble near 0.34, while allowing any cell
  * that drops toward neutral (< 0.24) or flips to the opponent (< 0) to cleanly drop & evict.
  */
@@ -157,7 +146,7 @@ export function stabilizeTerritoryField(
   mapSeed: number
 ): number[][] {
   const world = _worldCache.get(`${mapSeed}:${boardSize}`);
-  if (!world || (world.settlements.size === 0 && world.roads.size === 0 && world.regionLabels.size === 0)) {
+  if (!world || (world.settlements.size === 0 && world.regionLabels.size === 0)) {
     return field;
   }
   let cloned: number[][] | null = null;
@@ -172,9 +161,6 @@ export function stabilizeTerritoryField(
     boostCell(s.x, s.y, s.side);
     for (const sc of s.suburbCells) boostCell(sc.x, sc.y, s.side);
   }
-  for (const r of world.roads.values()) {
-    for (const gp of r.gridPath) boostCell(gp.x, gp.y, r.side);
-  }
   for (const rl of world.regionLabels.values()) {
     boostCell(rl.anchorX, rl.anchorY, rl.side);
   }
@@ -184,7 +170,6 @@ export function stabilizeTerritoryField(
 function createEmptyWorldState(): KingdomWorldState {
   return {
     settlements: new Map(),
-    roads: new Map(),
     regionLabels: new Map(),
     usedCityNamesZh: new Set(),
     usedCityNamesEn: new Set(),
@@ -400,17 +385,24 @@ export function resolveTerritoryField(
   return field;
 }
 
-export function isFrontierStone(
+export type KingdomStoneRole = "dead" | "interior" | "frontier";
+
+export function classifyKingdomStone(
   board: number[][],
   field: number[][],
   x: number,
   y: number,
   boardSize: number
-): boolean {
+): KingdomStoneRole {
   const self = board[y]?.[x] ?? 0;
-  if (self !== 1 && self !== 2) return false;
+  if (self !== 1 && self !== 2) return "interior";
   const selfSign = self === 1 ? 1 : -1;
   const opp = self === 1 ? 2 : 1;
+  const selfVal = field[y]?.[x] ?? 0;
+
+  if (selfVal * selfSign <= -0.34) {
+    return "dead";
+  }
 
   for (let dy = -1; dy <= 1; dy += 1) {
     for (let dx = -1; dx <= 1; dx += 1) {
@@ -418,12 +410,27 @@ export function isFrontierStone(
       const nx = x + dx;
       const ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= boardSize || ny >= boardSize) continue;
-      if ((board[ny]?.[nx] ?? 0) === opp) return true;
+      const nv = board[ny]?.[nx] ?? 0;
       const nf = field[ny]?.[nx] ?? 0;
-      if (nf * selfSign < 0.48) return true;
+      if (nv === opp) {
+        // Ignore dead opponent stones sitting firmly inside our own territory
+        if (nf * selfSign >= 0.34) continue;
+        return "frontier";
+      }
+      if (nf * selfSign < 0.34) return "frontier";
     }
   }
-  return false;
+  return "interior";
+}
+
+export function isFrontierStone(
+  board: number[][],
+  field: number[][],
+  x: number,
+  y: number,
+  boardSize: number
+): boolean {
+  return classifyKingdomStone(board, field, x, y, boardSize) === "frontier";
 }
 
 export function buildIslandPolygon(metrics: BoardMetrics): Point[] {
@@ -1135,17 +1142,77 @@ function buildRegionDualName(
   return pickUniqueDualName(candidatesZh, candidatesEn, usedZh, usedEn, anchor.x, anchor.y, mapSeed + 881);
 }
 
+function isFirmRearCitySite(
+  x: number,
+  y: number,
+  side: 1 | -1,
+  board: number[][],
+  field: number[][],
+  region: KingdomRegion,
+  boardSize: number
+): boolean {
+  if (x <= 0 || x >= boardSize - 1 || y <= 0 || y >= boardSize - 1) return false;
+  if ((board[y]?.[x] ?? 0) !== 0) return false;
+  if ((field[y]?.[x] ?? 0) * side < 0.58) return false;
+  const opp = side === 1 ? 2 : 1;
+
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (!region.cellSet.has(keyOf(nx, ny))) return false;
+      const nf = field[ny]?.[nx] ?? 0;
+      if (nf * side < 0.48) return false;
+      if ((board[ny]?.[nx] ?? 0) === opp && nf * side < 0.65) return false;
+    }
+  }
+  return true;
+}
+
+function isFirmCoastalPortSite(
+  x: number,
+  y: number,
+  side: 1 | -1,
+  board: number[][],
+  field: number[][],
+  region: KingdomRegion,
+  boardSize: number
+): boolean {
+  const onCoast = x === 0 || x === boardSize - 1 || y === 0 || y === boardSize - 1;
+  if (!onCoast) return false;
+  if ((board[y]?.[x] ?? 0) !== 0) return false;
+  if ((field[y]?.[x] ?? 0) * side < 0.58) return false;
+  const opp = side === 1 ? 2 : 1;
+
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= boardSize || ny >= boardSize) continue;
+      if (!region.cellSet.has(keyOf(nx, ny))) return false;
+      const nf = field[ny]?.[nx] ?? 0;
+      if (nf * side < 0.48) return false;
+      if ((board[ny]?.[nx] ?? 0) === opp && nf * side < 0.65) return false;
+    }
+  }
+  return true;
+}
+
 function findRegionPath(
   region: KingdomRegion,
   board: number[][],
+  field: number[][],
   start: Point,
-  goal: Point
+  goal: Point,
+  routedCells: Set<string>,
+  adjacentToRoad: Set<string>
 ): Point[] {
   if (start.x === goal.x && start.y === goal.y) return [start];
   const prev = new Map<string, Point | null>();
   const dist = new Map<string, number>();
   const startKey = keyOf(start.x, start.y);
   const goalKey = keyOf(goal.x, goal.y);
+  const boardSize = board.length;
   const queue: Point[] = [start];
   prev.set(startKey, null);
   dist.set(startKey, 0);
@@ -1157,7 +1224,7 @@ function findRegionPath(
     [0, -1]
   ];
 
-  // Weighted BFS prioritizing open terrain over stone intersections
+  // Dijkstra inside friendly region: merges converging paths onto trunks & avoids parallel clutter
   for (let i = 0; i < queue.length; i += 1) {
     let bestIdx = i;
     for (let j = i + 1; j < queue.length; j += 1) {
@@ -1181,8 +1248,20 @@ function findRegionPath(
       const ny = cur.y + dy;
       const nk = keyOf(nx, ny);
       if (!region.cellSet.has(nk)) continue;
-      const isOccupied = (board[ny]?.[nx] ?? 0) !== 0 && nk !== goalKey;
-      const stepCost = isOccupied ? 4.5 : 1.0;
+
+      let stepCost = 1.0;
+      const stoneVal = board[ny]?.[nx] ?? 0;
+      if (nk === goalKey) {
+        stepCost = 0.5;
+      } else if (routedCells.has(nk)) {
+        stepCost = stoneVal !== 0 ? 1.15 : 0.4;
+      } else if (stoneVal !== 0) {
+        const role = classifyKingdomStone(board, field, nx, ny, boardSize);
+        stepCost = role === "frontier" ? 5.0 : 2.2;
+      } else if (adjacentToRoad.has(nk)) {
+        stepCost = 1.65;
+      }
+
       const cand = curDist + stepCost;
       if (cand < (dist.get(nk) ?? Infinity)) {
         const seen = dist.has(nk);
@@ -1208,8 +1287,8 @@ function buildWindingRoadScreenPoints(
   gridPath: Point[],
   metrics: BoardMetrics,
   seed: number,
-  u: Settlement,
-  v: Settlement
+  u: Point,
+  v: Point
 ): Point[] {
   const { pad, cell } = metrics;
   const subGrid: Point[] = [];
@@ -1300,28 +1379,7 @@ export function planKingdomScene(
     }
   }
 
-  // 2. Prune roads whose endpoints died or whose path crossed neutralized / enemy-captured cells
-  for (const [key, road] of world.roads) {
-    const sA = world.settlements.get(road.idA);
-    const sB = world.settlements.get(road.idB);
-    if (!sA || !sB || sA.side !== road.side || sB.side !== road.side) {
-      world.roads.delete(key);
-      continue;
-    }
-    const rIdxA = regionByCell.get(keyOf(sA.x, sA.y));
-    const rIdxB = regionByCell.get(keyOf(sB.x, sB.y));
-    if (rIdxA === undefined || rIdxA !== rIdxB) {
-      world.roads.delete(key);
-      continue;
-    }
-    const regionSet = regions[rIdxA].cellSet;
-    const intact = road.gridPath.every((gp) => regionSet.has(keyOf(gp.x, gp.y)));
-    if (!intact) {
-      world.roads.delete(key);
-    }
-  }
-
-  // 3. Prune region labels whose anchor flipped/neutralized; deduplicate merged regions
+  // 2. Prune region labels whose anchor flipped/neutralized; deduplicate merged regions
   const regionLabelByRegion = new Map<number, PersistedRegionLabel>();
   for (const [id, rl] of world.regionLabels) {
     const rIdx = regionByCell.get(keyOf(rl.anchorX, rl.anchorY));
@@ -1460,16 +1518,12 @@ export function planKingdomScene(
       }
     }
 
-    // 4a. Spawn NEW Coastal Ports & Port Cities only into remaining open port capacity
+    // 4a. Spawn NEW Coastal Ports & Port Cities only in firmly secured coastlines
     if (area >= 4) {
       const maxPorts = area >= 20 ? 2 : 1;
       if (existingPortsCount < maxPorts) {
         const coastal = region.cells
-          .filter(
-            (pt) =>
-              (pt.x === 0 || pt.y === 0 || pt.x === boardSize - 1 || pt.y === boardSize - 1) &&
-              (board[pt.y]?.[pt.x] ?? 0) === 0
-          )
+          .filter((pt) => isFirmCoastalPortSite(pt.x, pt.y, region.side, board, field, region, boardSize))
           .sort((a, b) => {
             const scorePort = (p: Point) => {
               const rDist = riverDistanceAtGrid(p.x, p.y, rivers);
@@ -1519,12 +1573,16 @@ export function planKingdomScene(
       }
     }
 
-    // 4b. Spawn NEW Inland Cities biased toward rivers & surrounding open space
+    // 4b. Spawn NEW Inland Cities ONLY in firmly controlled rear territory (3x3 friendly neighborhood)
     if (area >= minCityArea) {
       const desiredCities = Math.min(4, 1 + Math.floor((area - minCityArea) / (boardSize <= 9 ? 7 : 11)));
       if (existingCitiesCount < desiredCities) {
         const candidates = region.cells
-          .filter((pt) => (board[pt.y]?.[pt.x] ?? 0) === 0 && !claimedSuburbs.has(keyOf(pt.x, pt.y)))
+          .filter(
+            (pt) =>
+              !claimedSuburbs.has(keyOf(pt.x, pt.y)) &&
+              isFirmRearCitySite(pt.x, pt.y, region.side, board, field, region, boardSize)
+          )
           .sort((a, b) => {
             const scoreCity = (p: Point) => {
               const rDist = riverDistanceAtGrid(p.x, p.y, rivers);
@@ -1626,10 +1684,8 @@ export function planKingdomScene(
       });
     }
 
-    // 6. Incremental Winding Inter-City Roads & River Bridges (existing roads never change path!)
+    // 6. Dynamic Auto-Pathfinding Roads with Shared Trunks & Near-Duplicate Deduplication
     if (regPersisted.length >= 2) {
-      const settleIds = new Set(regPersisted.map((s) => s.id));
-      const regionRoads: PersistedRoad[] = [];
       const parent = new Map<string, string>();
       for (const s of regPersisted) parent.set(s.id, s.id);
       const findRoot = (id: string): string => {
@@ -1645,125 +1701,241 @@ export function planKingdomScene(
         if (ra !== rb) parent.set(rb, ra);
       };
 
-      for (const road of world.roads.values()) {
-        if (settleIds.has(road.idA) && settleIds.has(road.idB)) {
-          regionRoads.push(road);
-          unionRoot(road.idA, road.idB);
+      interface PairCand {
+        u: PersistedSettlement;
+        v: PersistedSettlement;
+        dist: number;
+      }
+      const pairs: PairCand[] = [];
+      for (let i = 0; i < regPersisted.length; i += 1) {
+        for (let j = i + 1; j < regPersisted.length; j += 1) {
+          const a = regPersisted[i];
+          const b = regPersisted[j];
+          pairs.push({ u: a, v: b, dist: Math.hypot(a.x - b.x, a.y - b.y) });
+        }
+      }
+      pairs.sort((p, q) => {
+        if (Math.abs(p.dist - q.dist) > 1e-6) return p.dist - q.dist;
+        const pa = Math.min(p.u.y * 100 + p.u.x, p.v.y * 100 + p.v.x);
+        const qa = Math.min(q.u.y * 100 + q.u.x, q.v.y * 100 + q.v.x);
+        return pa - qa;
+      });
+
+      const mstPairs: PairCand[] = [];
+      const nonMstPairs: PairCand[] = [];
+      for (const cand of pairs) {
+        if (findRoot(cand.u.id) !== findRoot(cand.v.id)) {
+          unionRoot(cand.u.id, cand.v.id);
+          mstPairs.push(cand);
+        } else {
+          nonMstPairs.push(cand);
         }
       }
 
-      // Connect remaining disconnected settlement components incrementally
-      let safety = regPersisted.length * 2;
-      while (safety > 0) {
-        safety -= 1;
-        let bestU: PersistedSettlement | null = null;
-        let bestV: PersistedSettlement | null = null;
-        let bestDist = Infinity;
-
-        for (let i = 0; i < regPersisted.length; i += 1) {
-          for (let j = i + 1; j < regPersisted.length; j += 1) {
-            const a = regPersisted[i];
-            const b = regPersisted[j];
-            if (findRoot(a.id) === findRoot(b.id)) continue;
-            const d = Math.hypot(a.x - b.x, a.y - b.y);
-            if (d < bestDist) {
-              bestDist = d;
-              bestU = a;
-              bestV = b;
-            }
+      const routedCells = new Set<string>();
+      const adjacentToRoad = new Set<string>();
+      const recordRoutedPath = (gpList: Point[]) => {
+        for (const gp of gpList) {
+          routedCells.add(keyOf(gp.x, gp.y));
+          for (const [dx, dy] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1]
+          ]) {
+            adjacentToRoad.add(keyOf(gp.x + dx, gp.y + dy));
           }
         }
-        if (!bestU || !bestV) break;
+      };
 
-        const [idA, idB] = bestU.id < bestV.id ? [bestU.id, bestV.id] : [bestV.id, bestU.id];
-        const u = bestU.id === idA ? bestU : bestV;
-        const v = bestU.id === idA ? bestV : bestU;
-        const gridPath = findRegionPath(region, board, u, v);
-        if (gridPath.length < 2) break;
+      const routedSegments: { path: Point[]; tier: 1 | 2 | 3 }[] = [];
+      const treeAdj = new Map<string, { to: Point; cost: number }[]>();
 
-        const roadSeed =
-          (mapSeed ^ Math.imul(u.x * 131 + u.y, 2654435761) ^ Math.imul(v.x * 197 + v.y, 2246822519)) | 0;
-        const newRoad: PersistedRoad = {
-          key: `${idA}|${idB}`,
-          idA,
-          idB,
-          side: region.side,
-          gridPath,
-          tier: Math.max(u.tier, v.tier) as 1 | 2 | 3,
-          roadSeed
-        };
-        world.roads.set(newRoad.key, newRoad);
-        regionRoads.push(newRoad);
-        unionRoot(idA, idB);
-      }
+      const addPairRoute = (pair: PairCand, isChord: boolean): boolean => {
+        const gridPath = findRegionPath(
+          region,
+          board,
+          field,
+          pair.u,
+          pair.v,
+          routedCells,
+          adjacentToRoad
+        );
+        if (gridPath.length < 2) return false;
 
-      // Add 1 optional scenic loop edge ONLY if >= 4 settlements and currently strictly a spanning tree
-      if (regPersisted.length >= 4 && regionRoads.length === regPersisted.length - 1) {
-        let loopPair: [PersistedSettlement, PersistedSettlement] | null = null;
-        let bestLoopD = Infinity;
-        for (let i = 0; i < regPersisted.length; i += 1) {
-          for (let j = i + 1; j < regPersisted.length; j += 1) {
-            const a = regPersisted[i];
-            const b = regPersisted[j];
-            const [idA, idB] = a.id < b.id ? [a.id, b.id] : [b.id, a.id];
-            const rKey = `${idA}|${idB}`;
-            if (world.roads.has(rKey)) continue;
-            const d = Math.hypot(a.x - b.x, a.y - b.y);
-            if (d < bestLoopD && d <= 8) {
-              bestLoopD = d;
-              loopPair = [a.id === idA ? a : b, a.id === idA ? b : a];
-            }
+        if (isChord) {
+          const interior = gridPath.slice(1, -1);
+          if (interior.length < 3) return false;
+          let closeCount = 0;
+          for (const gp of interior) {
+            const k = keyOf(gp.x, gp.y);
+            if (routedCells.has(k) || adjacentToRoad.has(k)) closeCount += 1;
           }
+          if (closeCount / interior.length > 0.35) return false;
         }
-        if (loopPair) {
-          const [u, v] = loopPair;
-          const gridPath = findRegionPath(region, board, u, v);
-          if (gridPath.length >= 2) {
-            const roadSeed =
-              (mapSeed ^ Math.imul(u.x * 131 + u.y, 2654435761) ^ Math.imul(v.x * 197 + v.y, 2246822519)) | 0;
-            const loopRoad: PersistedRoad = {
-              key: `${u.id}|${v.id}`,
-              idA: u.id,
-              idB: v.id,
-              side: region.side,
-              gridPath,
-              tier: Math.max(u.tier, v.tier) as 1 | 2 | 3,
-              roadSeed
-            };
-            world.roads.set(loopRoad.key, loopRoad);
-            regionRoads.push(loopRoad);
-          }
-        }
-      }
-
-      // Render & monotonically upgrade surviving roads + compute river bridges
-      for (const road of regionRoads) {
-        const u = world.settlements.get(road.idA);
-        const v = world.settlements.get(road.idB);
-        if (!u || !v) continue;
 
         let ageSum = 0;
-        for (const gp of road.gridPath) {
+        for (const gp of gridPath) {
           ageSum += territoryAge[gp.y]?.[gp.x] ?? 0;
         }
-        const pathAge = ageSum / road.gridPath.length;
-        const maxEndpointTier = Math.max(u.tier, v.tier) as 1 | 2 | 3;
-        const computedRoadTier: 1 | 2 | 3 =
-          u.tier >= 2 && v.tier >= 2 && pathAge >= 10
+        const pathAge = ageSum / gridPath.length;
+        const maxEndpointTier = Math.max(pair.u.tier, pair.v.tier) as 1 | 2 | 3;
+        const roadTier: 1 | 2 | 3 =
+          pair.u.tier >= 2 && pair.v.tier >= 2 && pathAge >= 10
             ? 3
             : maxEndpointTier === 1 && pathAge >= 5
               ? 2
               : maxEndpointTier;
-        if (computedRoadTier > road.tier) road.tier = computedRoadTier;
 
-        const screenPts = buildWindingRoadScreenPoints(
-          road.gridPath,
-          metrics,
-          road.roadSeed,
-          { ...u, name: isZh ? u.nameZh : u.nameEn },
-          { ...v, name: isZh ? v.nameZh : v.nameEn }
-        );
-        roads.push({ screenPts, tier: road.tier, side: region.side });
+        routedSegments.push({ path: gridPath, tier: roadTier });
+        recordRoutedPath(gridPath);
+
+        if (!isChord) {
+          const kU = keyOf(pair.u.x, pair.u.y);
+          const kV = keyOf(pair.v.x, pair.v.y);
+          const listU = treeAdj.get(kU) ?? [];
+          listU.push({ to: pair.v, cost: gridPath.length - 1 });
+          treeAdj.set(kU, listU);
+          const listV = treeAdj.get(kV) ?? [];
+          listV.push({ to: pair.u, cost: gridPath.length - 1 });
+          treeAdj.set(kV, listV);
+        }
+        return true;
+      };
+
+      for (const pair of mstPairs) {
+        addPairRoute(pair, false);
+      }
+
+      // Allow at most 1 distinct scenic loop edge if MST detour is long (>= 2.2x) and non-parallel
+      if (regPersisted.length >= 4 && nonMstPairs.length > 0) {
+        const mstDistance = (start: Point, goal: Point): number => {
+          const sK = keyOf(start.x, start.y);
+          const gK = keyOf(goal.x, goal.y);
+          const q: { key: string; d: number }[] = [{ key: sK, d: 0 }];
+          const seen = new Set<string>([sK]);
+          for (let qi = 0; qi < q.length; qi += 1) {
+            const cur = q[qi];
+            if (cur.key === gK) return cur.d;
+            for (const nxt of treeAdj.get(cur.key) ?? []) {
+              const nk = keyOf(nxt.to.x, nxt.to.y);
+              if (seen.has(nk)) continue;
+              seen.add(nk);
+              q.push({ key: nk, d: cur.d + nxt.cost });
+            }
+          }
+          return Infinity;
+        };
+
+        for (const cand of nonMstPairs) {
+          if (cand.dist > 8) break;
+          if (mstDistance(cand.u, cand.v) < cand.dist * 2.2) continue;
+          if (addPairRoute(cand, true)) break;
+        }
+      }
+
+      // Canonical undirected edge map so converging routes merge cleanly into single trunk splines
+      interface GridEdge {
+        key: string;
+        kA: string;
+        kB: string;
+        tier: 1 | 2 | 3;
+      }
+      const edgeMap = new Map<string, GridEdge>();
+      const ptByKey = new Map<string, Point>();
+      const adj = new Map<string, { neighborKey: string; edgeKey: string }[]>();
+
+      for (const seg of routedSegments) {
+        for (let i = 0; i < seg.path.length - 1; i += 1) {
+          const pa = seg.path[i];
+          const pb = seg.path[i + 1];
+          const ka = keyOf(pa.x, pa.y);
+          const kb = keyOf(pb.x, pb.y);
+          if (ka === kb) continue;
+          ptByKey.set(ka, { x: pa.x, y: pa.y });
+          ptByKey.set(kb, { x: pb.x, y: pb.y });
+          const [k1, k2] = ka < kb ? [ka, kb] : [kb, ka];
+          const ek = `${k1}|${k2}`;
+          const existing = edgeMap.get(ek);
+          if (existing) {
+            if (seg.tier > existing.tier) existing.tier = seg.tier;
+          } else {
+            edgeMap.set(ek, { key: ek, kA: k1, kB: k2, tier: seg.tier });
+            const adj1 = adj.get(k1) ?? [];
+            adj1.push({ neighborKey: k2, edgeKey: ek });
+            adj.set(k1, adj1);
+            const adj2 = adj.get(k2) ?? [];
+            adj2.push({ neighborKey: k1, edgeKey: ek });
+            adj.set(k2, adj2);
+          }
+        }
+      }
+
+      // Decompose undirected road graph into unique maximal non-branching chains (stopping at settlements/junctions)
+      const settlementKeySet = new Set(regPersisted.map((s) => keyOf(s.x, s.y)));
+      const isStopNode = (nk: string) =>
+        (adj.get(nk)?.length ?? 0) !== 2 || settlementKeySet.has(nk);
+
+      const visitedEdges = new Set<string>();
+      const chains: { pts: Point[]; tier: 1 | 2 | 3 }[] = [];
+
+      const traceChainFrom = (startKey: string, nextNeighborKey: string, firstEdgeKey: string) => {
+        visitedEdges.add(firstEdgeKey);
+        const pts: Point[] = [];
+        const pStart = ptByKey.get(startKey);
+        if (pStart) pts.push(pStart);
+        let tier = edgeMap.get(firstEdgeKey)?.tier ?? 1;
+        let curKey = nextNeighborKey;
+
+        while (true) {
+          const pCur = ptByKey.get(curKey);
+          if (pCur) pts.push(pCur);
+          if (isStopNode(curKey) || curKey === startKey) break;
+          const inc = adj.get(curKey) ?? [];
+          const nextInc = inc.find((e) => !visitedEdges.has(e.edgeKey));
+          if (!nextInc) break;
+          visitedEdges.add(nextInc.edgeKey);
+          const nt = edgeMap.get(nextInc.edgeKey)?.tier ?? 1;
+          if (nt > tier) tier = nt;
+          curKey = nextInc.neighborKey;
+        }
+        if (pts.length >= 2) {
+          chains.push({ pts, tier });
+        }
+      };
+
+      const sortedStopKeys = Array.from(adj.keys())
+        .filter((k) => isStopNode(k))
+        .sort();
+      for (const sk of sortedStopKeys) {
+        const inc = (adj.get(sk) ?? []).slice().sort((a, b) => a.edgeKey.localeCompare(b.edgeKey));
+        for (const e of inc) {
+          if (!visitedEdges.has(e.edgeKey)) {
+            traceChainFrom(sk, e.neighborKey, e.edgeKey);
+          }
+        }
+      }
+      // Handle any rare pure cycle left with degree 2 everywhere
+      for (const edge of edgeMap.values()) {
+        if (!visitedEdges.has(edge.key)) {
+          traceChainFrom(edge.kA, edge.kB, edge.key);
+        }
+      }
+
+      for (const chain of chains) {
+        const pFirst = chain.pts[0];
+        const pLast = chain.pts[chain.pts.length - 1];
+        const orderedPts =
+          keyOf(pFirst.x, pFirst.y) <= keyOf(pLast.x, pLast.y)
+            ? chain.pts
+            : chain.pts.slice().reverse();
+        const f = orderedPts[0];
+        const l = orderedPts[orderedPts.length - 1];
+        const chainSeed =
+          (mapSeed ^ Math.imul(f.x * 131 + f.y, 2654435761) ^ Math.imul(l.x * 197 + l.y, 2246822519)) | 0;
+
+        const screenPts = buildWindingRoadScreenPoints(orderedPts, metrics, chainSeed, f, l);
+        roads.push({ screenPts, tier: chain.tier, side: region.side });
 
         for (let i = 0; i < screenPts.length - 1; i += 1) {
           const rA = screenPts[i];
@@ -1772,10 +1944,10 @@ export function planKingdomScene(
           for (const seg of riverScreenSegs) {
             const hit = segmentIntersection(rA.x, rA.y, rB.x, rB.y, seg.ax, seg.ay, seg.bx, seg.by);
             if (!hit) continue;
-            const minSep = Math.max(8, cell * 0.6);
+            const minSep = Math.max(8, cell * 0.65);
             const existing = bridges.find((br) => Math.hypot(br.x - hit.x, br.y - hit.y) < minSep);
             if (existing) {
-              if (road.tier > existing.tier) existing.tier = road.tier;
+              if (chain.tier > existing.tier) existing.tier = chain.tier;
               continue;
             }
             bridges.push({
@@ -1783,7 +1955,7 @@ export function planKingdomScene(
               y: hit.y,
               angle,
               span: Math.max(seg.widthPx * 2.5, cell * 0.48),
-              tier: road.tier
+              tier: chain.tier
             });
           }
         }
