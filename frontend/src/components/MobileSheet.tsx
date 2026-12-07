@@ -57,7 +57,7 @@ export function MobileSheet() {
       <section className="bottom-sheet" data-testid="mobile-sheet">
         <div className="sheet-handle" />
         <div className="sheet-header">
-          <h3>对局功能与卡牌面板</h3>
+          <h3>对局菜单</h3>
           <button className="sheet-close" onClick={() => setMobileSheetOpen(false)} type="button">
             ✕
           </button>

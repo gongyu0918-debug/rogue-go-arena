@@ -17,7 +17,7 @@ function WinrateSparkline({ history }: { history: number[] }) {
   return (
     <svg aria-hidden="true" className="sparkline" viewBox={`0 0 ${w} ${h}`}>
       <line stroke="rgba(255,255,255,0.12)" strokeDasharray="3 3" x1="0" x2={w} y1={h / 2} y2={h / 2} />
-      <polyline fill="none" points={pts} stroke="#2f9e76" strokeWidth="2" />
+      <polyline fill="none" points={pts} stroke="#d4af37" strokeWidth="2" />
     </svg>
   );
 }
@@ -87,7 +87,7 @@ export function SidePanel() {
             <div className="player-name">
               {game?.two_player ? "黑方" : game?.player_color === "B" ? "你 (黑)" : "KataGo (黑)"}
             </div>
-            <div className="player-sub tabular">提子 {displayedCaptures.B}</div>
+            <div className="player-sub tabular">提 {displayedCaptures.B}</div>
           </div>
         </div>
         <div className={`player-box ${game?.current_player === "W" ? "is-turn" : ""}`}>
@@ -97,7 +97,7 @@ export function SidePanel() {
               {game?.two_player ? "白方" : game?.player_color === "W" ? "你 (白)" : "KataGo (白)"}
             </div>
             <div className="player-sub tabular">
-              提子 {displayedCaptures.W} · 贴目 {game?.komi ?? 7.5}
+              提 {displayedCaptures.W} · 贴 {game?.komi ?? 7.5}
             </div>
           </div>
         </div>
@@ -275,20 +275,18 @@ export function SidePanel() {
       </section>
 
       {/* Event Log */}
-      <section className="panel-card event-log-panel">
-        <div className="event-log-list">
-          {events.length === 0 ? (
-            <div className="event-empty">对局消息与肉鸽卡触发记录将显示在这里。</div>
-          ) : (
-            events.map((ev) => (
+      {events.length > 0 && (
+        <section className="panel-card event-log-panel">
+          <div className="event-log-list">
+            {events.map((ev) => (
               <div className={`event-item tone-${ev.tone}`} key={ev.id}>
                 <span className="event-time tabular">{ev.time}</span>
                 <span className="event-text">{ev.text}</span>
               </div>
-            ))
-          )}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      )}
     </aside>
   );
 }

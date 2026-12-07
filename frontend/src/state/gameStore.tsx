@@ -38,6 +38,7 @@ import type {
 import {
   detectDefaultLocale,
   formatEventMessage,
+  getCardText,
   loadLocalePack,
   type LocalePack
 } from "../i18n/locale";
@@ -63,6 +64,13 @@ export interface PendingOffer {
 
 export type TargetingMode = "none" | "seal" | "puppet" | "exchange_from" | "exchange_to";
 
+export interface FloatingCardBanner {
+  id: number;
+  cardId: string | null;
+  title: string;
+  kind: "selected" | "trigger";
+}
+
 export interface GameContextValue {
   status: ServerStatus | null;
   gpu: GpuInfo | null;
@@ -83,6 +91,8 @@ export interface GameContextValue {
   pendingPoint: BoardHit | null;
   quickthinkLeft: number | null;
   lastImpact: CardImpactPayload | null;
+  impactPopup: CardImpactPayload | null;
+  cardBanner: FloatingCardBanner | null;
   evolvedBanner: { card_id: string | null; level: number } | null;
   events: EventEntry[];
   toasts: EventEntry[];
@@ -195,6 +205,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [pendingPoint, setPendingPoint] = useState<BoardHit | null>(null);
   const [quickthinkLeft, setQuickthinkLeft] = useState<number | null>(null);
   const [lastImpact, setLastImpact] = useState<CardImpactPayload | null>(null);
+  const [impactPopup, setImpactPopup] = useState<CardImpactPayload | null>(null);
+  const [cardBanner, setCardBanner] = useState<FloatingCardBanner | null>(null);
   const [evolvedBanner, setEvolvedBanner] = useState<{ card_id: string | null; level: number } | null>(null);
   const [events, setEvents] = useState<EventEntry[]>([]);
   const [toasts, setToasts] = useState<EventEntry[]>([]);
@@ -235,12 +247,34 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const socketRef = useRef<GameSocket | null>(null);
   const packRef = useRef<LocalePack | null>(null);
+  const catalogCardsRef = useRef(catalogCards);
+  const gameRef = useRef(game);
   const settingsRef = useRef(settings);
   const seqRef = useRef(1);
   const armedQuickthinkKeyRef = useRef<string>("");
+  const cardBannerTimerRef = useRef<number | null>(null);
+  const impactPopupTimerRef = useRef<number | null>(null);
+  const evolvedTimerRef = useRef<number | null>(null);
 
   packRef.current = localePack;
+  catalogCardsRef.current = catalogCards;
+  gameRef.current = game;
   settingsRef.current = settings;
+
+  const showCardBanner = useCallback(
+    (cardId: string | null, title: string, kind: "selected" | "trigger", durationMs = 2400) => {
+      if (cardBannerTimerRef.current !== null) {
+        window.clearTimeout(cardBannerTimerRef.current);
+      }
+      const id = seqRef.current++;
+      setCardBanner({ id, cardId, title, kind });
+      cardBannerTimerRef.current = window.setTimeout(() => {
+        setCardBanner((prev) => (prev && prev.id === id ? null : prev));
+        cardBannerTimerRef.current = null;
+      }, durationMs);
+    },
+    []
+  );
 
   const pushEvent = useCallback(
     (text: string, tone: EventEntry["tone"] = "info", toast = true) => {
@@ -338,6 +372,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
           setReviewIndex(null);
           setWinrateHistory([]);
           setLastImpact(null);
+          setImpactPopup(null);
+          setCardBanner(null);
+          setEvolvedBanner(null);
           if (msg.type === "reconnected") {
             setNewGameOpen(false);
           }
@@ -360,6 +397,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
         case "rogue_card_selected": {
           setPendingOffer(null);
           setGame(msg);
+          if (msg.card_id) {
+            const name = getCardText(
+              pack,
+              msg.card_id,
+              catalogCardsRef.current[msg.card_id],
+              { name: msg.name }
+            ).name;
+            showCardBanner(msg.card_id, name, "selected", 2200);
+          }
           if (msg.waiting_seal) {
             setTargetingMode("seal");
             setSealRemaining(msg.rogue_seal_required ?? 4);
@@ -372,7 +418,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         case "rogue_ai_selected": {
           setGame(msg);
           const aiName = pack?.cards?.rogue?.[msg.card_id]?.name || msg.name || msg.card_id;
-          pushEvent(`AI 获得卡牌：${aiName}`, "rogue", true);
+          pushEvent(`AI 获得卡牌：${aiName}`, "rogue", false);
           break;
         }
         case "rogue_seal_update": {
@@ -391,7 +437,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
         case "rogue_event": {
           const rendered = formatEventMessage(pack, msg.msg, msg.key, msg.params);
-          pushEvent(rendered, "rogue", true);
+          const eventCardId =
+            typeof msg.params?.card === "string"
+              ? msg.params.card
+              : gameRef.current?.rogue_card ?? null;
+          showCardBanner(eventCardId, rendered, "trigger", 2600);
+          pushEvent(rendered, "rogue", false);
           break;
         }
         case "ai_move": {
@@ -409,11 +460,25 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
         case "card_impact": {
           setLastImpact(msg);
+          setImpactPopup(msg);
+          if (impactPopupTimerRef.current !== null) {
+            window.clearTimeout(impactPopupTimerRef.current);
+          }
+          impactPopupTimerRef.current = window.setTimeout(() => {
+            setImpactPopup(null);
+            impactPopupTimerRef.current = null;
+          }, 2800);
           break;
         }
         case "card_evolved": {
           setEvolvedBanner({ card_id: msg.card_id, level: msg.level });
-          window.setTimeout(() => setEvolvedBanner(null), 4000);
+          if (evolvedTimerRef.current !== null) {
+            window.clearTimeout(evolvedTimerRef.current);
+          }
+          evolvedTimerRef.current = window.setTimeout(() => {
+            setEvolvedBanner(null);
+            evolvedTimerRef.current = null;
+          }, 3400);
           break;
         }
         case "quickthink_armed": {
@@ -444,10 +509,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const sock = new GameSocket(gameId, handleMsg, setSocketStatus);
     socketRef.current = sock;
     return () => {
+      if (cardBannerTimerRef.current !== null) window.clearTimeout(cardBannerTimerRef.current);
+      if (impactPopupTimerRef.current !== null) window.clearTimeout(impactPopupTimerRef.current);
+      if (evolvedTimerRef.current !== null) window.clearTimeout(evolvedTimerRef.current);
       sock.close();
       socketRef.current = null;
     };
-  }, [gameId, pushEvent]);
+  }, [gameId, pushEvent, showCardBanner]);
 
   // QuickThink prompt reporting & countdown ticker
   useEffect(() => {
@@ -786,6 +854,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     pendingPoint,
     quickthinkLeft,
     lastImpact,
+    impactPopup,
+    cardBanner,
     evolvedBanner,
     events,
     toasts,

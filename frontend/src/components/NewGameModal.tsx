@@ -2,12 +2,12 @@ import { useState } from "react";
 import type { BoardSize, GameMode, NewGameOptions, StoneColor } from "../contracts/protocol";
 import { useGame } from "../state/gameStore";
 
-const MODE_OPTIONS: { id: GameMode; title: string; sub: string; needsEngine: boolean }[] = [
-  { id: "rogue", title: "肉鸽对战 AI", sub: "3选1 卡牌强化 + AI 博弈", needsEngine: true },
-  { id: "challenge", title: "5 关闯关构筑", sub: "递进卡牌构筑 + 套装羁绊", needsEngine: true },
-  { id: "normal", title: "标准围棋", sub: "纯粹对弈 + 多档难度", needsEngine: true },
-  { id: "study", title: "AI 学习观战", sub: "黑白双 AI 实时读盘推演", needsEngine: true },
-  { id: "two_player", title: "本地双人对弈", sub: "面对面手谈（离线可用）", needsEngine: false }
+const MODE_OPTIONS: { id: GameMode; title: string; needsEngine: boolean }[] = [
+  { id: "rogue", title: "肉鸽对战 AI", needsEngine: true },
+  { id: "challenge", title: "5 关闯关", needsEngine: true },
+  { id: "normal", title: "标准围棋", needsEngine: true },
+  { id: "study", title: "AI 观战", needsEngine: true },
+  { id: "two_player", title: "本地双人", needsEngine: false }
 ];
 
 const DIFFICULTIES = [
@@ -80,15 +80,15 @@ export function NewGameModal() {
     >
       <div className="modal-card modal-lg" data-testid="new-game-modal" role="dialog">
         <div className="modal-head">
-          <div>
+          <div className="modal-head-inline">
             <h2>开始新对局</h2>
-            <p className="modal-sub">
+            <span className={`head-status-chip ${noKataGo ? "is-off" : status?.katago_ready ? "is-ok" : "is-busy"}`}>
               {noKataGo
-                ? "当前处于无引擎离线模式，可使用「本地双人对弈」体验完整抽卡与对弈。"
+                ? "离线双人"
                 : status?.katago_ready
-                  ? `引擎已就绪 · ${status.engine_backend || "KataGo"} (${status.engine_model || "Analysis"})`
-                  : "KataGo 分析引擎初始化中，AI 对局会在就绪后自动开始。"}
-            </p>
+                  ? `${status.engine_backend || "KataGo"} 就绪`
+                  : "引擎加载中"}
+            </span>
           </div>
           {game && (
             <button className="modal-close" onClick={() => setNewGameOpen(false)} type="button">
@@ -110,7 +110,6 @@ export function NewGameModal() {
                   type="button"
                 >
                   <div className="mode-title">{item.title}</div>
-                  <div className="mode-sub">{item.sub}</div>
                 </button>
               );
             })}
@@ -179,7 +178,7 @@ export function NewGameModal() {
                 <label>AI 镜像肉鸽</label>
                 <label className="switch-inline">
                   <input checked={aiRogue} onChange={(e) => setAiRogue(e.target.checked)} type="checkbox" />
-                  <span>允许 AI 也抽取一张肉鸽卡</span>
+                  <span>AI 同步抽卡</span>
                 </label>
               </div>
             )}
@@ -194,7 +193,7 @@ export function NewGameModal() {
                     onChange={(e) => setTwoPlayerRogue(e.target.checked)}
                     type="checkbox"
                   />
-                  <span>双人手谈开始前抽取一张趣味肉鸽卡</span>
+                  <span>开局抽卡</span>
                 </label>
               </div>
             )}
@@ -205,7 +204,7 @@ export function NewGameModal() {
             onClick={() => setShowAdvanced((v) => !v)}
             type="button"
           >
-            {showAdvanced ? "▾ 收起高级规则与段位设置" : "▸ 展开高级规则与 AI 设置"}
+            {showAdvanced ? "▾ 高级设置" : "▸ 高级设置"}
           </button>
 
           {showAdvanced && (
@@ -213,8 +212,8 @@ export function NewGameModal() {
               <div className="setup-field">
                 <label>规则</label>
                 <select onChange={(e) => setRules(e.target.value as "chinese" | "japanese")} value={rules}>
-                  <option value="chinese">中国规则 (数子)</option>
-                  <option value="japanese">日本规则 (数目)</option>
+                  <option value="chinese">中国规则</option>
+                  <option value="japanese">日本规则</option>
                 </select>
               </div>
               <div className="setup-field">
@@ -231,7 +230,7 @@ export function NewGameModal() {
               <div className="setup-field">
                 <label>让子</label>
                 <select onChange={(e) => setHandicap(Number(e.target.value))} value={handicap}>
-                  <option value={0}>分先 (无让子)</option>
+                  <option value={0}>分先</option>
                   {[2, 3, 4, 5, 6, 7, 8, 9].map((h) => (
                     <option key={h} value={h}>
                       让 {h} 子
@@ -268,9 +267,6 @@ export function NewGameModal() {
         </div>
 
         <div className="modal-foot">
-          {noKataGo && mode !== "two_player" && (
-            <span className="warn-note">无引擎模式仅可启动本地双人对弈</span>
-          )}
           <button
             className="btn-launch"
             data-testid="start-game-submit-btn"
@@ -278,7 +274,7 @@ export function NewGameModal() {
             onClick={handleLaunch}
             type="button"
           >
-            开始对局
+            {noKataGo && mode !== "two_player" ? "仅支持本地双人" : "开始对局"}
           </button>
         </div>
       </div>

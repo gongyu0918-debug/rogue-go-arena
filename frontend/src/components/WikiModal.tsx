@@ -47,12 +47,9 @@ export function WikiModal() {
     >
       <div className="modal-card modal-xl" data-testid="wiki-modal" role="dialog">
         <div className="modal-head">
-          <div>
-            <h2>
-              {uiLabel(settings.locale, "wiki")} · {Object.keys(catalogCards).length} 张肉鸽卡牌
-            </h2>
-            <p className="modal-sub">支持按名称、效果或流派快速检索全部 Rogue 卡牌。</p>
-          </div>
+          <h2>
+            {uiLabel(settings.locale, "wiki")} · {Object.keys(catalogCards).length}
+          </h2>
           <button className="modal-close" onClick={() => setWikiOpen(false)} type="button">
             ✕
           </button>
@@ -62,7 +59,7 @@ export function WikiModal() {
           <input
             className="wiki-search"
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索卡牌名称或描述..."
+            placeholder="搜索卡牌..."
             type="search"
             value={query}
           />
@@ -92,7 +89,6 @@ export function WikiModal() {
               <div className="wiki-card-body">
                 <div className="wiki-card-top">
                   <strong>{card.name}</strong>
-                  <span className="draft-tag">{card.category}</span>
                 </div>
                 <p>{card.desc}</p>
               </div>

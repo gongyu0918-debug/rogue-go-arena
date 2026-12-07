@@ -17,12 +17,19 @@ export function GameOverModal() {
   const canAdvanceChallenge = Boolean(
     game?.challenge_beta && isPlayerWin && (game.challenge_stage || 1) < 5
   );
-  const title =
+  const winnerTitle =
     gameOverInfo.winner === "B"
       ? "黑棋获胜"
       : gameOverInfo.winner === "W"
         ? "白棋获胜"
         : "平局";
+  const reasonTag =
+    gameOverInfo.reason === "resign"
+      ? "认输"
+      : gameOverInfo.reason === "timeout"
+        ? "超时"
+        : "";
+  const title = reasonTag ? `${winnerTitle} · ${reasonTag}` : winnerTitle;
 
   return (
     <div className="modal-backdrop" data-testid="game-over-backdrop">
@@ -33,18 +40,11 @@ export function GameOverModal() {
             ✕
           </button>
         </div>
-        <div className="modal-body gameover-body">
-          {gameOverInfo.score && <div className="gameover-score tabular">{gameOverInfo.score}</div>}
-          <p className="modal-sub">
-            {gameOverInfo.reason === "resign"
-              ? "一方认输结束本局。"
-              : gameOverInfo.reason === "double_pass"
-                ? "双方连续虚手，完成终局结算。"
-                : gameOverInfo.reason === "timeout"
-                  ? "超时判负。"
-                  : "终局数目完成。"}
-          </p>
-        </div>
+        {gameOverInfo.score && (
+          <div className="modal-body gameover-body">
+            <div className="gameover-score tabular">{gameOverInfo.score}</div>
+          </div>
+        )}
         <div className="modal-foot gameover-actions">
           {canAdvanceChallenge && (
             <button className="btn-launch" onClick={proceedNextChallengeStage} type="button">

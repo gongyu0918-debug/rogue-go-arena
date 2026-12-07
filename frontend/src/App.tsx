@@ -1,5 +1,6 @@
 import { BoardCanvas } from "./board/BoardCanvas";
 import { CardDraftModal } from "./components/CardDraftModal";
+import { CardFxOverlay } from "./components/CardFxOverlay";
 import { ConfirmMoveBar } from "./components/ConfirmMoveBar";
 import { GameOverModal } from "./components/GameOverModal";
 import { MobileDock } from "./components/MobileDock";
@@ -73,7 +74,7 @@ export function App() {
             </>
           ) : (
             <span className="mobile-strip-empty">
-              {game ? (game.two_player ? "本地双人对弈" : "标准对弈") : "准备开始对局"}
+              {game ? (game.two_player ? "本地双人" : "标准对弈") : "待开局"}
             </span>
           )}
         </div>
@@ -83,7 +84,7 @@ export function App() {
           ) : analysis?.analysis_ready ? (
             <span>黑胜率 {Math.round(analysis.winrate * 100)}%</span>
           ) : (
-            <span>详情 ▾</span>
+            <span>菜单 ▾</span>
           )}
         </div>
       </button>
@@ -114,6 +115,7 @@ export function App() {
             theme={settings.theme}
             topMoves={reviewIndex === null ? analysis?.top_moves ?? [] : []}
           />
+          <CardFxOverlay />
           <ReviewBar />
         </section>
 

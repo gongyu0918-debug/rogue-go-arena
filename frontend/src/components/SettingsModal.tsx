@@ -141,7 +141,7 @@ export function SettingsModal() {
             </div>
             {gpu && (
               <div className="engine-gpu-line">
-                算力设备：{gpu.name} · {gpu.tier_label}
+                {gpu.name} · {gpu.tier_label}
               </div>
             )}
             <div className="engine-actions">
@@ -168,27 +168,23 @@ export function SettingsModal() {
             </div>
           </div>
 
-          <div className="setting-block lan-box">
-            <label>{uiLabel(settings.locale, "lanShare")}</label>
-            {lanUrls.length > 0 ? (
-              lanUrls.map((url) => (
+          {lanUrls.length > 0 && (
+            <div className="setting-block lan-box">
+              <label>{uiLabel(settings.locale, "lanShare")}</label>
+              {lanUrls.map((url) => (
                 <div className="lan-row" key={url}>
                   <code>{url}</code>
                   <button className="mini-btn" onClick={() => void copyUrl(url)} type="button">
                     {copiedUrl === url ? uiLabel(settings.locale, "copied") : uiLabel(settings.locale, "copy")}
                   </button>
                 </div>
-              ))
-            ) : (
-              <p className="modal-sub">
-                使用 <code>--host 0.0.0.0</code> 启动服务后，可在同一 Wi-Fi 下用手机扫码或打开局域网地址游弈。
-              </p>
-            )}
-          </div>
+              ))}
+            </div>
+          )}
 
           <div className="setting-footer-links">
             <a className="top-btn" href="/card-editor" rel="noopener noreferrer" target="_blank">
-              打开卡库 & 数值平衡实验室 (/card-editor) ↗
+              卡库实验室 ↗
             </a>
           </div>
         </div>
