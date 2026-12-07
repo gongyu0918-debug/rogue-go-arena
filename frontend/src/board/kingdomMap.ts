@@ -37,6 +37,51 @@ interface RoadSpline {
   side: 1 | -1;
 }
 
+interface PersistedSettlement {
+  id: string;
+  x: number;
+  y: number;
+  kind: "city" | "port_city" | "port";
+  tier: 1 | 2 | 3;
+  side: 1 | -1;
+  nameZh: string;
+  nameEn: string;
+  suburbCells: Point[];
+}
+
+interface PersistedRoad {
+  key: string;
+  idA: string;
+  idB: string;
+  side: 1 | -1;
+  gridPath: Point[];
+  tier: 1 | 2 | 3;
+  roadSeed: number;
+}
+
+interface PersistedRegionLabel {
+  id: string;
+  seq: number;
+  side: 1 | -1;
+  anchorX: number;
+  anchorY: number;
+  nameZh: string;
+  nameEn: string;
+}
+
+interface KingdomWorldState {
+  settlements: Map<string, PersistedSettlement>;
+  roads: Map<string, PersistedRoad>;
+  regionLabels: Map<string, PersistedRegionLabel>;
+  usedCityNamesZh: Set<string>;
+  usedCityNamesEn: Set<string>;
+  usedPortNamesZh: Set<string>;
+  usedPortNamesEn: Set<string>;
+  usedRegionNamesZh: Set<string>;
+  usedRegionNamesEn: Set<string>;
+  nextSeq: number;
+}
+
 interface RiverBridge {
   x: number;
   y: number;
@@ -95,6 +140,91 @@ const EN_PORT_CITIES = [
 ];
 
 const _riverCache = new Map<string, RiverPath[]>();
+const _worldCache = new Map<string, KingdomWorldState>();
+
+export function clearKingdomWorldCache(): void {
+  _worldCache.clear();
+}
+
+/**
+ * Light Schmitt-trigger hysteresis: keeps existing settlements, roads, and region labels
+ * stable against mild (+/-0.08) ownership estimation wobble near 0.34, while allowing any cell
+ * that drops toward neutral (< 0.24) or flips to the opponent (< 0) to cleanly drop & evict.
+ */
+export function stabilizeTerritoryField(
+  field: number[][],
+  boardSize: number,
+  mapSeed: number
+): number[][] {
+  const world = _worldCache.get(`${mapSeed}:${boardSize}`);
+  if (!world || (world.settlements.size === 0 && world.roads.size === 0 && world.regionLabels.size === 0)) {
+    return field;
+  }
+  let cloned: number[][] | null = null;
+  const boostCell = (x: number, y: number, side: 1 | -1) => {
+    const val = (cloned ?? field)[y]?.[x] ?? 0;
+    if (val * side >= 0.24 && Math.abs(val) < 0.34) {
+      if (!cloned) cloned = field.map((row) => row.slice());
+      cloned[y][x] = side * 0.36;
+    }
+  };
+  for (const s of world.settlements.values()) {
+    boostCell(s.x, s.y, s.side);
+    for (const sc of s.suburbCells) boostCell(sc.x, sc.y, s.side);
+  }
+  for (const r of world.roads.values()) {
+    for (const gp of r.gridPath) boostCell(gp.x, gp.y, r.side);
+  }
+  for (const rl of world.regionLabels.values()) {
+    boostCell(rl.anchorX, rl.anchorY, rl.side);
+  }
+  return cloned ?? field;
+}
+
+function createEmptyWorldState(): KingdomWorldState {
+  return {
+    settlements: new Map(),
+    roads: new Map(),
+    regionLabels: new Map(),
+    usedCityNamesZh: new Set(),
+    usedCityNamesEn: new Set(),
+    usedPortNamesZh: new Set(),
+    usedPortNamesEn: new Set(),
+    usedRegionNamesZh: new Set(),
+    usedRegionNamesEn: new Set(),
+    nextSeq: 1
+  };
+}
+
+function getOrResetWorldState(mapSeed: number, boardSize: number, board: number[][]): KingdomWorldState {
+  let totalStones = 0;
+  for (let y = 0; y < boardSize && totalStones === 0; y += 1) {
+    const row = board[y];
+    if (!row) continue;
+    for (let x = 0; x < boardSize; x += 1) {
+      if ((row[x] ?? 0) !== 0) {
+        totalStones = 1;
+        break;
+      }
+    }
+  }
+  const cacheKey = `${mapSeed}:${boardSize}`;
+  if (totalStones === 0) {
+    const fresh = createEmptyWorldState();
+    _worldCache.set(cacheKey, fresh);
+    return fresh;
+  }
+  let world = _worldCache.get(cacheKey);
+  if (!world) {
+    if (_worldCache.size >= 8) {
+      const oldest = _worldCache.keys().next().value;
+      if (oldest !== undefined) _worldCache.delete(oldest);
+    }
+    world = createEmptyWorldState();
+    _worldCache.set(cacheKey, world);
+  }
+  return world;
+}
 
 function keyOf(x: number, y: number): string {
   return `${x},${y}`;
@@ -933,15 +1063,30 @@ function pickUniqueName(
   return fallback;
 }
 
-function buildRegionName(
+function pickUniqueDualName(
+  poolZh: string[],
+  poolEn: string[],
+  usedZh: Set<string>,
+  usedEn: Set<string>,
+  x: number,
+  y: number,
+  salt: number
+): { nameZh: string; nameEn: string } {
+  return {
+    nameZh: pickUniqueName(poolZh, usedZh, x, y, salt),
+    nameEn: pickUniqueName(poolEn, usedEn, x, y, salt)
+  };
+}
+
+function buildRegionDualName(
   reg: KingdomRegion,
   anchor: Point,
   boardSize: number,
   rivers: RiverPath[],
   mapSeed: number,
-  isZh: boolean,
-  used: Set<string>
-): string {
+  usedZh: Set<string>,
+  usedEn: Set<string>
+): { nameZh: string; nameEn: string } {
   const mid = (boardSize - 1) * 0.5;
   const dx = (anchor.x - mid) / Math.max(1, mid);
   const dy = (anchor.y - mid) / Math.max(1, mid);
@@ -958,36 +1103,36 @@ function buildRegionName(
   const ewEn = dx < -0.26 ? "Western" : dx > 0.26 ? "Eastern" : "";
   const dirEn = [nsEn, ewEn].filter(Boolean).join(" ");
 
-  let candidates: string[];
-  if (isZh) {
-    if (!dirZh) {
-      candidates = hasRiver
-        ? ["中央河谷", "中央领地", "中州川原", "中腹王土"]
-        : ["中央领地", "中腹王土", "中央高原", "中州腹地"];
-    } else if (touchesCoast && hasRiver) {
-      candidates = [`${dirZh}河口平原`, `${dirZh}海岸河谷`, `${dirZh}水泽领地`];
-    } else if (touchesCoast) {
-      candidates = [`${dirZh}海岸低地`, `${dirZh}海湾平原`, `${dirZh}岬角领地`, `${dirZh}临海高地`];
-    } else if (hasRiver) {
-      candidates = [`${dirZh}岸河谷`, `${dirZh}川泽平原`, `${dirZh}水乡领地`];
-    } else {
-      candidates = [`${dirZh}境高地`, `${dirZh}域平原`, `${dirZh}麓王土`, `${dirZh}塞领地`];
-    }
+  let candidatesZh: string[];
+  let candidatesEn: string[];
+
+  if (!dirZh) {
+    candidatesZh = hasRiver
+      ? ["中央河谷", "中央领地", "中州川原", "中腹王土"]
+      : ["中央领地", "中腹王土", "中央高原", "中州腹地"];
+  } else if (touchesCoast && hasRiver) {
+    candidatesZh = [`${dirZh}河口平原`, `${dirZh}海岸河谷`, `${dirZh}水泽领地`];
+  } else if (touchesCoast) {
+    candidatesZh = [`${dirZh}海岸低地`, `${dirZh}海湾平原`, `${dirZh}岬角领地`, `${dirZh}临海高地`];
+  } else if (hasRiver) {
+    candidatesZh = [`${dirZh}岸河谷`, `${dirZh}川泽平原`, `${dirZh}水乡领地`];
   } else {
-    if (!dirEn) {
-      candidates = hasRiver
-        ? ["Central Valley", "Heartland Basin", "Central Crownlands"]
-        : ["Central Heartland", "High Crownlands", "Midland Reach"];
-    } else if (touchesCoast) {
-      candidates = [`${dirEn} Coast`, `${dirEn} Bay Lowlands`, `${dirEn} Reach`];
-    } else if (hasRiver) {
-      candidates = [`${dirEn} River Vale`, `${dirEn} Floodplain`, `${dirEn} Basin`];
-    } else {
-      candidates = [`${dirEn} Highlands`, `${dirEn} March`, `${dirEn} Plains`];
-    }
+    candidatesZh = [`${dirZh}境高地`, `${dirZh}域平原`, `${dirZh}麓王土`, `${dirZh}塞领地`];
   }
 
-  return pickUniqueName(candidates, used, anchor.x, anchor.y, mapSeed + reg.seed + 881);
+  if (!dirEn) {
+    candidatesEn = hasRiver
+      ? ["Central Valley", "Heartland Basin", "Central Crownlands"]
+      : ["Central Heartland", "High Crownlands", "Midland Reach"];
+  } else if (touchesCoast) {
+    candidatesEn = [`${dirEn} Coast`, `${dirEn} Bay Lowlands`, `${dirEn} Reach`];
+  } else if (hasRiver) {
+    candidatesEn = [`${dirEn} River Vale`, `${dirEn} Floodplain`, `${dirEn} Basin`];
+  } else {
+    candidatesEn = [`${dirEn} Highlands`, `${dirEn} March`, `${dirEn} Plains`];
+  }
+
+  return pickUniqueDualName(candidatesZh, candidatesEn, usedZh, usedEn, anchor.x, anchor.y, mapSeed + 881);
 }
 
 function findRegionPath(
@@ -1115,15 +1260,98 @@ export function planKingdomScene(
 ): KingdomScene {
   const { pad, cell } = metrics;
   const regions = extractRegions(field, territoryAge, boardSize);
+  const world = getOrResetWorldState(mapSeed, boardSize, board);
   const isZh = locale === "zh-CN" || locale === "zh-TW" || locale === "ja-JP";
-  const usedCityNames = new Set<string>();
-  const usedPortNames = new Set<string>();
-  const usedRegionNames = new Set<string>();
-  const claimedSuburbs = new Set<string>();
-  const settlements: Settlement[] = [];
-  const roads: RoadSpline[] = [];
-  const bridges: RiverBridge[] = [];
-  const labels: CartoLabel[] = [];
+  const minCityArea = boardSize <= 9 ? 4 : 5;
+  const minRegionLabelArea = boardSize <= 9 ? 7 : boardSize <= 13 ? 10 : 12;
+
+  const regionByCell = new Map<string, number>();
+  for (let rIdx = 0; rIdx < regions.length; rIdx += 1) {
+    for (const c of regions[rIdx].cells) {
+      regionByCell.set(keyOf(c.x, c.y), rIdx);
+    }
+  }
+
+  // 1. Prune ONLY settlements whose territory changed hands or turned neutral
+  const settlementsByRegion = new Map<number, PersistedSettlement[]>();
+  for (const [id, s] of world.settlements) {
+    const rIdx = regionByCell.get(keyOf(s.x, s.y));
+    if (rIdx === undefined || regions[rIdx].side !== s.side) {
+      world.settlements.delete(id);
+      continue;
+    }
+    const bucket = settlementsByRegion.get(rIdx);
+    if (bucket) bucket.push(s);
+    else settlementsByRegion.set(rIdx, [s]);
+  }
+
+  // Rebuild used name sets cleanly from surviving settlements so evicted names become reusable
+  world.usedCityNamesZh.clear();
+  world.usedCityNamesEn.clear();
+  world.usedPortNamesZh.clear();
+  world.usedPortNamesEn.clear();
+  for (const s of world.settlements.values()) {
+    if (s.kind === "city") {
+      world.usedCityNamesZh.add(s.nameZh);
+      world.usedCityNamesEn.add(s.nameEn);
+    } else {
+      world.usedPortNamesZh.add(s.nameZh);
+      world.usedPortNamesEn.add(s.nameEn);
+    }
+  }
+
+  // 2. Prune roads whose endpoints died or whose path crossed neutralized / enemy-captured cells
+  for (const [key, road] of world.roads) {
+    const sA = world.settlements.get(road.idA);
+    const sB = world.settlements.get(road.idB);
+    if (!sA || !sB || sA.side !== road.side || sB.side !== road.side) {
+      world.roads.delete(key);
+      continue;
+    }
+    const rIdxA = regionByCell.get(keyOf(sA.x, sA.y));
+    const rIdxB = regionByCell.get(keyOf(sB.x, sB.y));
+    if (rIdxA === undefined || rIdxA !== rIdxB) {
+      world.roads.delete(key);
+      continue;
+    }
+    const regionSet = regions[rIdxA].cellSet;
+    const intact = road.gridPath.every((gp) => regionSet.has(keyOf(gp.x, gp.y)));
+    if (!intact) {
+      world.roads.delete(key);
+    }
+  }
+
+  // 3. Prune region labels whose anchor flipped/neutralized; deduplicate merged regions
+  const regionLabelByRegion = new Map<number, PersistedRegionLabel>();
+  for (const [id, rl] of world.regionLabels) {
+    const rIdx = regionByCell.get(keyOf(rl.anchorX, rl.anchorY));
+    if (
+      rIdx === undefined ||
+      regions[rIdx].side !== rl.side ||
+      regions[rIdx].cells.length < minRegionLabelArea - 2
+    ) {
+      world.regionLabels.delete(id);
+      continue;
+    }
+    const existing = regionLabelByRegion.get(rIdx);
+    if (existing) {
+      if (rl.seq < existing.seq) {
+        world.regionLabels.delete(existing.id);
+        regionLabelByRegion.set(rIdx, rl);
+      } else {
+        world.regionLabels.delete(id);
+      }
+    } else {
+      regionLabelByRegion.set(rIdx, rl);
+    }
+  }
+
+  world.usedRegionNamesZh.clear();
+  world.usedRegionNamesEn.clear();
+  for (const rl of world.regionLabels.values()) {
+    world.usedRegionNamesZh.add(rl.nameZh);
+    world.usedRegionNamesEn.add(rl.nameEn);
+  }
 
   const riverScreenSegs: { ax: number; ay: number; bx: number; by: number; widthPx: number }[] = [];
   for (const r of rivers) {
@@ -1141,12 +1369,35 @@ export function planKingdomScene(
     }
   }
 
+  const claimedSuburbs = new Set<string>();
+  for (const s of world.settlements.values()) {
+    claimedSuburbs.add(keyOf(s.x, s.y));
+    const rIdx = regionByCell.get(keyOf(s.x, s.y));
+    if (rIdx === undefined) continue;
+    const regSet = regions[rIdx].cellSet;
+    s.suburbCells = s.suburbCells.filter(
+      (sc) =>
+        regSet.has(keyOf(sc.x, sc.y)) &&
+        (board[sc.y]?.[sc.x] ?? 0) === 0 &&
+        riverDistanceAtGrid(sc.x, sc.y, rivers) >= 0.44
+    );
+    for (const sc of s.suburbCells) {
+      claimedSuburbs.add(keyOf(sc.x, sc.y));
+    }
+  }
+
+  const settlements: Settlement[] = [];
+  const roads: RoadSpline[] = [];
+  const bridges: RiverBridge[] = [];
+  const labels: CartoLabel[] = [];
+
   for (let rIdx = 0; rIdx < regions.length; rIdx += 1) {
     const region = regions[rIdx];
     const area = region.cells.length;
-    const regSettlements: Settlement[] = [];
+    const regPersisted = settlementsByRegion.get(rIdx) ?? [];
+
     const farFromReg = (x: number, y: number, minDist: number) =>
-      regSettlements.every((s) => Math.hypot(s.x - x, s.y - y) >= minDist);
+      regPersisted.every((s) => Math.hypot(s.x - x, s.y - y) >= minDist);
 
     const emptyOpenCountAt = (cx: number, cy: number, radius = 2) => {
       let count = 0;
@@ -1179,220 +1430,341 @@ export function planKingdomScene(
       return cnt > 0 ? sum / cnt : 0;
     };
 
-    // 1. Coastal Ports & Port Cities
-    if (area >= 4) {
-      const coastal = region.cells
-        .filter((pt) => pt.x === 0 || pt.y === 0 || pt.x === boardSize - 1 || pt.y === boardSize - 1)
-        .sort((a, b) => {
-          const scorePort = (p: Point) => {
-            const empty = (board[p.y]?.[p.x] ?? 0) === 0 ? 4 : 0;
-            const rDist = riverDistanceAtGrid(p.x, p.y, rivers);
-            const estuary = rDist >= 0.4 && rDist <= 2.2 ? 2.4 : 0;
-            return empty + estuary + hash2d(p.x, p.y, region.seed + mapSeed + 19);
-          };
-          return scorePort(b) - scorePort(a);
-        });
-
-      const maxPorts = area >= 20 ? 2 : 1;
-      for (const pt of coastal) {
-        if (regSettlements.length >= maxPorts) break;
-        if (!farFromReg(pt.x, pt.y, 4)) continue;
-        const openAround = emptyOpenCountAt(pt.x, pt.y, 1);
-        const localAge = localAgeAt(pt.x, pt.y);
-        const isPortCity = (area >= 9 || localAge >= 5) && openAround >= 2;
-        const tier: 1 | 2 | 3 = isPortCity
-          ? area >= 22 && localAge >= 8 && openAround >= 3
-            ? 3
-            : 2
-          : 1;
-        const name = pickUniqueName(
-          isZh ? ZH_PORT_CITIES : EN_PORT_CITIES,
-          usedPortNames,
-          pt.x,
-          pt.y,
-          mapSeed + 401
-        );
-        regSettlements.push({
-          id: `p-${rIdx}-${pt.x}-${pt.y}`,
-          x: pt.x,
-          y: pt.y,
-          kind: isPortCity ? "port_city" : "port",
-          tier,
-          side: region.side,
-          name,
-          suburbCells: []
-        });
-      }
-    }
-
-    // 2. Inland Cities biased toward rivers & abundant surrounding empty cells
-    const minCityArea = boardSize <= 9 ? 4 : 5;
-    if (area >= minCityArea) {
-      const candidates = region.cells
-        .filter((pt) => (board[pt.y]?.[pt.x] ?? 0) === 0)
-        .sort((a, b) => {
-          const scoreCity = (p: Point) => {
-            const rDist = riverDistanceAtGrid(p.x, p.y, rivers);
-            const riverScore =
-              rDist < 0.42 ? -6 : rDist <= 1.9 ? 2.9 * (1 - (rDist - 0.42) / 1.55) : 0;
-            const open = emptyOpenCountAt(p.x, p.y, 2);
-            let orth = 0;
-            for (const [dx, dy] of [
-              [1, 0],
-              [-1, 0],
-              [0, 1],
-              [0, -1]
-            ]) {
-              if (region.cellSet.has(keyOf(p.x + dx, p.y + dy))) orth += 1;
-            }
-            return open * 0.95 + riverScore + orth * 0.5 + hash2d(p.x, p.y, region.seed + mapSeed + 71) * 0.45;
-          };
-          return scoreCity(b) - scoreCity(a);
-        });
-
-      const desiredCities = Math.min(4, 1 + Math.floor((area - minCityArea) / (boardSize <= 9 ? 7 : 11)));
-      let citiesAdded = 0;
-      for (const pt of candidates) {
-        if (citiesAdded >= desiredCities) break;
-        if (!farFromReg(pt.x, pt.y, boardSize <= 9 ? 2.5 : 3.2)) continue;
-        const open = emptyOpenCountAt(pt.x, pt.y, 2);
-        const age = localAgeAt(pt.x, pt.y);
+    // Monotonic upgrades for already-persisted settlements in this region (positions/names locked!)
+    let existingPortsCount = 0;
+    let existingCitiesCount = 0;
+    for (const s of regPersisted) {
+      if (s.kind === "port" || s.kind === "port_city") {
+        existingPortsCount += 1;
+        const openAround = emptyOpenCountAt(s.x, s.y, 1);
+        const localAge = localAgeAt(s.x, s.y);
+        const computedPortCity = (area >= 9 || localAge >= 5) && openAround >= 2;
+        if (s.kind === "port" && computedPortCity) {
+          s.kind = "port_city";
+        }
+        const computedTier: 1 | 2 | 3 =
+          s.kind === "port_city" ? (area >= 22 && localAge >= 8 && openAround >= 3 ? 3 : 2) : 1;
+        if (computedTier > s.tier) s.tier = computedTier;
+      } else {
+        existingCitiesCount += 1;
+        const open = emptyOpenCountAt(s.x, s.y, 2);
+        const age = localAgeAt(s.x, s.y);
         const growth = open * 1.15 + age * 0.85 + area * 0.16;
-        const tier: 1 | 2 | 3 =
+        const computedTier: 1 | 2 | 3 =
           open >= 5 && (age >= 9 || growth >= 19)
             ? 3
             : open >= 2 && (age >= 4 || growth >= 10)
               ? 2
               : 1;
-        const pool =
-          region.side === 1
-            ? isZh
-              ? ZH_BLACK_CITIES
-              : EN_BLACK_CITIES
-            : isZh
-              ? ZH_WHITE_CITIES
-              : EN_WHITE_CITIES;
-        const name = pickUniqueName(pool, usedCityNames, pt.x, pt.y, mapSeed + 911);
-        regSettlements.push({
-          id: `c-${rIdx}-${pt.x}-${pt.y}`,
-          x: pt.x,
-          y: pt.y,
-          kind: "city",
-          tier,
-          side: region.side,
-          name,
-          suburbCells: []
-        });
-        citiesAdded += 1;
+        if (computedTier > s.tier) s.tier = computedTier;
       }
     }
 
-    // Reserve settlement anchors before assigning expanding suburb districts
-    for (const s of regSettlements) {
-      claimedSuburbs.add(keyOf(s.x, s.y));
+    // 4a. Spawn NEW Coastal Ports & Port Cities only into remaining open port capacity
+    if (area >= 4) {
+      const maxPorts = area >= 20 ? 2 : 1;
+      if (existingPortsCount < maxPorts) {
+        const coastal = region.cells
+          .filter(
+            (pt) =>
+              (pt.x === 0 || pt.y === 0 || pt.x === boardSize - 1 || pt.y === boardSize - 1) &&
+              (board[pt.y]?.[pt.x] ?? 0) === 0
+          )
+          .sort((a, b) => {
+            const scorePort = (p: Point) => {
+              const rDist = riverDistanceAtGrid(p.x, p.y, rivers);
+              const estuary = rDist >= 0.4 && rDist <= 2.2 ? 2.4 : 0;
+              return estuary + hash2d(p.x, p.y, mapSeed + 19);
+            };
+            return scorePort(b) - scorePort(a);
+          });
+
+        for (const pt of coastal) {
+          if (existingPortsCount >= maxPorts) break;
+          if (claimedSuburbs.has(keyOf(pt.x, pt.y))) continue;
+          if (!farFromReg(pt.x, pt.y, 4)) continue;
+          const openAround = emptyOpenCountAt(pt.x, pt.y, 1);
+          const localAge = localAgeAt(pt.x, pt.y);
+          const isPortCity = (area >= 9 || localAge >= 5) && openAround >= 2;
+          const tier: 1 | 2 | 3 = isPortCity
+            ? area >= 22 && localAge >= 8 && openAround >= 3
+              ? 3
+              : 2
+            : 1;
+          const names = pickUniqueDualName(
+            ZH_PORT_CITIES,
+            EN_PORT_CITIES,
+            world.usedPortNamesZh,
+            world.usedPortNamesEn,
+            pt.x,
+            pt.y,
+            mapSeed + 401
+          );
+          const spawned: PersistedSettlement = {
+            id: `s-${world.nextSeq++}`,
+            x: pt.x,
+            y: pt.y,
+            kind: isPortCity ? "port_city" : "port",
+            tier,
+            side: region.side,
+            nameZh: names.nameZh,
+            nameEn: names.nameEn,
+            suburbCells: []
+          };
+          world.settlements.set(spawned.id, spawned);
+          regPersisted.push(spawned);
+          claimedSuburbs.add(keyOf(pt.x, pt.y));
+          existingPortsCount += 1;
+        }
+      }
     }
 
-    // 3. Assign multi-cell suburban expansion districts to Lv.2 & Lv.3 cities & port cities
-    for (const s of regSettlements) {
+    // 4b. Spawn NEW Inland Cities biased toward rivers & surrounding open space
+    if (area >= minCityArea) {
+      const desiredCities = Math.min(4, 1 + Math.floor((area - minCityArea) / (boardSize <= 9 ? 7 : 11)));
+      if (existingCitiesCount < desiredCities) {
+        const candidates = region.cells
+          .filter((pt) => (board[pt.y]?.[pt.x] ?? 0) === 0 && !claimedSuburbs.has(keyOf(pt.x, pt.y)))
+          .sort((a, b) => {
+            const scoreCity = (p: Point) => {
+              const rDist = riverDistanceAtGrid(p.x, p.y, rivers);
+              const riverScore =
+                rDist < 0.42 ? -6 : rDist <= 1.9 ? 2.9 * (1 - (rDist - 0.42) / 1.55) : 0;
+              const open = emptyOpenCountAt(p.x, p.y, 2);
+              let orth = 0;
+              for (const [dx, dy] of [
+                [1, 0],
+                [-1, 0],
+                [0, 1],
+                [0, -1]
+              ]) {
+                if (region.cellSet.has(keyOf(p.x + dx, p.y + dy))) orth += 1;
+              }
+              return open * 0.95 + riverScore + orth * 0.5 + hash2d(p.x, p.y, mapSeed + 71) * 0.45;
+            };
+            return scoreCity(b) - scoreCity(a);
+          });
+
+        for (const pt of candidates) {
+          if (existingCitiesCount >= desiredCities) break;
+          if (!farFromReg(pt.x, pt.y, boardSize <= 9 ? 2.5 : 3.2)) continue;
+          const open = emptyOpenCountAt(pt.x, pt.y, 2);
+          const age = localAgeAt(pt.x, pt.y);
+          const growth = open * 1.15 + age * 0.85 + area * 0.16;
+          const tier: 1 | 2 | 3 =
+            open >= 5 && (age >= 9 || growth >= 19)
+              ? 3
+              : open >= 2 && (age >= 4 || growth >= 10)
+                ? 2
+                : 1;
+          const names = pickUniqueDualName(
+            region.side === 1 ? ZH_BLACK_CITIES : ZH_WHITE_CITIES,
+            region.side === 1 ? EN_BLACK_CITIES : EN_WHITE_CITIES,
+            world.usedCityNamesZh,
+            world.usedCityNamesEn,
+            pt.x,
+            pt.y,
+            mapSeed + 911
+          );
+          const spawned: PersistedSettlement = {
+            id: `s-${world.nextSeq++}`,
+            x: pt.x,
+            y: pt.y,
+            kind: "city",
+            tier,
+            side: region.side,
+            nameZh: names.nameZh,
+            nameEn: names.nameEn,
+            suburbCells: []
+          };
+          world.settlements.set(spawned.id, spawned);
+          regPersisted.push(spawned);
+          claimedSuburbs.add(keyOf(pt.x, pt.y));
+          existingCitiesCount += 1;
+        }
+      }
+    }
+
+    // 5. Monotonically expand suburb cottages in place without reshuffling already built cells
+    for (const s of regPersisted) {
       const maxSuburbs =
         s.kind === "port_city" ? (s.tier >= 3 ? 3 : 2) : s.tier === 3 ? 6 : s.tier === 2 ? 3 : 0;
-      if (maxSuburbs === 0) continue;
-      const maxRadius = s.tier === 3 ? 2.15 : 1.48;
-      const nearby = region.cells
-        .filter((pt) => {
-          const k = keyOf(pt.x, pt.y);
-          if (claimedSuburbs.has(k)) return false;
-          if ((board[pt.y]?.[pt.x] ?? 0) !== 0) return false;
-          const d = Math.hypot(pt.x - s.x, pt.y - s.y);
-          if (d <= 0.1 || d > maxRadius) return false;
-          return riverDistanceAtGrid(pt.x, pt.y, rivers) >= 0.44;
-        })
-        .sort((a, b) => {
-          const da = Math.hypot(a.x - s.x, a.y - s.y) + hash2d(a.x, a.y, mapSeed) * 0.25;
-          const db = Math.hypot(b.x - s.x, b.y - s.y) + hash2d(b.x, b.y, mapSeed) * 0.25;
-          return da - db;
-        })
-        .slice(0, maxSuburbs);
+      if (s.suburbCells.length < maxSuburbs) {
+        const needed = maxSuburbs - s.suburbCells.length;
+        const maxRadius = s.tier === 3 ? 2.15 : 1.48;
+        const additions = region.cells
+          .filter((pt) => {
+            const k = keyOf(pt.x, pt.y);
+            if (claimedSuburbs.has(k)) return false;
+            if ((board[pt.y]?.[pt.x] ?? 0) !== 0) return false;
+            const d = Math.hypot(pt.x - s.x, pt.y - s.y);
+            if (d <= 0.1 || d > maxRadius) return false;
+            return riverDistanceAtGrid(pt.x, pt.y, rivers) >= 0.44;
+          })
+          .sort((a, b) => {
+            const da = Math.hypot(a.x - s.x, a.y - s.y) + hash2d(a.x, a.y, mapSeed) * 0.25;
+            const db = Math.hypot(b.x - s.x, b.y - s.y) + hash2d(b.x, b.y, mapSeed) * 0.25;
+            return da - db;
+          })
+          .slice(0, needed);
 
-      for (const sc of nearby) {
-        claimedSuburbs.add(keyOf(sc.x, sc.y));
-        s.suburbCells.push(sc);
+        for (const sc of additions) {
+          claimedSuburbs.add(keyOf(sc.x, sc.y));
+          s.suburbCells.push(sc);
+        }
       }
+
+      settlements.push({
+        id: s.id,
+        x: s.x,
+        y: s.y,
+        kind: s.kind,
+        tier: s.tier,
+        side: s.side,
+        name: isZh ? s.nameZh : s.nameEn,
+        suburbCells: s.suburbCells.slice()
+      });
     }
 
-    settlements.push(...regSettlements);
+    // 6. Incremental Winding Inter-City Roads & River Bridges (existing roads never change path!)
+    if (regPersisted.length >= 2) {
+      const settleIds = new Set(regPersisted.map((s) => s.id));
+      const regionRoads: PersistedRoad[] = [];
+      const parent = new Map<string, string>();
+      for (const s of regPersisted) parent.set(s.id, s.id);
+      const findRoot = (id: string): string => {
+        let cur = id;
+        while (parent.get(cur) !== cur) {
+          cur = parent.get(cur) ?? cur;
+        }
+        return cur;
+      };
+      const unionRoot = (a: string, b: string) => {
+        const ra = findRoot(a);
+        const rb = findRoot(b);
+        if (ra !== rb) parent.set(rb, ra);
+      };
 
-    // 4. Winding inter-city roads (MST + 1 optional scenic loop) & road-tier upgrades
-    if (regSettlements.length >= 2) {
-      const connected = [0];
-      const remaining = new Set(regSettlements.map((_, i) => i).filter((i) => i !== 0));
-      const edges: [number, number][] = [];
+      for (const road of world.roads.values()) {
+        if (settleIds.has(road.idA) && settleIds.has(road.idB)) {
+          regionRoads.push(road);
+          unionRoot(road.idA, road.idB);
+        }
+      }
 
-      while (remaining.size > 0) {
-        let bestU = 0;
-        let bestV = 0;
+      // Connect remaining disconnected settlement components incrementally
+      let safety = regPersisted.length * 2;
+      while (safety > 0) {
+        safety -= 1;
+        let bestU: PersistedSettlement | null = null;
+        let bestV: PersistedSettlement | null = null;
         let bestDist = Infinity;
-        for (const u of connected) {
-          for (const v of remaining) {
-            const d = Math.hypot(
-              regSettlements[u].x - regSettlements[v].x,
-              regSettlements[u].y - regSettlements[v].y
-            );
+
+        for (let i = 0; i < regPersisted.length; i += 1) {
+          for (let j = i + 1; j < regPersisted.length; j += 1) {
+            const a = regPersisted[i];
+            const b = regPersisted[j];
+            if (findRoot(a.id) === findRoot(b.id)) continue;
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
             if (d < bestDist) {
               bestDist = d;
-              bestU = u;
-              bestV = v;
+              bestU = a;
+              bestV = b;
             }
           }
         }
-        remaining.delete(bestV);
-        connected.push(bestV);
-        edges.push([bestU, bestV]);
+        if (!bestU || !bestV) break;
+
+        const [idA, idB] = bestU.id < bestV.id ? [bestU.id, bestV.id] : [bestV.id, bestU.id];
+        const u = bestU.id === idA ? bestU : bestV;
+        const v = bestU.id === idA ? bestV : bestU;
+        const gridPath = findRegionPath(region, board, u, v);
+        if (gridPath.length < 2) break;
+
+        const roadSeed =
+          (mapSeed ^ Math.imul(u.x * 131 + u.y, 2654435761) ^ Math.imul(v.x * 197 + v.y, 2246822519)) | 0;
+        const newRoad: PersistedRoad = {
+          key: `${idA}|${idB}`,
+          idA,
+          idB,
+          side: region.side,
+          gridPath,
+          tier: Math.max(u.tier, v.tier) as 1 | 2 | 3,
+          roadSeed
+        };
+        world.roads.set(newRoad.key, newRoad);
+        regionRoads.push(newRoad);
+        unionRoot(idA, idB);
       }
 
-      if (regSettlements.length >= 4) {
-        let loopPair: [number, number] | null = null;
+      // Add 1 optional scenic loop edge ONLY if >= 4 settlements and currently strictly a spanning tree
+      if (regPersisted.length >= 4 && regionRoads.length === regPersisted.length - 1) {
+        let loopPair: [PersistedSettlement, PersistedSettlement] | null = null;
         let bestLoopD = Infinity;
-        for (let i = 0; i < regSettlements.length; i += 1) {
-          for (let j = i + 1; j < regSettlements.length; j += 1) {
-            const exists = edges.some(([a, b]) => (a === i && b === j) || (a === j && b === i));
-            if (exists) continue;
-            const d = Math.hypot(
-              regSettlements[i].x - regSettlements[j].x,
-              regSettlements[i].y - regSettlements[j].y
-            );
+        for (let i = 0; i < regPersisted.length; i += 1) {
+          for (let j = i + 1; j < regPersisted.length; j += 1) {
+            const a = regPersisted[i];
+            const b = regPersisted[j];
+            const [idA, idB] = a.id < b.id ? [a.id, b.id] : [b.id, a.id];
+            const rKey = `${idA}|${idB}`;
+            if (world.roads.has(rKey)) continue;
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
             if (d < bestLoopD && d <= 8) {
               bestLoopD = d;
-              loopPair = [i, j];
+              loopPair = [a.id === idA ? a : b, a.id === idA ? b : a];
             }
           }
         }
-        if (loopPair) edges.push(loopPair);
+        if (loopPair) {
+          const [u, v] = loopPair;
+          const gridPath = findRegionPath(region, board, u, v);
+          if (gridPath.length >= 2) {
+            const roadSeed =
+              (mapSeed ^ Math.imul(u.x * 131 + u.y, 2654435761) ^ Math.imul(v.x * 197 + v.y, 2246822519)) | 0;
+            const loopRoad: PersistedRoad = {
+              key: `${u.id}|${v.id}`,
+              idA: u.id,
+              idB: v.id,
+              side: region.side,
+              gridPath,
+              tier: Math.max(u.tier, v.tier) as 1 | 2 | 3,
+              roadSeed
+            };
+            world.roads.set(loopRoad.key, loopRoad);
+            regionRoads.push(loopRoad);
+          }
+        }
       }
 
-      for (const [ui, vi] of edges) {
-        const u = regSettlements[ui];
-        const v = regSettlements[vi];
-        const gridPath = findRegionPath(region, board, u, v);
-        if (gridPath.length < 2) continue;
+      // Render & monotonically upgrade surviving roads + compute river bridges
+      for (const road of regionRoads) {
+        const u = world.settlements.get(road.idA);
+        const v = world.settlements.get(road.idB);
+        if (!u || !v) continue;
 
         let ageSum = 0;
-        for (const gp of gridPath) {
+        for (const gp of road.gridPath) {
           ageSum += territoryAge[gp.y]?.[gp.x] ?? 0;
         }
-        const pathAge = ageSum / gridPath.length;
+        const pathAge = ageSum / road.gridPath.length;
         const maxEndpointTier = Math.max(u.tier, v.tier) as 1 | 2 | 3;
-        const roadTier: 1 | 2 | 3 =
+        const computedRoadTier: 1 | 2 | 3 =
           u.tier >= 2 && v.tier >= 2 && pathAge >= 10
             ? 3
             : maxEndpointTier === 1 && pathAge >= 5
               ? 2
               : maxEndpointTier;
+        if (computedRoadTier > road.tier) road.tier = computedRoadTier;
 
-        const screenPts = buildWindingRoadScreenPoints(gridPath, metrics, mapSeed + region.seed, u, v);
-        roads.push({ screenPts, tier: roadTier, side: region.side });
+        const screenPts = buildWindingRoadScreenPoints(
+          road.gridPath,
+          metrics,
+          road.roadSeed,
+          { ...u, name: isZh ? u.nameZh : u.nameEn },
+          { ...v, name: isZh ? v.nameZh : v.nameEn }
+        );
+        roads.push({ screenPts, tier: road.tier, side: region.side });
 
-        // Find exact intersections between this winding road & persistent rivers -> Bridges!
         for (let i = 0; i < screenPts.length - 1; i += 1) {
           const rA = screenPts[i];
           const rB = screenPts[i + 1];
@@ -1403,7 +1775,7 @@ export function planKingdomScene(
             const minSep = Math.max(8, cell * 0.6);
             const existing = bridges.find((br) => Math.hypot(br.x - hit.x, br.y - hit.y) < minSep);
             if (existing) {
-              if (roadTier > existing.tier) existing.tier = roadTier;
+              if (road.tier > existing.tier) existing.tier = road.tier;
               continue;
             }
             bridges.push({
@@ -1411,15 +1783,15 @@ export function planKingdomScene(
               y: hit.y,
               angle,
               span: Math.max(seg.widthPx * 2.5, cell * 0.48),
-              tier: roadTier
+              tier: road.tier
             });
           }
         }
       }
     }
 
-    // 5. Settlement & Region Labels (keep edge port labels slightly inland on parchment)
-    for (const s of regSettlements) {
+    // 7. Settlement Labels & Persistent Region Labels
+    for (const s of regPersisted) {
       const sizePx = Math.max(9.5, Math.min(12.2, cell * (s.tier >= 3 ? 0.34 : 0.31)));
       let lx = pad + s.x * cell;
       let ly = pad + s.y * cell + cell * 0.62;
@@ -1430,7 +1802,7 @@ export function planKingdomScene(
         else if (s.x === boardSize - 1) lx -= cell * 0.44;
       }
       labels.push({
-        text: s.name,
+        text: isZh ? s.nameZh : s.nameEn,
         x: lx,
         y: ly,
         kind: s.kind === "city" ? "city" : "port",
@@ -1440,8 +1812,8 @@ export function planKingdomScene(
       });
     }
 
-    const minRegionLabelArea = boardSize <= 9 ? 7 : boardSize <= 13 ? 10 : 12;
-    if (area >= minRegionLabelArea) {
+    let persistedLabel = regionLabelByRegion.get(rIdx);
+    if (!persistedLabel && area >= minRegionLabelArea) {
       let sumX = 0;
       let sumY = 0;
       for (const c of region.cells) {
@@ -1449,13 +1821,12 @@ export function planKingdomScene(
         sumY += c.y;
       }
       const centroid = { x: sumX / area, y: sumY / area };
-      // Pick clearest cell near centroid furthest from settlement anchors & board stones
       let bestAnchor = region.cells[0];
       let bestScore = -Infinity;
       for (const c of region.cells) {
         const distCentroid = Math.hypot(c.x - centroid.x, c.y - centroid.y);
         let minSettDist = Infinity;
-        for (const s of regSettlements) {
+        for (const s of regPersisted) {
           const sd = Math.hypot(c.x - s.x, c.y - s.y);
           if (sd < minSettDist) minSettDist = sd;
         }
@@ -1466,12 +1837,36 @@ export function planKingdomScene(
           bestAnchor = c;
         }
       }
-      const rawName = buildRegionName(region, bestAnchor, boardSize, rivers, mapSeed, isZh, usedRegionNames);
+      const dual = buildRegionDualName(
+        region,
+        bestAnchor,
+        boardSize,
+        rivers,
+        mapSeed,
+        world.usedRegionNamesZh,
+        world.usedRegionNamesEn
+      );
+      const seq = world.nextSeq++;
+      persistedLabel = {
+        id: `rl-${seq}`,
+        seq,
+        side: region.side,
+        anchorX: bestAnchor.x,
+        anchorY: bestAnchor.y,
+        nameZh: dual.nameZh,
+        nameEn: dual.nameEn
+      };
+      world.regionLabels.set(persistedLabel.id, persistedLabel);
+      regionLabelByRegion.set(rIdx, persistedLabel);
+    }
+
+    if (persistedLabel) {
+      const rawName = isZh ? persistedLabel.nameZh : persistedLabel.nameEn;
       const spacedName = isZh ? rawName.split("").join(" ") : rawName.toUpperCase();
       labels.push({
         text: spacedName,
-        x: pad + bestAnchor.x * cell,
-        y: pad + bestAnchor.y * cell,
+        x: pad + persistedLabel.anchorX * cell,
+        y: pad + persistedLabel.anchorY * cell,
         kind: "region",
         side: region.side,
         fontSize: Math.max(11.5, Math.min(16.5, cell * 0.44)),
@@ -1934,7 +2329,7 @@ export function drawKingdomFeaturesUnderStones(
       if ((board[pt.y]?.[pt.x] ?? 0) !== 0) continue;
       if (occupiedKeys.has(keyOf(pt.x, pt.y))) continue;
       if (riverDistanceAtGrid(pt.x, pt.y, scene.rivers) < 0.55) continue;
-      if (hash2d(pt.x, pt.y, region.seed + mapSeed + 311) < 0.15) {
+      if (hash2d(pt.x, pt.y, mapSeed + 311) < 0.15) {
         drawMicroTerrain(ctx, pad + pt.x * cell, pad + pt.y * cell, cell, region.side);
       }
     }

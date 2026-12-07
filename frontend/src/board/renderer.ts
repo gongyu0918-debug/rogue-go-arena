@@ -10,6 +10,7 @@ import {
   isFrontierStone,
   planKingdomScene,
   resolveTerritoryField,
+  stabilizeTerritoryField,
   type KingdomScene,
   type Point
 } from "./kingdomMap";
@@ -248,7 +249,8 @@ export function renderGoBoard(
     isKingdomBoard || isKingdomHeatmap ? getOpeningRivers(boardSize, state.mapSeed) : [];
 
   if (isKingdomHeatmap) {
-    kingdomField = resolveTerritoryField(state.board, boardSize, state.ownership);
+    const rawField = resolveTerritoryField(state.board, boardSize, state.ownership);
+    kingdomField = stabilizeTerritoryField(rawField, boardSize, state.mapSeed);
     drawKingdomTerritoryLayer(
       ctx,
       metrics,
