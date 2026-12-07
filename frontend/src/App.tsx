@@ -1,4 +1,5 @@
 import { BoardCanvas } from "./board/BoardCanvas";
+import { resolveZoneKind } from "./board/zoneEffects";
 import { CardDraftModal } from "./components/CardDraftModal";
 import { CardFxOverlay } from "./components/CardFxOverlay";
 import { ConfirmMoveBar } from "./components/ConfirmMoveBar";
@@ -49,6 +50,8 @@ export function App() {
   const activeCardText = activeCardId
     ? getCardText(localePack, activeCardId, catalogCards[activeCardId])
     : null;
+  const rogueZoneKind = resolveZoneKind([...(game?.challenge_cards ?? []), game?.rogue_card]);
+  const aiRogueZoneKind = resolveZoneKind([game?.ai_rogue_card]);
 
   return (
     <div className="app-shell">
@@ -99,6 +102,7 @@ export function App() {
         <section className="board-column">
           <BoardCanvas
             aiRogueSealPoints={reviewIndex === null ? game?.ai_rogue_seal_points ?? [] : []}
+            aiRogueZoneKind={aiRogueZoneKind}
             board={displayedBoard}
             boardSize={reviewIndex !== null ? reviewSize : game?.size ?? 19}
             exchangeSource={exchangeFrom}
@@ -114,6 +118,8 @@ export function App() {
             pendingPoint={pendingPoint}
             puppetTarget={reviewIndex === null ? game?.rogue_puppet_target ?? null : null}
             rogueSealPoints={reviewIndex === null ? game?.rogue_seal_points ?? [] : []}
+            rogueZoneKind={rogueZoneKind}
+            targetingMode={targetingMode}
             showCoords={settings.showCoords}
             showHints={settings.showHints}
             showMoveNumbers={settings.showMoveNumbers}

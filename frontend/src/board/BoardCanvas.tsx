@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { BoardTheme, LocaleCode, OwnershipStyle, StoneColor, TopMove } from "../contracts/protocol";
+import type {
+  BoardTheme,
+  LocaleCode,
+  OwnershipStyle,
+  StoneColor,
+  TargetingMode,
+  TopMove
+} from "../contracts/protocol";
 import { gtpToCoord } from "./coordinates";
 import { nearestPoint, type BoardHit } from "./input";
 import { getBoardCssSize, getMetrics } from "./metrics";
 import { renderGoBoard } from "./renderer";
+import type { ZoneKind } from "./zoneEffects";
 
 interface BoardCanvasProps {
   board: number[][];
@@ -25,6 +33,9 @@ interface BoardCanvasProps {
   topMoves: TopMove[];
   rogueSealPoints: [number, number][];
   aiRogueSealPoints: [number, number][];
+  rogueZoneKind: ZoneKind;
+  aiRogueZoneKind: ZoneKind;
+  targetingMode: TargetingMode;
   josekiTargets: [number, number][];
   josekiDone: boolean;
   puppetTarget: [number, number] | null;
@@ -54,6 +65,9 @@ export function BoardCanvas({
   topMoves,
   rogueSealPoints,
   aiRogueSealPoints,
+  rogueZoneKind,
+  aiRogueZoneKind,
+  targetingMode,
   josekiTargets,
   josekiDone,
   puppetTarget,
@@ -118,6 +132,9 @@ export function BoardCanvas({
         topMoves,
         rogueSealPoints,
         aiRogueSealPoints,
+        rogueZoneKind,
+        aiRogueZoneKind,
+        targetingMode,
         josekiTargets,
         josekiDone,
         puppetTarget,
@@ -143,6 +160,9 @@ export function BoardCanvas({
     pendingPoint,
     puppetTarget,
     rogueSealPoints,
+    rogueZoneKind,
+    aiRogueZoneKind,
+    targetingMode,
     showCoords,
     showHints,
     showMoveNumbers,

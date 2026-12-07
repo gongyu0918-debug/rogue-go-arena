@@ -1,10 +1,23 @@
 import { getCardText } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
+const THEMED_BANNER_CARDS = new Set([
+  "blackhole",
+  "golden_corner",
+  "fog",
+  "seal",
+  "erosion"
+]);
+
 export function CardFxOverlay() {
   const { cardBanner, impactPopup, evolvedBanner, catalogCards, localePack } = useGame();
 
   if (!cardBanner && !impactPopup && !evolvedBanner) return null;
+
+  const bannerThemeClass =
+    cardBanner?.cardId && THEMED_BANNER_CARDS.has(cardBanner.cardId)
+      ? `fx-card-theme--${cardBanner.cardId}`
+      : "";
 
   const impactCardName = impactPopup?.card_id
     ? getCardText(localePack, impactPopup.card_id, catalogCards[impactPopup.card_id]).name
@@ -28,7 +41,7 @@ export function CardFxOverlay() {
     <div aria-live="polite" className="board-fx-overlay">
       {cardBanner && (
         <div
-          className={`fx-card-float fx-card-float--${cardBanner.kind}`}
+          className={`fx-card-float fx-card-float--${cardBanner.kind} ${bannerThemeClass}`.trim()}
           key={cardBanner.id}
         >
           <span aria-hidden="true" className="fx-card-ring" />

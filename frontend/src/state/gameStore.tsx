@@ -30,12 +30,14 @@ import type {
   CatalogCardConfig,
   GameState,
   GpuInfo,
+  KomiShiftFx,
   LocaleCode,
   NewGameOptions,
   OwnershipStyle,
   RankOption,
   ServerStatus,
   StoneColor,
+  TargetingMode,
   UiSettings,
   WsIncomingMessage
 } from "../contracts/protocol";
@@ -100,7 +102,7 @@ export interface PendingOffer {
   refreshRemaining: number;
 }
 
-export type TargetingMode = "none" | "seal" | "puppet" | "exchange_from" | "exchange_to";
+export type { KomiShiftFx, TargetingMode } from "../contracts/protocol";
 
 export interface FloatingCardBanner {
   id: number;
@@ -135,6 +137,8 @@ export interface GameContextValue {
   impactPopup: CardImpactPayload | null;
   cardBanner: FloatingCardBanner | null;
   evolvedBanner: { card_id: string | null; level: number } | null;
+  initialKomi: number | null;
+  komiShiftFx: KomiShiftFx | null;
   events: EventEntry[];
   toasts: EventEntry[];
   dismissToast: (id: number) => void;
@@ -311,6 +315,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [impactPopup, setImpactPopup] = useState<CardImpactPayload | null>(null);
   const [cardBanner, setCardBanner] = useState<FloatingCardBanner | null>(null);
   const [evolvedBanner, setEvolvedBanner] = useState<{ card_id: string | null; level: number } | null>(null);
+  const [initialKomi, setInitialKomi] = useState<number | null>(null);
+  const [komiShiftFx, setKomiShiftFx] = useState<KomiShiftFx | null>(null);
   const [events, setEvents] = useState<EventEntry[]>([]);
   const [toasts, setToasts] = useState<EventEntry[]>([]);
   const [gameOverInfo, setGameOverInfo] = useState<{
@@ -358,6 +364,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const cardBannerTimerRef = useRef<number | null>(null);
   const impactPopupTimerRef = useRef<number | null>(null);
   const evolvedTimerRef = useRef<number | null>(null);
+  const komiShiftTimerRef = useRef<number | null>(null);
   const lastCapturedRef = useRef(false);
   const territorySignRef = useRef<number[][]>(createZeroMatrix(19));
   const lastAgedMoveRef = useRef<number>(-1);
@@ -497,6 +504,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
           setImpactPopup(null);
           setCardBanner(null);
           setEvolvedBanner(null);
+          setInitialKomi(msg.komi);
+          setKomiShiftFx(null);
           if (msg.type === "game_start") {
             setEvents([]);
             setToasts([]);
@@ -522,6 +531,35 @@ export function GameProvider({ children }: { children: ReactNode }) {
           ) {
             playCaptureClink();
           }
+          if (
+            prevGame &&
+            msg.move_number >= prevGame.move_number &&
+            Math.abs(msg.komi - prevGame.komi) > 0.01
+          ) {
+            const delta = Number((msg.komi - prevGame.komi).toFixed(1));
+            const hasErosion =
+              msg.rogue_card === "erosion" || (msg.challenge_cards ?? []).includes("erosion");
+            const favorable = msg.two_player
+              ? true
+              : msg.player_color === "B"
+                ? delta < 0
+                : delta > 0;
+            const shiftId = seqRef.current++;
+            setKomiShiftFx({
+              id: shiftId,
+              delta,
+              komi: msg.komi,
+              favorable,
+              cardId: hasErosion ? "erosion" : msg.rogue_card
+            });
+            if (komiShiftTimerRef.current !== null) {
+              window.clearTimeout(komiShiftTimerRef.current);
+            }
+            komiShiftTimerRef.current = window.setTimeout(() => {
+              setKomiShiftFx((prev) => (prev && prev.id === shiftId ? null : prev));
+              komiShiftTimerRef.current = null;
+            }, 2600);
+          }
           setGame(msg);
           setPendingPoint(null);
           break;
@@ -538,6 +576,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         case "rogue_card_selected": {
           setPendingOffer(null);
           setGame(msg);
+          setInitialKomi(msg.komi);
+          setKomiShiftFx(null);
           if (msg.card_id) {
             const name = getCardText(
               pack,
@@ -691,6 +731,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       if (cardBannerTimerRef.current !== null) window.clearTimeout(cardBannerTimerRef.current);
       if (impactPopupTimerRef.current !== null) window.clearTimeout(impactPopupTimerRef.current);
       if (evolvedTimerRef.current !== null) window.clearTimeout(evolvedTimerRef.current);
+      if (komiShiftTimerRef.current !== null) window.clearTimeout(komiShiftTimerRef.current);
       sock.close();
       socketRef.current = null;
     };
@@ -1125,6 +1166,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     impactPopup,
     cardBanner,
     evolvedBanner,
+    initialKomi,
+    komiShiftFx,
     events,
     toasts,
     dismissToast,

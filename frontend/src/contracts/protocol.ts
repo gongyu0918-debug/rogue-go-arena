@@ -5,6 +5,15 @@ export type BoardTheme = "kingdom" | "kaya" | "hinoki" | "walnut" | "slate";
 export type OwnershipStyle = "kingdom" | "traditional";
 export type LocaleCode = "zh-CN" | "zh-TW" | "en-US" | "ja-JP" | "ko-KR" | "fr-FR" | "de-DE";
 export type TouchConfirmMode = "auto" | "always" | "off";
+export type TargetingMode = "none" | "seal" | "puppet" | "exchange_from" | "exchange_to";
+
+export interface KomiShiftFx {
+  id: number;
+  delta: number;
+  komi: number;
+  favorable: boolean;
+  cardId: string | null;
+}
 
 export interface CardEvolution {
   level: number;

@@ -34,6 +34,8 @@ export function SidePanel() {
     events,
     quickthinkLeft,
     lastImpact,
+    initialKomi,
+    komiShiftFx,
     reviewIndex,
     setReviewStep,
     setNewGameOpen,
@@ -64,6 +66,16 @@ export function SidePanel() {
 
   const activeCardId = game?.rogue_card ?? null;
   const activeCardText = activeCardId ? getCardText(localePack, activeCardId, catalogCards[activeCardId]) : null;
+  const hasErosion = Boolean(
+    activeCardId === "erosion" || (game?.challenge_cards ?? []).includes("erosion")
+  );
+  const currentKomi = game?.komi ?? 7.5;
+  const baselineKomi = initialKomi ?? currentKomi;
+  const netKomiDelta = Number((currentKomi - baselineKomi).toFixed(1));
+  const netDeltaLabel = netKomiDelta > 0 ? `+${netKomiDelta}` : `${netKomiDelta}`;
+  const advantageShift =
+    game && !game.two_player && game.player_color === "B" ? -netKomiDelta : netKomiDelta;
+  const erosionFillPct = Math.min(50, (Math.abs(advantageShift) / 16) * 50);
   const usableSkills = listUsableSkills(game, localePack, catalogCards);
   const challengeNames = (game?.challenge_cards ?? [])
     .map((cid) => getCardText(localePack, cid, catalogCards[cid]).name)
@@ -106,7 +118,25 @@ export function SidePanel() {
                   : uiLabel(settings.locale, "aiWhite")}
             </div>
             <div className="player-sub tabular">
-              {uiLabel(settings.locale, "capShort", { n: displayedCaptures.W })} · {uiLabel(settings.locale, "komiShort", { komi: game?.komi ?? 7.5 })}
+              {uiLabel(settings.locale, "capShort", { n: displayedCaptures.W })} ·{" "}
+              <span
+                className={
+                  komiShiftFx
+                    ? `komi-readout ${komiShiftFx.favorable ? "is-gain" : "is-loss"}`
+                    : "komi-readout"
+                }
+                key={komiShiftFx ? `komi-${komiShiftFx.id}` : "komi-idle"}
+              >
+                {uiLabel(settings.locale, "komiShort", { komi: currentKomi })}
+              </span>
+              {komiShiftFx && (
+                <span
+                  className={`komi-delta-pill ${komiShiftFx.favorable ? "is-gain" : "is-loss"}`}
+                  key={`pill-${komiShiftFx.id}`}
+                >
+                  {komiShiftFx.delta > 0 ? `+${komiShiftFx.delta}` : komiShiftFx.delta}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -174,6 +204,32 @@ export function SidePanel() {
                 {formatSkillButtonText(settings.locale, skill, usableSkills.length, activeCardId)}
               </button>
             ))}
+
+            {hasErosion && (
+              <div className="erosion-strip" data-testid="erosion-strip">
+                <div className="erosion-strip-head tabular">
+                  <span>
+                    {uiLabel(settings.locale, "erosionShiftLine", {
+                      komi: currentKomi,
+                      delta: netDeltaLabel
+                    })}
+                  </span>
+                </div>
+                <div aria-hidden="true" className="erosion-bar">
+                  <span className="erosion-bar-center" />
+                  {erosionFillPct > 0 && (
+                    <span
+                      className={`erosion-bar-fill ${advantageShift >= 0 ? "is-gain" : "is-loss"}`}
+                      style={
+                        advantageShift >= 0
+                          ? { left: "50%", width: `${erosionFillPct.toFixed(1)}%` }
+                          : { left: `${(50 - erosionFillPct).toFixed(1)}%`, width: `${erosionFillPct.toFixed(1)}%` }
+                      }
+                    />
+                  )}
+                </div>
+              </div>
+            )}
 
             {lastImpact && (
               <div className="impact-strip tabular">

@@ -1,4 +1,11 @@
-import type { BoardTheme, LocaleCode, OwnershipStyle, StoneColor, TopMove } from "../contracts/protocol";
+import type {
+  BoardTheme,
+  LocaleCode,
+  OwnershipStyle,
+  StoneColor,
+  TargetingMode,
+  TopMove
+} from "../contracts/protocol";
 import { GTP_LETTERS, gtpToCoord } from "./coordinates";
 import {
   classifyKingdomStone,
@@ -15,6 +22,12 @@ import {
   type Point
 } from "./kingdomMap";
 import type { BoardMetrics } from "./metrics";
+import {
+  drawRogueZoneOverStones,
+  drawRogueZoneUnderStones,
+  drawTargetingPreview,
+  type ZoneKind
+} from "./zoneEffects";
 
 export interface BoardRenderState {
   board: number[][];
@@ -36,6 +49,9 @@ export interface BoardRenderState {
   topMoves: TopMove[];
   rogueSealPoints: [number, number][];
   aiRogueSealPoints: [number, number][];
+  rogueZoneKind: ZoneKind;
+  aiRogueZoneKind: ZoneKind;
+  targetingMode: TargetingMode;
   josekiTargets: [number, number][];
   josekiDone: boolean;
   puppetTarget: [number, number] | null;
@@ -332,29 +348,19 @@ export function renderGoBoard(
     }
   }
 
-  // Rogue board point zones
-  const drawCrossZone = (points: [number, number][], stroke: string, fill: string) => {
-    for (const [px, py] of points) {
-      const cx = pad + px * cell;
-      const cy = pad + py * cell;
-      const r = cell * 0.32;
-      ctx.fillStyle = fill;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(cx - r * 0.45, cy - r * 0.45);
-      ctx.lineTo(cx + r * 0.45, cy + r * 0.45);
-      ctx.moveTo(cx + r * 0.45, cy - r * 0.45);
-      ctx.lineTo(cx - r * 0.45, cy + r * 0.45);
-      ctx.stroke();
-    }
-  };
-
-  drawCrossZone(state.rogueSealPoints, "rgba(220, 62, 62, 0.9)", "rgba(220, 62, 62, 0.14)");
-  drawCrossZone(state.aiRogueSealPoints, "rgba(168, 85, 247, 0.9)", "rgba(168, 85, 247, 0.14)");
+  // Rogue board point zones (under stones so board grid & stones remain crisp)
+  drawRogueZoneUnderStones(ctx, metrics, state.rogueSealPoints, state.rogueZoneKind, {
+    board: state.board,
+    boardSize,
+    theme,
+    owner: "player"
+  });
+  drawRogueZoneUnderStones(ctx, metrics, state.aiRogueSealPoints, state.aiRogueZoneKind, {
+    board: state.board,
+    boardSize,
+    theme,
+    owner: "ai"
+  });
 
   if (!state.josekiDone && state.josekiTargets.length > 0) {
     ctx.strokeStyle = "rgba(32, 168, 120, 0.92)";
@@ -508,6 +514,20 @@ export function renderGoBoard(
     }
   }
 
+  // Subtle rim halo over occupied seal points
+  drawRogueZoneOverStones(ctx, metrics, state.rogueSealPoints, state.rogueZoneKind, {
+    board: state.board,
+    boardSize,
+    theme,
+    owner: "player"
+  });
+  drawRogueZoneOverStones(ctx, metrics, state.aiRogueSealPoints, state.aiRogueZoneKind, {
+    board: state.board,
+    boardSize,
+    theme,
+    owner: "ai"
+  });
+
   // Cartographic names above softened stones (Kingdom Heatmap) OR sleek dots (Traditional Heatmap)
   if (isKingdomHeatmap && kingdomScene) {
     drawKingdomCartographyLabels(ctx, metrics, kingdomScene);
@@ -553,10 +573,19 @@ export function renderGoBoard(
     });
   }
 
-  // Hover or touch pending preview stone
+  // Hover or touch pending preview (card targeting reticle OR stone ghost)
   if (state.previewPoint) {
     const { x, y, confirmPending } = state.previewPoint;
-    if (state.board[y]?.[x] === 0) {
+    if (
+      state.targetingMode === "seal" ||
+      state.targetingMode === "puppet" ||
+      state.targetingMode === "exchange_to"
+    ) {
+      if (state.targetingMode === "seal" || state.board[y]?.[x] === 0) {
+        const alreadySealed = state.rogueSealPoints.some(([sx, sy]) => sx === x && sy === y);
+        drawTargetingPreview(ctx, metrics, { x, y }, state.targetingMode, alreadySealed);
+      }
+    } else if (state.targetingMode === "none" && state.board[y]?.[x] === 0) {
       const cx = pad + x * cell;
       const cy = pad + y * cell;
       const r = stoneRadius;
