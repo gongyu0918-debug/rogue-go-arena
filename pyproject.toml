@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rogue-go-arena"
-version = "0.2.0"
+version = "0.2.1"
 description = "当围棋撞上 40 张肉鸽抽卡与王国领地海图（基于 KataGo）"
 readme = "README.md"
 license = { file = "LICENSE" }

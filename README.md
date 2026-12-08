@@ -48,9 +48,9 @@
 | 人气代表卡 | 怎么搞事 |
 | --- | --- |
 | **🌱 萌芽** | 每次提子，旁边当场白长 1 颗你的棋子 |
-| **🎭 傀儡术** | 限一次，亲手指定 AI 下一手必须落在哪儿 |
+| **🎭 傀儡术** | 限两次，亲手指定 AI 下一手必须落在哪儿 |
 | **⚡ 连击** | 限一次，一回合连下两手直接捅穿角部 |
-| **🎧 代练上号** | 召唤更强 AI 替你接管接下来 30 手 |
+| **🎧 代练上号** | 召唤更强 AI 替你接管接下来 8 手，进化后可再加 4 手 |
 | **🕳️ 三三陷阱** | AI 一点三三，你就在旁边白嫖 1 颗子 |
 | **🫀 起死回生** | 胜率跌破 26% 时拔掉对方 1 子再补你 1 子 |
 
@@ -59,7 +59,7 @@
 ## 🎮 玩法与上手
 
 - **全模式 + 手机局域网直连**：支持**肉鸽对战 AI / 5 关闯关 / 标准围棋（`9×9` `13×13` `19×19`）/ AI 观战 / 双人肉鸽**；在设置里复制局域网地址，手机浏览器免安装即可直接触控下棋，完整支持 **7 种语言**、清脆陶瓷落子音与 SGF 复盘。
-- **立刻开玩**：前往 [**GitHub Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest) 下载 **Windows** 安装包（`Rogue-Go-Arena-0.2.0-Windows-x64-Setup.exe` / 绿色版 `.zip`）或 **macOS (Apple Silicon)** 压缩包（`Rogue-Go-Arena-0.2.0-macOS-arm64.zip`）开箱即玩；也可源码运行 `npm ci --prefix frontend && npm run build --prefix frontend && python launcher.py`。
+- **立刻开玩**：前往 [**GitHub Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest) 下载 **Windows** 安装包（`Rogue-Go-Arena-0.2.1-Windows-x64-Setup.exe` / 绿色版 `.zip`）或 **macOS (Apple Silicon)** 压缩包（`Rogue-Go-Arena-0.2.1-macOS-arm64.zip`）开箱即玩；也可源码运行 `npm ci --prefix frontend && npm run build --prefix frontend && python launcher.py`。
 
 ## 📜 开源协议与致谢
 
