@@ -621,6 +621,7 @@
     "list.separator": "、"
   },
   "events": {
+    "ai.rally": "⚡ AIの反撃！あなたが{lead}目リードしているので、AIが{points|list}に{count}子追加します。この対局であと{remaining}回",
     "card.attack_first.gift": "⚔ {card|card}発動：{point}に1子プレゼント。この対局であと{remaining}回",
     "card.blackhole.sealed": "{card|card}：中央はAIが終局まで打てない領域になりました",
     "card.capture_chain.streak": "⛓ {card|card} {streak}連続：石が{count}子追加されます。この対局であと{remaining}回",
@@ -644,6 +645,7 @@
     "card.exchange.empty_target": "移動先は空点でなければなりません",
     "card.exchange.enemy_only": "{card|card}で動かせるのは相手の石だけです",
     "card.exchange.extra": "🔄 {card|card}！続けて打てます",
+    "card.exchange.illegal_target": "移動先にダメがないため、そこには動かせません",
     "card.exchange.moved": "🔄 {card|card}：相手の{from_point}の石を{to_point}へ移しました",
     "card.exchange.pick": "相手の石と、移動先の空点を選んでください",
     "card.exchange.used_up": "{card|card}は使い切りました",
@@ -692,6 +694,7 @@
     "card.tengen.first": "{card|card}：AIはまず天元に打ちます",
     "card.tengen.pull": "{card|card}の引力：AIは天元周りの5×5の菱形内にしか打てません",
     "card.time_press.rushed": "{card|card}：秒読みに追われたAIは、次善の手で妥協しました",
+    "card.twin.already_armed": "⚡ {card|card}はすでに発動済みです：次の手の後に続けて打てます",
     "card.twin.armed": "⚡ {card|card}準備完了：次の手の後、続けてもう1手打てます（残り{left}回）",
     "card.twin.extra": "⚡ {card|card}！続けて打てます",
     "card.twin.used_up": "{card|card}は使い切りました",
@@ -737,6 +740,7 @@
     "error.setup.invalid_color": "黒・白・ニギリのいずれかを選んでください",
     "error.setup.invalid_handicap": "その置き石の設定は使えません",
     "error.setup.invalid_komi": "そのコミの値は使えません",
+    "error.setup.ultimate_archived": "必殺デュエルはアーカイブされたため、現在は遊べません",
     "error.study.no_actions": "研究モードではこの操作はできません",
     "error.study.no_moves": "研究モードはAI同士の対局なので着手できません",
     "error.undo.card_disabled": "このカードでは待ったができません",
@@ -771,8 +775,6 @@
     "ultimate.wall.column": "🧱 {card|ucard}！{column}列に石が{count}子そびえ立ちます",
     "ultimate.wall.failed": "🧱 今回は{card|ucard}を築けませんでした",
     "ultimate.wall.row": "🧱 {card|ucard}！{row}段目に石が{count}子そびえ立ちます",
-    "ultimate.wildgrow.grow": "🌿 {card|ucard}！{count}子の石から新しい石が伸びました",
-    "ai.rally": "⚡ AIの反撃！あなたが{lead}目リードしているので、AIが{points|list}に{count}子追加します。この対局であと{remaining}回",
-    "error.setup.ultimate_archived": "必殺デュエルはアーカイブされたため、現在は遊べません"
+    "ultimate.wildgrow.grow": "🌿 {card|ucard}！{count}子の石から新しい石が伸びました"
   }
 }

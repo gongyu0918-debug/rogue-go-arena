@@ -621,6 +621,7 @@
     "list.separator": ", "
   },
   "events": {
+    "ai.rally": "⚡ Die KI schlägt zurück! Du führst mit {lead} {lead|pl:Punkt:Punkten}, also setzt die KI {count} {count|pl:zusätzlichen Stein:zusätzliche Steine} auf {points|list}. Noch {remaining}× in dieser Partie.",
     "card.attack_first.gift": "⚔ {card|card}: ein Stein geschenkt auf {point}. Noch {remaining}× in dieser Partie.",
     "card.blackhole.sealed": "{card|card}: Die Mitte ist für die KI die ganze Partie gesperrt.",
     "card.capture_chain.streak": "⛓ {card|card} ×{streak}: {count} {count|pl:Bonusstein fällt:Bonussteine fallen} aufs Brett. Noch {remaining}× in dieser Partie.",
@@ -644,6 +645,7 @@
     "card.exchange.empty_target": "Das Ziel muss ein freier Punkt sein.",
     "card.exchange.enemy_only": "{card|card} kann nur gegnerische Steine versetzen.",
     "card.exchange.extra": "🔄 {card|card}! Du bist noch einmal dran.",
+    "card.exchange.illegal_target": "Dieser Punkt hat keine Freiheiten — der Stein kann dort nicht hin.",
     "card.exchange.moved": "🔄 {card|card}: Der gegnerische Stein auf {from_point} steht jetzt auf {to_point}.",
     "card.exchange.pick": "Wähle einen gegnerischen Stein und dann einen freien Zielpunkt.",
     "card.exchange.used_up": "{card|card} ist aufgebraucht.",
@@ -692,6 +694,7 @@
     "card.tengen.first": "{card|card}: Die KI muss zuerst den Mittelpunkt besetzen.",
     "card.tengen.pull": "{card|card}: Die KI muss in der 5×5-Raute um den Mittelpunkt spielen.",
     "card.time_press.rushed": "{card|card}: Im Byoyomi-Stress greift die KI zu einem Ausweichzug.",
+    "card.twin.already_armed": "⚡ {card|card} ist bereits aktiv: Nach deinem nächsten Zug spielst du gleich noch einmal.",
     "card.twin.armed": "⚡ {card|card} bereit: Nach deinem nächsten Zug bist du gleich noch einmal dran. (noch {left})",
     "card.twin.extra": "⚡ {card|card}! Du bist noch einmal dran.",
     "card.twin.used_up": "{card|card} ist aufgebraucht.",
@@ -737,6 +740,7 @@
     "error.setup.invalid_color": "Bitte wähle Schwarz, Weiß oder Zufall.",
     "error.setup.invalid_handicap": "Diese Vorgabe ist ungültig.",
     "error.setup.invalid_komi": "Dieser Komi-Wert ist ungültig.",
+    "error.setup.ultimate_archived": "Das Ultimate-Duell ist archiviert und derzeit nicht verfügbar.",
     "error.study.no_actions": "Studienmodus: Die KIs spielen gegeneinander, das geht gerade nicht.",
     "error.study.no_moves": "Studienmodus: Die KIs spielen gegeneinander, du kannst keine Steine setzen.",
     "error.undo.card_disabled": "Deine Karte erlaubt kein Zurücknehmen.",
@@ -771,8 +775,6 @@
     "ultimate.wall.column": "🧱 {card|ucard}! {count} {count|pl:Stein erhebt:Steine erheben} sich in Spalte {column}.",
     "ultimate.wall.failed": "🧱 {card|ucard} kam diesmal nicht zustande.",
     "ultimate.wall.row": "🧱 {card|ucard}! {count} {count|pl:Stein erhebt:Steine erheben} sich in Reihe {row}.",
-    "ultimate.wildgrow.grow": "🌿 {card|ucard}! {count} deiner Steine {count|pl:treibt:treiben} neue Steine aus.",
-    "ai.rally": "⚡ Die KI schlägt zurück! Du führst mit {lead} {lead|pl:Punkt:Punkten}, also setzt die KI {count} {count|pl:zusätzlichen Stein:zusätzliche Steine} auf {points|list}. Noch {remaining}× in dieser Partie.",
-    "error.setup.ultimate_archived": "Das Ultimate-Duell ist archiviert und derzeit nicht verfügbar."
+    "ultimate.wildgrow.grow": "🌿 {card|ucard}! {count} deiner Steine {count|pl:treibt:treiben} neue Steine aus."
   }
 }

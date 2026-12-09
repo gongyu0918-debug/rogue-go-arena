@@ -621,6 +621,7 @@
     "list.separator": ", "
   },
   "events": {
+    "ai.rally": "⚡ L'IA contre-attaque ! Vous menez de {lead} {lead|pl:point:points}, l'IA ajoute {count} {count|pl:pierre:pierres} en {points|list}. Encore {remaining} cette partie.",
     "card.attack_first.gift": "⚔ {card|card} : une pierre offerte en {point}. Encore {remaining} cette partie.",
     "card.blackhole.sealed": "{card|card} : le centre est interdit à l'IA pour toute la partie.",
     "card.capture_chain.streak": "⛓ {card|card} ×{streak} : {count} {count|pl:pierre bonus tombe:pierres bonus tombent} sur le goban. Encore {remaining} cette partie.",
@@ -644,6 +645,7 @@
     "card.exchange.empty_target": "La cible doit être un point vide.",
     "card.exchange.enemy_only": "{card|card} ne peut déplacer que des pierres adverses.",
     "card.exchange.extra": "🔄 {card|card} ! À vous de rejouer.",
+    "card.exchange.illegal_target": "Ce point n'a aucune liberté : impossible d'y déplacer la pierre.",
     "card.exchange.moved": "🔄 {card|card} : la pierre adverse en {from_point} se retrouve en {to_point}.",
     "card.exchange.pick": "Choisissez une pierre adverse, puis un point vide où la déplacer.",
     "card.exchange.used_up": "Plus aucune utilisation de {card|card}.",
@@ -692,6 +694,7 @@
     "card.tengen.first": "{card|card} : l'IA doit d'abord jouer au point central.",
     "card.tengen.pull": "{card|card} : l'IA doit jouer dans le losange 5×5 autour du centre.",
     "card.time_press.rushed": "{card|card} : prise par le byo-yomi, l'IA se contente d'un coup de secours.",
+    "card.twin.already_armed": "⚡ {card|card} est déjà prêt : votre prochain coup vous fera rejouer.",
     "card.twin.armed": "⚡ {card|card} : après votre prochain coup, vous rejouez. (Encore {left})",
     "card.twin.extra": "⚡ {card|card} ! À vous de rejouer.",
     "card.twin.used_up": "Plus aucune utilisation de {card|card}.",
@@ -737,6 +740,7 @@
     "error.setup.invalid_color": "Choisissez Noir, Blanc ou Aléatoire.",
     "error.setup.invalid_handicap": "Ce handicap n'est pas valide.",
     "error.setup.invalid_komi": "Cette valeur de komi n'est pas valide.",
+    "error.setup.ultimate_archived": "Le duel ultime est archivé et n'est pas disponible pour le moment.",
     "error.study.no_actions": "Mode étude : les IA jouent entre elles, action indisponible.",
     "error.study.no_moves": "Mode étude : les IA jouent entre elles, vous ne pouvez pas poser de pierre.",
     "error.undo.card_disabled": "Votre carte interdit l'annulation.",
@@ -771,8 +775,6 @@
     "ultimate.wall.column": "🧱 {card|ucard} ! {count} {count|pl:pierre s'élève:pierres s'élèvent} sur la colonne {column}.",
     "ultimate.wall.failed": "🧱 {card|ucard} : pas de muraille cette fois.",
     "ultimate.wall.row": "🧱 {card|ucard} ! {count} {count|pl:pierre s'élève:pierres s'élèvent} sur la rangée {row}.",
-    "ultimate.wildgrow.grow": "🌿 {card|ucard} ! {count} de vos pierres {count|pl:fait:font} pousser de nouvelles pierres.",
-    "ai.rally": "⚡ L'IA contre-attaque ! Vous menez de {lead} {lead|pl:point:points}, l'IA ajoute {count} {count|pl:pierre:pierres} en {points|list}. Encore {remaining} cette partie.",
-    "error.setup.ultimate_archived": "Le duel ultime est archivé et n'est pas disponible pour le moment."
+    "ultimate.wildgrow.grow": "🌿 {card|ucard} ! {count} de vos pierres {count|pl:fait:font} pousser de nouvelles pierres."
   }
 }

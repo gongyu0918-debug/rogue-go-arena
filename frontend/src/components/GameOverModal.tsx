@@ -63,7 +63,23 @@ export function GameOverModal() {
           >
             {uiLabel(settings.locale, "reviewGameBtn")}
           </button>
-          <button className="act-btn act-primary" onClick={() => startNewGame(lastNewGameOpts)} type="button">
+          <button
+            className="act-btn act-primary"
+            onClick={() =>
+              startNewGame(
+                game?.challenge_beta
+                  ? {
+                      ...lastNewGameOpts,
+                      mode: "challenge",
+                      challenge_stage: 1,
+                      challenge_cards: [],
+                      challenge_refreshes: 2
+                    }
+                  : lastNewGameOpts
+              )
+            }
+            type="button"
+          >
             {uiLabel(settings.locale, "playAgainBtn")}
           </button>
         </div>

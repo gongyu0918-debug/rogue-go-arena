@@ -2697,7 +2697,7 @@
       "min": 0,
       "max": 9,
       "step": 1,
-      "value": 9
+      "value": 0
     },
     "DIFFICULTY_EASY_STONES": {
       "group": "Difficulty",
@@ -2714,7 +2714,7 @@
       "min": 0,
       "max": 9,
       "step": 1,
-      "value": 6
+      "value": 0
     },
     "DIFFICULTY_NORMAL_STONES": {
       "group": "Difficulty",
@@ -2731,7 +2731,7 @@
       "min": 0,
       "max": 9,
       "step": 1,
-      "value": 4
+      "value": 0
     },
     "DIFFICULTY_HARD_STONES": {
       "group": "Difficulty",
@@ -2748,7 +2748,7 @@
       "min": 0,
       "max": 9,
       "step": 1,
-      "value": 2
+      "value": 0
     },
     "RUN_STAGE1_AI_STONES": {
       "group": "Run",

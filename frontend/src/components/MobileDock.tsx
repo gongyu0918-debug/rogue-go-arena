@@ -3,6 +3,7 @@ import { useGame } from "../state/gameStore";
 
 export function MobileDock() {
   const {
+    status,
     game,
     settings,
     setNewGameOpen,
@@ -11,6 +12,14 @@ export function MobileDock() {
     passTurn,
     requestHint
   } = useGame();
+
+  const isObserver = Boolean(game?.ai_observer);
+  const coachBusy = !game?.two_player && (game?.rogue_coach_moves_left ?? 0) > 0;
+  const quickthinkBlocked = Boolean(
+    game && (game.rogue_card === "quickthink" || game.challenge_cards.includes("quickthink"))
+  );
+  const hintBlocked =
+    !game || game.game_over || isObserver || coachBusy || quickthinkBlocked || Boolean(status?.no_katago);
 
   return (
     <nav aria-label="Mobile controls" className="mobile-dock" data-testid="mobile-dock">
@@ -27,7 +36,7 @@ export function MobileDock() {
       <button
         className="dock-btn"
         data-testid="dock-undo-btn"
-        disabled={!game || game.moves_list.length === 0 || Boolean(game.rogue_undo_disabled)}
+        disabled={!game || game.moves_list.length === 0 || isObserver || coachBusy || Boolean(game.rogue_undo_disabled)}
         onClick={undoMove}
         type="button"
       >
@@ -38,7 +47,7 @@ export function MobileDock() {
       <button
         className="dock-btn"
         data-testid="dock-pass-btn"
-        disabled={!game || game.game_over}
+        disabled={!game || game.game_over || isObserver || coachBusy}
         onClick={passTurn}
         type="button"
       >
@@ -49,7 +58,7 @@ export function MobileDock() {
       <button
         className="dock-btn"
         data-testid="dock-hint-btn"
-        disabled={!game || game.game_over}
+        disabled={hintBlocked}
         onClick={requestHint}
         type="button"
       >

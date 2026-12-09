@@ -31,7 +31,12 @@ from app.gameplay.effect_utils import (
 from app.gameplay.move_placement import place_auxiliary_ai_move_on_board
 from app.gameplay.rogue_effects import challenge_zone_points, rogue_card_ids, rogue_has
 from app.gameplay.rogue_service import apply_player_move_effects, handle_capture_foul
-from app.gameplay.turn_modifiers import pick_fog_mask, pick_fog_point, prepare_player_turn_modifiers
+from app.gameplay.turn_modifiers import (
+    get_ai_rogue_forbidden_points,
+    pick_fog_mask,
+    pick_fog_point,
+    prepare_player_turn_modifiers,
+)
 
 SendFn = Callable[[dict[str, Any]], Awaitable[None]]
 
@@ -499,17 +504,31 @@ async def run_coach_turn_if_needed(game: Any, send_fn: SendFn, engine: Any) -> N
         return
 
     color = game.player_color
+    forbidden = get_ai_rogue_forbidden_points(game) or None
     visits = max(
         gameplay_config.ROGUE_COACH_VISITS,
         compute_game_visits(game.level, len(game.moves), mode="rogue", cpu_mode=engine.cpu_only),
     )
     time_limit = min(gameplay_config.MAX_MOVE_TIME, 8.0)
-    gtp_move = await engine.choose_move(game, color, visits=visits, time_limit=time_limit, style=game.ai_style)
+    gtp_move = await engine.choose_move(
+        game,
+        color,
+        visits=visits,
+        time_limit=time_limit,
+        avoid_points=forbidden,
+        style=game.ai_style,
+    )
     if gtp_move.upper() == "RESIGN":
         gtp_move = "pass"
     coord = gtp_to_coord(gtp_move, game.size)
     if coord and game.is_ko(coord[0], coord[1], color):
-        gtp_move = await engine.choose_move(game, color, visits=visits, time_limit=3.0)
+        gtp_move = await engine.choose_move(
+            game,
+            color,
+            visits=visits,
+            time_limit=3.0,
+            avoid_points=forbidden,
+        )
         coord = gtp_to_coord(gtp_move, game.size)
 
     placement = place_auxiliary_ai_move_on_board(game, color, gtp_move, coord)
@@ -546,6 +565,16 @@ async def run_coach_turn_if_needed(game: Any, send_fn: SendFn, engine: Any) -> N
         }
     )
     await send_fn({"type": "game_state", **game.to_state()})
+
+    if game.passed["B"] and game.passed["W"]:
+        score_str = await engine.final_score(game)
+        winner = "B" if score_str.startswith("B") else "W" if score_str.startswith("W") else "draw"
+        game.game_over = True
+        game.winner = winner
+        await send_fn(
+            {"type": "game_over", "winner": winner, "score": score_str, "reason": "double_pass"}
+        )
+        return
 
     if game.rogue_coach_moves_left == 0 and not game.rogue_coach_bonus_checked:
         game.rogue_coach_bonus_checked = True

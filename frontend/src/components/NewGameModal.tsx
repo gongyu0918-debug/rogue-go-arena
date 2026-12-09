@@ -144,7 +144,7 @@ export function NewGameModal() {
               </div>
             </div>
 
-            {mode !== "two_player" && mode !== "study" && (
+            {mode !== "two_player" && mode !== "study" && mode !== "challenge" && (
               <div className="setup-field">
                 <label>{uiLabel(settings.locale, "playAsLabel")}</label>
                 <div className="pill-group">
@@ -221,35 +221,50 @@ export function NewGameModal() {
 
           {showAdvanced && (
             <div className="advanced-box">
-              <div className="setup-field">
-                <label>{uiLabel(settings.locale, "rulesLabel")}</label>
-                <select onChange={(e) => setRules(e.target.value as "chinese" | "japanese")} value={rules}>
-                  <option value="chinese">{uiLabel(settings.locale, "rulesChinese")}</option>
-                  <option value="japanese">{uiLabel(settings.locale, "rulesJapanese")}</option>
-                </select>
-              </div>
-              <div className="setup-field">
-                <label>{uiLabel(settings.locale, "komiLabel")}</label>
-                <input
-                  max={100}
-                  min={-100}
-                  onChange={(e) => setKomi(Number(e.target.value) || 0)}
-                  step={0.5}
-                  type="number"
-                  value={komi}
-                />
-              </div>
-              <div className="setup-field">
-                <label>{uiLabel(settings.locale, "handicapLabel")}</label>
-                <select onChange={(e) => setHandicap(Number(e.target.value))} value={handicap}>
-                  <option value={0}>{uiLabel(settings.locale, "evenGame")}</option>
-                  {[2, 3, 4, 5, 6, 7, 8, 9].map((h) => (
-                    <option key={h} value={h}>
-                      {uiLabel(settings.locale, "handicapStones", { h })}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {mode !== "challenge" && (
+                <>
+                  <div className="setup-field">
+                    <label>{uiLabel(settings.locale, "rulesLabel")}</label>
+                    <select onChange={(e) => setRules(e.target.value as "chinese" | "japanese")} value={rules}>
+                      <option value="chinese">{uiLabel(settings.locale, "rulesChinese")}</option>
+                      <option value="japanese">{uiLabel(settings.locale, "rulesJapanese")}</option>
+                    </select>
+                  </div>
+                  <div className="setup-field">
+                    <label>{uiLabel(settings.locale, "komiLabel")}</label>
+                    <input
+                      max={100}
+                      min={-100}
+                      onChange={(e) => setKomi(Number(e.target.value) || 0)}
+                      step={0.5}
+                      type="number"
+                      value={komi}
+                    />
+                  </div>
+                  <div className="setup-field">
+                    <label>{uiLabel(settings.locale, "handicapLabel")}</label>
+                    <select
+                      onChange={(e) => {
+                        const nextH = Number(e.target.value);
+                        setHandicap(nextH);
+                        if (nextH >= 2 && Math.abs(komi - 7.5) < 1e-6) {
+                          setKomi(0.5);
+                        } else if (nextH === 0 && Math.abs(komi - 0.5) < 1e-6) {
+                          setKomi(7.5);
+                        }
+                      }}
+                      value={handicap}
+                    >
+                      <option value={0}>{uiLabel(settings.locale, "evenGame")}</option>
+                      {[2, 3, 4, 5, 6, 7, 8, 9].map((h) => (
+                        <option key={h} value={h}>
+                          {uiLabel(settings.locale, "handicapStones", { h })}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              )}
               <div className="setup-field">
                 <label>{uiLabel(settings.locale, "aiStyleLabel")}</label>
                 <select onChange={(e) => setAiStyle(e.target.value)} value={aiStyle}>

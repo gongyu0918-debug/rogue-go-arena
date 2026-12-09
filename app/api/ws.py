@@ -43,7 +43,6 @@ from app.gameplay.difficulty import (
     difficulty_points,
     komi_for_ai_points,
     normalize_difficulty,
-    plain_game_setup,
 )
 from app.gameplay.observer import run_ai_observer_loop
 from app.gameplay.quickthink_timer import arm_quickthink, quickthink_expired
@@ -347,15 +346,13 @@ class GameSession:
             run = run_stage_setup(challenge_stage, difficulty_points(difficulty) if difficulty else 0.0, size=size)
             handicap, komi, player_color = run.handicap, run.komi, "W"
             stage_points, chosen_points = run.stage_points, run.difficulty_points
-        elif difficulty and not manual_level:
-            if rogue_enabled:
+        elif rogue_enabled and not two_player and difficulty:
+            custom_setup = manual_level or handicap > 0 or abs(komi - 7.5) > 1e-6
+            if not custom_setup:
                 ai_color = "W" if player_color == "B" else "B"
                 chosen_points = round(difficulty_points(difficulty) * board_scale(size) * 2) / 2
                 komi = komi_for_ai_points(chosen_points, ai_color)
                 handicap = 0
-            else:
-                plain = plain_game_setup(difficulty, player_color)
-                handicap, komi, player_color = plain.handicap, plain.komi, plain.player_color
 
         ai_level_black = str(data.get("ai_level_black", level))
         if ai_level_black not in gameplay_config.RANK_VISITS and ai_level_black != gameplay_config.STANDARD_AI_LEVEL:
@@ -435,7 +432,8 @@ class GameSession:
                     }
                 )
             else:
-                await self._start_opening_turn(game)
+                if not game.rogue_waiting_seal:
+                    await self._start_opening_turn(game)
         else:
             await self._start_opening_turn(game)
 
@@ -559,13 +557,15 @@ class GameSession:
             else:
                 game.rogue_quickthink_stage = 0
 
+        skip_ai_armed = bool(game.rogue_skip_ai)
+        if skip_ai_armed:
+            game.rogue_skip_ai = False
+            game.current_player = color
+
         game.push_history()
         await self.send({"type": "game_state", **game.to_state()})
 
-        if game.rogue_skip_ai:
-            game.rogue_skip_ai = False
-            game.current_player = game.player_color
-            await self.send({"type": "game_state", **game.to_state()})
+        if skip_ai_armed:
             skip_msgs = {
                 "twin": event_text("card.twin.extra", "⚡ 双子星辰！你可以继续落子", card="twin"),
                 "exchange": event_text("card.exchange.extra", "🔄 乾坤挪移！你可以继续落子", card="exchange"),
@@ -702,25 +702,32 @@ class GameSession:
     async def handle_undo(self, data: dict[str, Any]) -> None:
         del data
         game = self.restore_game()
-        if not game or not game.moves:
+        if not game or len(game._history) <= 1:
             return
         if game.ai_observer:
             await self.send_error(event_text("error.study.no_actions", "AI 学习模式不接受人工操作"))
             return
+        if not game.two_player and rogue_has(game, "coach_mode") and game.rogue_coach_moves_left > 0:
+            await self.send_error(event_text("card.coach_mode.busy", "代练上号接管中，请等待强化 AI 完成代打", card="coach_mode"))
+            return
         if rogue_has(game, "no_regret") or rogue_has(game, "quickthink"):
             await self.send_error(event_text("error.undo.card_disabled", "这张卡会禁用悔棋"))
             return
-        if game.challenge_beta:
-            if challenge_remaining(game, "undo") <= 0:
-                await self.send_error(event_text("error.challenge.no_undos", "测试版闯关：悔棋次数已用完"))
-                return
-            game.challenge_usage["undo"] += 1
+        if game.challenge_beta and challenge_remaining(game, "undo") <= 0:
+            await self.send_error(event_text("error.challenge.no_undos", "测试版闯关：悔棋次数已用完"))
+            return
         if not game.two_player and not await self._ensure_engine(game, "undo"):
             return
 
-        undo_count = 1 if game.two_player else (2 if len(game.moves) >= 2 else 1)
-        if not game.undo_history(undo_count):
+        undone = (
+            game.undo_history(1)
+            if game.two_player
+            else game.undo_to_player_turn(game.player_color)
+        )
+        if not undone:
             return
+        if game.challenge_beta:
+            game.challenge_usage["undo"] += 1
         game.game_over = False
         game.winner = None
         prepare_player_turn_modifiers(game)
@@ -755,6 +762,9 @@ class GameSession:
         del data
         game = self.restore_game()
         if not game:
+            return
+        if game.ai_observer:
+            await self.send_error(event_text("error.study.no_actions", "AI 学习模式不接受人工操作"))
             return
         game.game_over = True
         game.winner = game.ai_color if not game.two_player else ("W" if game.current_player == "B" else "B")
@@ -875,7 +885,8 @@ class GameSession:
                     "card_id": card_id,
                     "name": card_def["name"],
                     "icon": card_def["icon"],
-                    "waiting_seal": False,
+                    "waiting_seal": bool(game.rogue_waiting_seal),
+                    "rogue_seal_required": gameplay_config.ROGUE_SEAL_POINT_COUNT if game.rogue_waiting_seal else 0,
                     **game.to_state(),
                 }
             )
@@ -891,7 +902,7 @@ class GameSession:
             await activate_ai_rogue_card(game, self.send, ai_card_id)
 
         game.reset_history()
-        if card_id != "seal":
+        if not game.rogue_waiting_seal:
             if not game.two_player and not await self._ensure_engine(game, "rogue_select_card"):
                 return
             await self._start_opening_turn(game)
@@ -947,6 +958,7 @@ class GameSession:
                 game.rogue_seal_points = challenge_zone_points(game, game.rogue_seal_points)
             game.rogue_waiting_seal = False
             game.reset_history()
+            await self.send({"type": "game_state", **game.to_state()})
             await self.send({"type": "rogue_seal_done"})
             if not game.two_player and not await self._ensure_engine(game, "rogue_seal_done"):
                 return
@@ -992,8 +1004,16 @@ class GameSession:
         if rogue_has(game, "coach_mode") and game.rogue_coach_moves_left > 0:
             await self.send_error(event_text("card.coach_mode.busy", "代练上号接管中，请等待强化 AI 完成代打", card="coach_mode"))
             return
+        if not game.two_player and game.current_player != game.player_color:
+            await self.send_error(event_text("error.game.not_your_turn", "还没轮到你"))
+            return
         if not rogue_has(game, "twin") or game.rogue_uses.get("twin", 0) <= 0:
             await self.send_error(event_text("card.twin.used_up", "双子星辰已用完", card="twin"))
+            return
+        if game.rogue_skip_ai:
+            await self.send_error(
+                event_text("card.twin.already_armed", "⚡ 连击已激活，本手落子后即可连下第二手", card="twin")
+            )
             return
         game.rogue_uses["twin"] -= 1
         game.rogue_skip_ai = True
@@ -1016,7 +1036,7 @@ class GameSession:
         if not rogue_has(game, "exchange") or game.rogue_uses.get("exchange", 0) <= 0:
             await self.send_error(event_text("card.exchange.used_up", "乾坤挪移已用完", card="exchange"))
             return
-        if game.current_player != game.player_color:
+        if not game.two_player and game.current_player != game.player_color:
             await self.send_error(event_text("error.game.not_your_turn", "还没轮到你"))
             return
         from_pt = board_point_from_data({"x": data.get("from_x"), "y": data.get("from_y")}, game.size)
@@ -1026,16 +1046,47 @@ class GameSession:
             return
         fx, fy = from_pt
         tx, ty = to_pt
-        opp_val = 2 if game.player_color == "B" else 1
+        actor_color = game.current_player if game.two_player else game.player_color
+        opp_color = "W" if actor_color == "B" else "B"
+        opp_val = 2 if actor_color == "B" else 1
+        actor_val = 3 - opp_val
         if game.board[fy][fx] != opp_val:
             await self.send_error(event_text("card.exchange.enemy_only", "乾坤挪移只能移动对方棋子", card="exchange"))
             return
         if game.board[ty][tx] != 0:
             await self.send_error(event_text("card.exchange.empty_target", "目标位置必须是空点", card="exchange"))
             return
+
+        board_before = [row[:] for row in game.board]
+        captures_before = dict(game.captures)
+        ko_before = game.ko_point
+        captured_pts_before = list(game.last_captured_points)
+
         game.board[fy][fx] = 0
         game.board[ty][tx] = opp_val
+        captured_pts: list[tuple[int, int]] = []
+        for nx, ny in game.neighbors(tx, ty):
+            if game.board[ny][nx] == actor_val:
+                grp = game.get_group(nx, ny)
+                if grp and not game.has_liberty(grp):
+                    for gx, gy in grp:
+                        game.board[gy][gx] = 0
+                        captured_pts.append((gx, gy))
+                    game.captures[opp_color] = game.captures.get(opp_color, 0) + len(grp)
+
+        moved_group = game.get_group(tx, ty)
+        if not moved_group or not game.has_liberty(moved_group):
+            game.board = board_before
+            game.captures = captures_before
+            game.ko_point = ko_before
+            game.last_captured_points = captured_pts_before
+            await self.send_error(
+                event_text("card.exchange.illegal_target", "目标点无气，无法挪到那里", card="exchange")
+            )
+            return
+
         game.ko_point = None
+        game.last_captured_points = captured_pts
         game.rogue_uses["exchange"] -= 1
         game.push_history()
         from_gtp = coord_to_gtp(fx, fy, game.size)

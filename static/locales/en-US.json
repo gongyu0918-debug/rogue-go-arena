@@ -621,6 +621,7 @@
     "list.separator": ", "
   },
   "events": {
+    "ai.rally": "⚡ AI rally! You lead by {lead} {lead|pl:point:points}, so the AI adds {count} {count|pl:stone:stones} at {points|list}. {remaining} {remaining|pl:rally:rallies} left this game.",
     "card.attack_first.gift": "⚔ {card|card}: a free stone at {point}. {remaining} left this game.",
     "card.blackhole.sealed": "{card|card}: the center is sealed off from the AI for the whole game.",
     "card.capture_chain.streak": "⛓ {card|card} ×{streak}: {count} bonus {count|pl:stone drops:stones drop} onto the board. {remaining} left this game.",
@@ -644,6 +645,7 @@
     "card.exchange.empty_target": "The target has to be an empty point.",
     "card.exchange.enemy_only": "{card|card} can only move enemy stones.",
     "card.exchange.extra": "🔄 {card|card}! Your move again.",
+    "card.exchange.illegal_target": "That point has no liberties — the stone can't be moved there.",
     "card.exchange.moved": "🔄 {card|card}: the enemy stone on {from_point} now sits on {to_point}.",
     "card.exchange.pick": "Pick an enemy stone, then an empty point to move it to.",
     "card.exchange.used_up": "{card|card} is used up.",
@@ -692,6 +694,7 @@
     "card.tengen.first": "{card|card}: the AI must open at the center point.",
     "card.tengen.pull": "{card|card}'s pull: the AI must play inside the 5×5 diamond around the center.",
     "card.time_press.rushed": "{card|card}: in byo-yomi panic, the AI settles for a backup move.",
+    "card.twin.already_armed": "⚡ {card|card} is already armed: your next move gives you an extra turn.",
     "card.twin.armed": "⚡ {card|card} ready: after your next move you play again. ({left} left)",
     "card.twin.extra": "⚡ {card|card}! Your move again.",
     "card.twin.used_up": "{card|card} is used up.",
@@ -737,6 +740,7 @@
     "error.setup.invalid_color": "Please pick Black, White or Random.",
     "error.setup.invalid_handicap": "That handicap isn't valid.",
     "error.setup.invalid_komi": "That komi value isn't valid.",
+    "error.setup.ultimate_archived": "Ultimate Duel is archived and not available right now.",
     "error.study.no_actions": "Study mode: the AIs are playing each other, so that isn't available.",
     "error.study.no_moves": "Study mode: the AIs are playing each other, so you can't place stones.",
     "error.undo.card_disabled": "Your card doesn't allow undo.",
@@ -771,8 +775,6 @@
     "ultimate.wall.column": "🧱 {card|ucard}! {count} {count|pl:stone rises:stones rise} along column {column}.",
     "ultimate.wall.failed": "🧱 {card|ucard} failed to rise this time.",
     "ultimate.wall.row": "🧱 {card|ucard}! {count} {count|pl:stone rises:stones rise} along row {row}.",
-    "ultimate.wildgrow.grow": "🌿 {card|ucard}! {count} of your stones {count|pl:puts:put} out new shoots.",
-    "ai.rally": "⚡ AI rally! You lead by {lead} {lead|pl:point:points}, so the AI adds {count} {count|pl:stone:stones} at {points|list}. {remaining} {remaining|pl:rally:rallies} left this game.",
-    "error.setup.ultimate_archived": "Ultimate Duel is archived and not available right now."
+    "ultimate.wildgrow.grow": "🌿 {card|ucard}! {count} of your stones {count|pl:puts:put} out new shoots."
   }
 }

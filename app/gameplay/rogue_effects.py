@@ -298,6 +298,8 @@ def apply_challenge_rogue_loadout(
                 game.komi = game.komi - 7.0
             else:
                 game.komi = game.komi + 7.0
+        elif card_id == "seal":
+            game.rogue_waiting_seal = True
         elif card_id == "blackhole":
             game.rogue_seal_points.extend(
                 challenge_zone_points_fn(game, get_blackhole_points_fn(game.size))

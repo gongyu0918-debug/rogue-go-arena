@@ -20,7 +20,7 @@ import {
 } from "../api/client";
 import { playCaptureClink, playStoneSound } from "../audio/stoneSound";
 import type { BoardHit } from "../board/input";
-import { resolveTerritoryField } from "../board/kingdomMap";
+import { clearKingdomWorldCache, resolveTerritoryField } from "../board/kingdomMap";
 import type {
   AnalysisResult,
   BoardSize,
@@ -124,6 +124,7 @@ export interface GameContextValue {
   gameId: string;
   game: GameState | null;
   analysis: AnalysisResult | null;
+  reviewAnalysis: AnalysisResult | null;
   mapSeed: number;
   territoryAge: number[][];
   winrateHistory: number[];
@@ -302,6 +303,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const [game, setGame] = useState<GameState | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [reviewAnalysis, setReviewAnalysis] = useState<AnalysisResult | null>(null);
   const [mapSeed, setMapSeed] = useState<number>(() => createMapSeed());
   const [territoryAge, setTerritoryAge] = useState<number[][]>(() => createZeroMatrix(19));
   const [winrateHistory, setWinrateHistory] = useState<number[]>([]);
@@ -369,11 +371,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const territorySignRef = useRef<number[][]>(createZeroMatrix(19));
   const lastAgedMoveRef = useRef<number>(-1);
   const prevBoardSizeRef = useRef<number>(19);
+  const reviewIndexRef = useRef<number | null>(null);
 
   packRef.current = localePack;
   catalogCardsRef.current = catalogCards;
   gameRef.current = game;
   settingsRef.current = settings;
+  reviewIndexRef.current = reviewIndex;
 
   const showCardBanner = useCallback(
     (cardId: string | null, title: string, kind: "selected" | "trigger", durationMs = 2400) => {
@@ -482,8 +486,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
       switch (msg.type) {
         case "game_start":
         case "reconnected": {
+          clearKingdomWorldCache();
           setGame(msg);
           setAnalysis(null);
+          setReviewAnalysis(null);
           if (msg.type === "game_start" || prevBoardSizeRef.current !== msg.size) {
             setMapSeed(createMapSeed());
           }
@@ -517,6 +523,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
         case "game_state": {
           const prevGame = gameRef.current;
+          if (prevGame && msg.move_number < prevGame.move_number) {
+            clearKingdomWorldCache();
+          }
           const prevCaps = (prevGame?.captures.B ?? 0) + (prevGame?.captures.W ?? 0);
           const nextCaps = (msg.captures.B ?? 0) + (msg.captures.W ?? 0);
           const didCapture = nextCaps > prevCaps;
@@ -652,9 +661,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
           break;
         }
         case "analysis": {
-          setAnalysis(msg);
-          if (msg.analysis_ready) {
-            setWinrateHistory((prev) => [...prev.slice(-120), msg.winrate]);
+          if (reviewIndexRef.current !== null) {
+            setReviewAnalysis(msg);
+            clearKingdomWorldCache();
+          } else {
+            setAnalysis(msg);
+            if (msg.analysis_ready) {
+              setWinrateHistory((prev) => [...prev.slice(-120), msg.winrate]);
+            }
           }
           break;
         }
@@ -897,7 +911,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (targetingMode === "exchange_from") {
-        const oppVal = game.player_color === "B" ? 2 : 1;
+        const activeColor = game.two_player ? game.current_player : game.player_color;
+        const oppVal = activeColor === "B" ? 2 : 1;
         if (game.board[hit.y]?.[hit.x] !== oppVal) {
           pushEvent(uiLabel(settings.locale, "errPickEnemyStone"), "error", true, {
             uiKey: "errPickEnemyStone"
@@ -1057,12 +1072,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const displayedTerritoryAge = useMemo(() => {
     if (reviewIndex === null) return territoryAge;
-    const field = resolveTerritoryField(displayedBoard, reviewSize, analysis?.ownership ?? []);
+    const field = resolveTerritoryField(displayedBoard, reviewSize, reviewAnalysis?.ownership ?? []);
     return estimateMaturityAgeMatrix(displayedBoard, field, reviewSize, reviewIndex);
-  }, [analysis?.ownership, displayedBoard, reviewIndex, reviewSize, territoryAge]);
+  }, [displayedBoard, reviewAnalysis?.ownership, reviewIndex, reviewSize, territoryAge]);
 
   const setReviewStep = useCallback(
     (step: number | null) => {
+      clearKingdomWorldCache();
+      setReviewAnalysis(null);
       if (step === null) {
         if (importedSgf) setImportedSgf(null);
         setReviewIndex(null);
@@ -1093,7 +1110,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         });
         return;
       }
+      clearKingdomWorldCache();
       setImportedSgf(parsed);
+      setReviewAnalysis(null);
       setMapSeed(createMapSeed());
       setReviewIndex(parsed.moves.length);
       setNewGameOpen(false);
@@ -1153,6 +1172,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     gameId,
     game,
     analysis,
+    reviewAnalysis,
     mapSeed,
     territoryAge: displayedTerritoryAge,
     winrateHistory,

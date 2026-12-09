@@ -48,12 +48,22 @@ interface PersistedSettlement {
   suburbCells: Point[];
 }
 
+type DirCode = "" | "N" | "S" | "E" | "W" | "NE" | "NW" | "SE" | "SW";
+
+interface RegionGeoSignature {
+  dirCode: DirCode;
+  touchesCoast: boolean;
+  hasRiver: boolean;
+  isGrand: boolean;
+}
+
 interface PersistedRegionLabel {
   id: string;
   seq: number;
   side: 1 | -1;
   anchorX: number;
   anchorY: number;
+  geo: RegionGeoSignature;
   names: Record<LocaleCode, string>;
 }
 
@@ -1280,25 +1290,59 @@ function pickUniqueLocalizedNames(
   return result;
 }
 
-function buildRegionLocalizedNames(
+function classifyRegionGeography(
   reg: KingdomRegion,
-  anchor: Point,
   boardSize: number,
   rivers: RiverPath[],
-  mapSeed: number,
-  used: Record<LocaleCode, Set<string>>
-): Record<LocaleCode, string> {
+  prev?: RegionGeoSignature
+): RegionGeoSignature {
+  let sumX = 0;
+  let sumY = 0;
+  for (const p of reg.cells) {
+    sumX += p.x;
+    sumY += p.y;
+  }
+  const area = Math.max(1, reg.cells.length);
+  const meanX = sumX / area;
+  const meanY = sumY / area;
   const mid = (boardSize - 1) * 0.5;
-  const dx = (anchor.x - mid) / Math.max(1, mid);
-  const dy = (anchor.y - mid) / Math.max(1, mid);
+  const dx = (meanX - mid) / Math.max(1, mid);
+  const dy = (meanY - mid) / Math.max(1, mid);
   const touchesCoast = reg.cells.some(
     (p) => p.x === 0 || p.y === 0 || p.x === boardSize - 1 || p.y === boardSize - 1
   );
   const hasRiver = reg.cells.some((p) => riverDistanceAtGrid(p.x, p.y, rivers) <= 1.5);
+  const areaRatio = area / Math.max(1, boardSize * boardSize);
+  const isGrand = prev?.isGrand ? areaRatio >= 0.11 : areaRatio >= 0.16;
 
-  const nsKey = dy < -0.26 ? "N" : dy > 0.26 ? "S" : "";
-  const ewKey = dx < -0.26 ? "W" : dx > 0.26 ? "E" : "";
-  const dirCode = `${nsKey}${ewKey}` as "" | "N" | "S" | "E" | "W" | "NE" | "NW" | "SE" | "SW";
+  const ENTER_AXIS = 0.28;
+  const LEAVE_AXIS = 0.2;
+  const prevNs = prev?.dirCode.includes("N") ? "N" : prev?.dirCode.includes("S") ? "S" : "";
+  const prevEw = prev?.dirCode.includes("E") ? "E" : prev?.dirCode.includes("W") ? "W" : "";
+
+  let nsKey: "" | "N" | "S" = "";
+  if (dy < -ENTER_AXIS) nsKey = "N";
+  else if (dy > ENTER_AXIS) nsKey = "S";
+  else if (prevNs === "N" && dy < -LEAVE_AXIS) nsKey = "N";
+  else if (prevNs === "S" && dy > LEAVE_AXIS) nsKey = "S";
+
+  let ewKey: "" | "E" | "W" = "";
+  if (dx < -ENTER_AXIS) ewKey = "W";
+  else if (dx > ENTER_AXIS) ewKey = "E";
+  else if (prevEw === "W" && dx < -LEAVE_AXIS) ewKey = "W";
+  else if (prevEw === "E" && dx > LEAVE_AXIS) ewKey = "E";
+
+  const dirCode = `${nsKey}${ewKey}` as DirCode;
+  return { dirCode, touchesCoast, hasRiver, isGrand };
+}
+
+function buildRegionLocalizedNames(
+  anchor: Point,
+  geo: RegionGeoSignature,
+  mapSeed: number,
+  used: Record<LocaleCode, Set<string>>
+): Record<LocaleCode, string> {
+  const { dirCode, touchesCoast, hasRiver, isGrand } = geo;
 
   const dirZhS =
     dirCode === "NE"
@@ -1320,7 +1364,7 @@ function buildRegionLocalizedNames(
                     : "";
   const dirZhT = dirZhS.replace("东", "東");
   const dirJa = dirZhT;
-  const dirKo: Record<typeof dirCode, string> = {
+  const dirKo: Record<DirCode, string> = {
     "": "",
     N: "북부",
     S: "남부",
@@ -1331,7 +1375,7 @@ function buildRegionLocalizedNames(
     SE: "남동",
     SW: "남서"
   };
-  const dirEn: Record<typeof dirCode, string> = {
+  const dirEn: Record<DirCode, string> = {
     "": "",
     N: "Northern",
     S: "Southern",
@@ -1342,7 +1386,7 @@ function buildRegionLocalizedNames(
     SE: "Southeast",
     SW: "Southwest"
   };
-  const dirFr: Record<typeof dirCode, string> = {
+  const dirFr: Record<DirCode, string> = {
     "": "",
     N: "Nord",
     S: "Sud",
@@ -1353,7 +1397,7 @@ function buildRegionLocalizedNames(
     SE: "Sud-Est",
     SW: "Sud-Ouest"
   };
-  const dirDe: Record<typeof dirCode, string> = {
+  const dirDe: Record<DirCode, string> = {
     "": "",
     N: "Nord",
     S: "Süd",
@@ -1367,59 +1411,109 @@ function buildRegionLocalizedNames(
 
   const pools = {} as Record<LocaleCode, string[]>;
   if (!dirCode) {
-    pools["zh-CN"] = hasRiver
-      ? ["中央河谷", "中央领地", "中州川原", "中腹王土"]
-      : ["中央领地", "中腹王土", "中央高原", "中州腹地"];
-    pools["zh-TW"] = hasRiver
-      ? ["中央河谷", "中央領地", "中州川原", "中腹王土"]
-      : ["中央領地", "中腹王土", "中央高原", "中州腹地"];
-    pools["en-US"] = hasRiver
-      ? ["Central Valley", "Heartland Basin", "Central Crownlands"]
-      : ["Central Heartland", "High Crownlands", "Midland Reach"];
-    pools["ja-JP"] = hasRiver
-      ? ["中央渓谷", "中央領", "中州平原", "中津川原"]
-      : ["中央領", "中央高地", "中州腹地", "本丸王土"];
-    pools["ko-KR"] = hasRiver
-      ? ["중앙 하곡", "중앙 영지", "중원 평야"]
-      : ["중앙 영지", "중앙 고원", "중원 복판"];
-    pools["fr-FR"] = hasRiver
-      ? ["Val Central", "Cœur Fluvial"]
-      : ["Terres Centrales", "Haut-Domaine"];
-    pools["de-DE"] = hasRiver
-      ? ["Zentraltal", "Kronbecken"]
-      : ["Kronland", "Hochland"];
+    if (isGrand) {
+      pools["zh-CN"] = ["中央帝国", "中州皇土", "中央大领地", "九州王畿"];
+      pools["zh-TW"] = ["中央帝國", "中州皇土", "中央大領地", "九州王畿"];
+      pools["en-US"] = ["Central Empire", "Grand Crownlands", "Imperial Heartland"];
+      pools["ja-JP"] = ["中央帝国", "中州皇土", "中央大領"];
+      pools["ko-KR"] = ["중앙 제국", "중원 황토", "중앙 대영지"];
+      pools["fr-FR"] = ["Empire Central", "Grand Domaine"];
+      pools["de-DE"] = ["Zentralreich", "Großkronland"];
+    } else {
+      pools["zh-CN"] = hasRiver
+        ? ["中央河谷", "中央领地", "中州川原", "中腹王土"]
+        : ["中央领地", "中腹王土", "中央高原", "中州腹地"];
+      pools["zh-TW"] = hasRiver
+        ? ["中央河谷", "中央領地", "中州川原", "中腹王土"]
+        : ["中央領地", "中腹王土", "中央高原", "中州腹地"];
+      pools["en-US"] = hasRiver
+        ? ["Central Valley", "Heartland Basin", "Central Crownlands"]
+        : ["Central Heartland", "High Crownlands", "Midland Reach"];
+      pools["ja-JP"] = hasRiver
+        ? ["中央渓谷", "中央領", "中州平原", "中津川原"]
+        : ["中央領", "中央高地", "中州腹地", "本丸王土"];
+      pools["ko-KR"] = hasRiver
+        ? ["중앙 하곡", "중앙 영지", "중원 평야"]
+        : ["중앙 영지", "중앙 고원", "중원 복판"];
+      pools["fr-FR"] = hasRiver
+        ? ["Val Central", "Cœur Fluvial"]
+        : ["Terres Centrales", "Haut-Domaine"];
+      pools["de-DE"] = hasRiver
+        ? ["Zentraltal", "Kronbecken"]
+        : ["Kronland", "Hochland"];
+    }
   } else if (touchesCoast && hasRiver) {
-    pools["zh-CN"] = [`${dirZhS}河口平原`, `${dirZhS}海岸河谷`, `${dirZhS}水泽领地`];
-    pools["zh-TW"] = [`${dirZhT}河口平原`, `${dirZhT}海岸河谷`, `${dirZhT}水澤領地`];
-    pools["en-US"] = [`${dirEn[dirCode]} Estuary`, `${dirEn[dirCode]} Coast`, `${dirEn[dirCode]} Basin`];
-    pools["ja-JP"] = [`${dirJa}河口平野`, `${dirJa}沿岸河谷`, `${dirJa}水郷領`];
-    pools["ko-KR"] = [`${dirKo[dirCode]} 하구 평야`, `${dirKo[dirCode]} 해안 하곡`, `${dirKo[dirCode]} 수향 영지`];
-    pools["fr-FR"] = [`Estuaire ${dirFr[dirCode]}`, `Côte ${dirFr[dirCode]}`];
-    pools["de-DE"] = [`${dirDe[dirCode]}mündung`, `${dirDe[dirCode]}küste`];
+    if (isGrand) {
+      pools["zh-CN"] = [`${dirZhS}临海河国`, `${dirZhS}海疆大领`, `${dirZhS}沧溟王国`];
+      pools["zh-TW"] = [`${dirZhT}臨海河國`, `${dirZhT}海疆大領`, `${dirZhT}滄溟王國`];
+      pools["en-US"] = [`${dirEn[dirCode]} Maritime Realm`, `${dirEn[dirCode]} Grand Estuary`, `${dirEn[dirCode]} Sea Empire`];
+      pools["ja-JP"] = [`${dirJa}臨海王国`, `${dirJa}海疆大領`, `${dirJa}河海帝国`];
+      pools["ko-KR"] = [`${dirKo[dirCode]} 임해 왕국`, `${dirKo[dirCode]} 해강 대영지`, `${dirKo[dirCode]} 하해 제국`];
+      pools["fr-FR"] = [`Royaume Maritime ${dirFr[dirCode]}`, `Grand Estuaire ${dirFr[dirCode]}`];
+      pools["de-DE"] = [`Seereich ${dirDe[dirCode]}`, `Großküste ${dirDe[dirCode]}`];
+    } else {
+      pools["zh-CN"] = [`${dirZhS}河口平原`, `${dirZhS}海岸河谷`, `${dirZhS}水泽领地`];
+      pools["zh-TW"] = [`${dirZhT}河口平原`, `${dirZhT}海岸河谷`, `${dirZhT}水澤領地`];
+      pools["en-US"] = [`${dirEn[dirCode]} Estuary`, `${dirEn[dirCode]} Coast`, `${dirEn[dirCode]} Basin`];
+      pools["ja-JP"] = [`${dirJa}河口平野`, `${dirJa}沿岸河谷`, `${dirJa}水郷領`];
+      pools["ko-KR"] = [`${dirKo[dirCode]} 하구 평야`, `${dirKo[dirCode]} 해안 하곡`, `${dirKo[dirCode]} 수향 영지`];
+      pools["fr-FR"] = [`Estuaire ${dirFr[dirCode]}`, `Côte ${dirFr[dirCode]}`];
+      pools["de-DE"] = [`${dirDe[dirCode]}mündung`, `${dirDe[dirCode]}küste`];
+    }
   } else if (touchesCoast) {
-    pools["zh-CN"] = [`${dirZhS}海岸低地`, `${dirZhS}海湾平原`, `${dirZhS}岬角领地`, `${dirZhS}临海高地`];
-    pools["zh-TW"] = [`${dirZhT}海岸低地`, `${dirZhT}海灣平原`, `${dirZhT}岬角領地`, `${dirZhT}臨海高地`];
-    pools["en-US"] = [`${dirEn[dirCode]} Coast`, `${dirEn[dirCode]} Bay`, `${dirEn[dirCode]} Reach`];
-    pools["ja-JP"] = [`${dirJa}海岸低地`, `${dirJa}湾岸平地`, `${dirJa}岬の領地`];
-    pools["ko-KR"] = [`${dirKo[dirCode]} 해안 저지`, `${dirKo[dirCode]} 해만 평야`, `${dirKo[dirCode]} 곶 영지`];
-    pools["fr-FR"] = [`Côte ${dirFr[dirCode]}`, `Baie ${dirFr[dirCode]}`, `Cap ${dirFr[dirCode]}`];
-    pools["de-DE"] = [`${dirDe[dirCode]}küste`, `${dirDe[dirCode]}bucht`, `${dirDe[dirCode]}kap`];
+    if (isGrand) {
+      pools["zh-CN"] = [`${dirZhS}临海王国`, `${dirZhS}海疆大领`, `${dirZhS}沧海霸域`];
+      pools["zh-TW"] = [`${dirZhT}臨海王國`, `${dirZhT}海疆大領`, `${dirZhT}滄海霸域`];
+      pools["en-US"] = [`${dirEn[dirCode]} Coastal Kingdom`, `${dirEn[dirCode]} Sea Domain`, `${dirEn[dirCode]} Grand Reach`];
+      pools["ja-JP"] = [`${dirJa}臨海大国`, `${dirJa}海湾王国`, `${dirJa}岬の大領`];
+      pools["ko-KR"] = [`${dirKo[dirCode]} 해안 왕국`, `${dirKo[dirCode]} 해만 대영지`, `${dirKo[dirCode]} 해양 패역`];
+      pools["fr-FR"] = [`Royaume Côtier ${dirFr[dirCode]}`, `Grand Golfe ${dirFr[dirCode]}`];
+      pools["de-DE"] = [`Küstenreich ${dirDe[dirCode]}`, `Großbucht ${dirDe[dirCode]}`];
+    } else {
+      pools["zh-CN"] = [`${dirZhS}海岸低地`, `${dirZhS}海湾平原`, `${dirZhS}岬角领地`, `${dirZhS}临海高地`];
+      pools["zh-TW"] = [`${dirZhT}海岸低地`, `${dirZhT}海灣平原`, `${dirZhT}岬角領地`, `${dirZhT}臨海高地`];
+      pools["en-US"] = [`${dirEn[dirCode]} Coast`, `${dirEn[dirCode]} Bay`, `${dirEn[dirCode]} Reach`];
+      pools["ja-JP"] = [`${dirJa}海岸低地`, `${dirJa}湾岸平地`, `${dirJa}岬の領地`];
+      pools["ko-KR"] = [`${dirKo[dirCode]} 해안 저지`, `${dirKo[dirCode]} 해만 평야`, `${dirKo[dirCode]} 곶 영지`];
+      pools["fr-FR"] = [`Côte ${dirFr[dirCode]}`, `Baie ${dirFr[dirCode]}`, `Cap ${dirFr[dirCode]}`];
+      pools["de-DE"] = [`${dirDe[dirCode]}küste`, `${dirDe[dirCode]}bucht`, `${dirDe[dirCode]}kap`];
+    }
   } else if (hasRiver) {
-    pools["zh-CN"] = [`${dirZhS}岸河谷`, `${dirZhS}川泽平原`, `${dirZhS}水乡领地`];
-    pools["zh-TW"] = [`${dirZhT}岸河谷`, `${dirZhT}川澤平原`, `${dirZhT}水鄉領地`];
-    pools["en-US"] = [`${dirEn[dirCode]} River Vale`, `${dirEn[dirCode]} Valley`, `${dirEn[dirCode]} Basin`];
-    pools["ja-JP"] = [`${dirJa}岸河谷`, `${dirJa}水郷平地`, `${dirJa}川筋領`];
-    pools["ko-KR"] = [`${dirKo[dirCode]} 강변 평야`, `${dirKo[dirCode]} 하곡`, `${dirKo[dirCode]} 수향 영지`];
-    pools["fr-FR"] = [`Val ${dirFr[dirCode]}`, `Plaine ${dirFr[dirCode]}`];
-    pools["de-DE"] = [`${dirDe[dirCode]}tal`, `${dirDe[dirCode]}auenland`];
+    if (isGrand) {
+      pools["zh-CN"] = [`${dirZhS}河谷王国`, `${dirZhS}川原大领`, `${dirZhS}大川王域`];
+      pools["zh-TW"] = [`${dirZhT}河谷王國`, `${dirZhT}川原大領`, `${dirZhT}大川王域`];
+      pools["en-US"] = [`${dirEn[dirCode]} River Kingdom`, `${dirEn[dirCode]} Grand Valley`, `${dirEn[dirCode]} Imperial Basin`];
+      pools["ja-JP"] = [`${dirJa}河谷王国`, `${dirJa}大川領`, `${dirJa}水郷大国`];
+      pools["ko-KR"] = [`${dirKo[dirCode]} 하곡 왕국`, `${dirKo[dirCode]} 대천 대영지`, `${dirKo[dirCode]} 수향 대국`];
+      pools["fr-FR"] = [`Royaume Fluvial ${dirFr[dirCode]}`, `Grand Val ${dirFr[dirCode]}`];
+      pools["de-DE"] = [`Flussreich ${dirDe[dirCode]}`, `Großtal ${dirDe[dirCode]}`];
+    } else {
+      pools["zh-CN"] = [`${dirZhS}岸河谷`, `${dirZhS}川泽平原`, `${dirZhS}水乡领地`];
+      pools["zh-TW"] = [`${dirZhT}岸河谷`, `${dirZhT}川澤平原`, `${dirZhT}水鄉領地`];
+      pools["en-US"] = [`${dirEn[dirCode]} River Vale`, `${dirEn[dirCode]} Valley`, `${dirEn[dirCode]} Basin`];
+      pools["ja-JP"] = [`${dirJa}岸河谷`, `${dirJa}水郷平地`, `${dirJa}川筋領`];
+      pools["ko-KR"] = [`${dirKo[dirCode]} 강변 평야`, `${dirKo[dirCode]} 하곡`, `${dirKo[dirCode]} 수향 영지`];
+      pools["fr-FR"] = [`Val ${dirFr[dirCode]}`, `Plaine ${dirFr[dirCode]}`];
+      pools["de-DE"] = [`${dirDe[dirCode]}tal`, `${dirDe[dirCode]}auenland`];
+    }
   } else {
-    pools["zh-CN"] = [`${dirZhS}境高地`, `${dirZhS}域平原`, `${dirZhS}麓王土`, `${dirZhS}塞领地`];
-    pools["zh-TW"] = [`${dirZhT}境高地`, `${dirZhT}域平原`, `${dirZhT}麓王土`, `${dirZhT}塞領地`];
-    pools["en-US"] = [`${dirEn[dirCode]} Highlands`, `${dirEn[dirCode]} March`, `${dirEn[dirCode]} Plains`];
-    pools["ja-JP"] = [`${dirJa}境高地`, `${dirJa}部平原`, `${dirJa}麓の領`];
-    pools["ko-KR"] = [`${dirKo[dirCode]} 고지대`, `${dirKo[dirCode]} 평야`, `${dirKo[dirCode]} 내륙 영지`];
-    pools["fr-FR"] = [`Hauts ${dirFr[dirCode]}`, `Marche ${dirFr[dirCode]}`, `Plaine ${dirFr[dirCode]}`];
-    pools["de-DE"] = [`${dirDe[dirCode]}mark`, `${dirDe[dirCode]}ebene`, `${dirDe[dirCode]}höhe`];
+    if (isGrand) {
+      pools["zh-CN"] = [`${dirZhS}境王国`, `${dirZhS}疆大领地`, `${dirZhS}原霸府`];
+      pools["zh-TW"] = [`${dirZhT}境王國`, `${dirZhT}疆大領地`, `${dirZhT}原霸府`];
+      pools["en-US"] = [`${dirEn[dirCode]} Grand Kingdom`, `${dirEn[dirCode]} Imperial March`, `${dirEn[dirCode]} Heartland`];
+      pools["ja-JP"] = [`${dirJa}境王国`, `${dirJa}部大領`, `${dirJa}原皇土`];
+      pools["ko-KR"] = [`${dirKo[dirCode]} 대왕국`, `${dirKo[dirCode]} 광역 대영지`, `${dirKo[dirCode]} 내륙 제국`];
+      pools["fr-FR"] = [`Grand Royaume ${dirFr[dirCode]}`, `Marche Impériale ${dirFr[dirCode]}`];
+      pools["de-DE"] = [`Reich ${dirDe[dirCode]}`, `Großmark ${dirDe[dirCode]}`];
+    } else {
+      pools["zh-CN"] = [`${dirZhS}境高地`, `${dirZhS}域平原`, `${dirZhS}麓王土`, `${dirZhS}塞领地`];
+      pools["zh-TW"] = [`${dirZhT}境高地`, `${dirZhT}域平原`, `${dirZhT}麓王土`, `${dirZhT}塞領地`];
+      pools["en-US"] = [`${dirEn[dirCode]} Highlands`, `${dirEn[dirCode]} March`, `${dirEn[dirCode]} Plains`];
+      pools["ja-JP"] = [`${dirJa}境高地`, `${dirJa}部平原`, `${dirJa}麓の領`];
+      pools["ko-KR"] = [`${dirKo[dirCode]} 고지대`, `${dirKo[dirCode]} 평야`, `${dirKo[dirCode]} 내륙 영지`];
+      pools["fr-FR"] = [`Hauts ${dirFr[dirCode]}`, `Marche ${dirFr[dirCode]}`, `Plaine ${dirFr[dirCode]}`];
+      pools["de-DE"] = [`${dirDe[dirCode]}mark`, `${dirDe[dirCode]}ebene`, `${dirDe[dirCode]}höhe`];
+    }
   }
 
   return pickUniqueLocalizedNames(pools, used, anchor.x, anchor.y, mapSeed + 881);
@@ -1722,6 +1816,7 @@ export function planKingdomScene(
 
   // 2. Prune region labels whose anchor flipped/neutralized; deduplicate merged regions
   const regionLabelByRegion = new Map<number, PersistedRegionLabel>();
+  const mergedRegions = new Set<number>();
   for (const [id, rl] of world.regionLabels) {
     const rIdx = regionByCell.get(keyOf(rl.anchorX, rl.anchorY));
     if (
@@ -1734,6 +1829,7 @@ export function planKingdomScene(
     }
     const existing = regionLabelByRegion.get(rIdx);
     if (existing) {
+      mergedRegions.add(rIdx);
       if (rl.seq < existing.seq) {
         world.regionLabels.delete(existing.id);
         regionLabelByRegion.set(rIdx, rl);
@@ -2326,11 +2422,10 @@ export function planKingdomScene(
       persistedLabel || area >= minRegionLabelArea ? computeRegionVisualCenter(region, boardSize) : null;
 
     if (!persistedLabel && area >= minRegionLabelArea && visualCenter) {
+      const geo = classifyRegionGeography(region, boardSize, rivers);
       const names = buildRegionLocalizedNames(
-        region,
         visualCenter.center,
-        boardSize,
-        rivers,
+        geo,
         mapSeed,
         world.usedRegionNames
       );
@@ -2341,6 +2436,7 @@ export function planKingdomScene(
         side: region.side,
         anchorX: visualCenter.center.x,
         anchorY: visualCenter.center.y,
+        geo,
         names
       };
       world.regionLabels.set(persistedLabel.id, persistedLabel);
@@ -2348,7 +2444,40 @@ export function planKingdomScene(
     }
 
     if (persistedLabel && visualCenter) {
-      // Keep the persisted name fixed while smoothly centering its anchor inside the block
+      const nextGeo = classifyRegionGeography(
+        region,
+        boardSize,
+        rivers,
+        persistedLabel.geo
+      );
+      const movedFarOnMerge =
+        mergedRegions.has(rIdx) &&
+        Math.hypot(
+          visualCenter.center.x - persistedLabel.anchorX,
+          visualCenter.center.y - persistedLabel.anchorY
+        ) >= 2.5;
+      const geoChanged =
+        nextGeo.dirCode !== persistedLabel.geo.dirCode ||
+        nextGeo.touchesCoast !== persistedLabel.geo.touchesCoast ||
+        nextGeo.hasRiver !== persistedLabel.geo.hasRiver ||
+        nextGeo.isGrand !== persistedLabel.geo.isGrand ||
+        movedFarOnMerge;
+      if (geoChanged) {
+        const prevNames = persistedLabel.names;
+        persistedLabel.names = buildRegionLocalizedNames(
+          visualCenter.center,
+          nextGeo,
+          mapSeed,
+          world.usedRegionNames
+        );
+        for (const loc of ALL_LOCALES) {
+          if (persistedLabel.names[loc] !== prevNames[loc]) {
+            world.usedRegionNames[loc].delete(prevNames[loc]);
+          }
+        }
+        persistedLabel.geo = nextGeo;
+      }
+      // Track current block center while smoothly re-anchoring inside the block
       persistedLabel.anchorX = visualCenter.center.x;
       persistedLabel.anchorY = visualCenter.center.y;
       const rawName = persistedLabel.names[locale] ?? persistedLabel.names["en-US"];

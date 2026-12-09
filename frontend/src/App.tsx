@@ -23,6 +23,7 @@ export function App() {
     localePack,
     settings,
     analysis,
+    reviewAnalysis,
     mapSeed,
     territoryAge,
     targetingMode,
@@ -114,7 +115,7 @@ export function App() {
             movesList={displayedMovesList}
             nextColor={game?.current_player ?? "B"}
             onSelectPoint={handleBoardSelect}
-            ownership={analysis?.ownership ?? []}
+            ownership={reviewIndex === null ? analysis?.ownership ?? [] : reviewAnalysis?.ownership ?? []}
             pendingPoint={pendingPoint}
             puppetTarget={reviewIndex === null ? game?.rogue_puppet_target ?? null : null}
             rogueSealPoints={reviewIndex === null ? game?.rogue_seal_points ?? [] : []}
@@ -129,7 +130,7 @@ export function App() {
             locale={settings.locale}
             mapSeed={mapSeed}
             territoryAge={territoryAge}
-            topMoves={reviewIndex === null ? analysis?.top_moves ?? [] : []}
+            topMoves={reviewIndex === null ? analysis?.top_moves ?? [] : reviewAnalysis?.top_moves ?? []}
           />
           <CardFxOverlay />
           <ReviewBar />

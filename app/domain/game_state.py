@@ -257,6 +257,15 @@ class GoGame:
         self._history = history
         return True
 
+    def undo_to_player_turn(self, player_color: str) -> bool:
+        """Restore the latest prior snapshot where *player_color* is to play."""
+        if len(self._history) <= 1:
+            return False
+        for idx in range(len(self._history) - 2, -1, -1):
+            if self._history[idx].get("current_player") == player_color:
+                return self.undo_history(len(self._history) - 1 - idx)
+        return False
+
     def rebuild_board(self, *, strict: bool = False) -> bool:
         self.board = [[0] * self.size for _ in range(self.size)]
         self.captures = {"B": 0, "W": 0}

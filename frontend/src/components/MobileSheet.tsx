@@ -11,6 +11,7 @@ export function MobileSheet() {
     localePack,
     settings,
     analysis,
+    reviewAnalysis,
     events,
     reviewIndex,
     setReviewStep,
@@ -34,7 +35,10 @@ export function MobileSheet() {
   const challengeNames = (game?.challenge_cards ?? [])
     .map((cid) => getCardText(localePack, cid, catalogCards[cid]).name)
     .join(" · ");
-  const blackWr = analysis?.analysis_ready ? Math.round(analysis.winrate * 100) : 50;
+  const isObserver = Boolean(game?.ai_observer);
+  const coachBusy = !game?.two_player && (game?.rogue_coach_moves_left ?? 0) > 0;
+  const shownAnalysis = reviewIndex === null ? analysis : reviewAnalysis;
+  const blackWr = shownAnalysis?.analysis_ready ? Math.round(shownAnalysis.winrate * 100) : 50;
 
   const handleFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -129,7 +133,7 @@ export function MobileSheet() {
           <div className="sheet-actions-grid">
             <button
               className="act-btn"
-              disabled={!game || game.game_over}
+              disabled={!game || game.game_over || isObserver || coachBusy}
               onClick={() => {
                 scoreGame();
                 setMobileSheetOpen(false);
@@ -140,7 +144,7 @@ export function MobileSheet() {
             </button>
             <button
               className="act-btn act-danger"
-              disabled={!game || game.game_over}
+              disabled={!game || game.game_over || isObserver}
               onClick={() => {
                 resignGame();
                 setMobileSheetOpen(false);

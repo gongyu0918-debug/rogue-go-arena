@@ -621,6 +621,7 @@
     "list.separator": ", "
   },
   "events": {
+    "ai.rally": "⚡ AI 반격! {lead}집 앞서 있어서 AI가 {points|list}에 돌 {count}개를 더 놓습니다. 이번 판 남은 횟수 {remaining}",
     "card.attack_first.gift": "⚔ {card|card} 발동: {point}에 돌 1개 선물. 이번 판 남은 횟수 {remaining}",
     "card.blackhole.sealed": "{card|card}: 중앙은 대국 내내 AI가 둘 수 없는 구역이 됩니다",
     "card.capture_chain.streak": "⛓ {card|card} {streak}연속: 돌 {count}개가 추가로 놓입니다. 이번 판 남은 횟수 {remaining}",
@@ -644,6 +645,7 @@
     "card.exchange.empty_target": "옮길 자리는 빈 자리여야 합니다",
     "card.exchange.enemy_only": "{card|card} 효과로는 상대 돌만 옮길 수 있습니다",
     "card.exchange.extra": "🔄 {card|card}! 한 번 더 두세요",
+    "card.exchange.illegal_target": "목표 지점에 활로가 없어 그곳으로 옮길 수 없습니다",
     "card.exchange.moved": "🔄 {card|card}: 상대의 {from_point} 돌을 {to_point} 자리로 옮겼습니다",
     "card.exchange.pick": "상대 돌을 고른 뒤 옮길 빈 자리를 고르세요",
     "card.exchange.used_up": "{card|card} 효과를 모두 썼습니다",
@@ -692,6 +694,7 @@
     "card.tengen.first": "{card|card}: AI가 먼저 천원에 둡니다",
     "card.tengen.pull": "{card|card}의 인력: AI는 천원 주변 5×5 마름모 안에만 둘 수 있습니다",
     "card.time_press.rushed": "{card|card}: 초읽기에 몰린 AI가 급하게 차선책을 뒀습니다",
+    "card.twin.already_armed": "⚡ {card|card}이 이미 활성화되었습니다: 다음 수 뒤에 한 번 더 둡니다",
     "card.twin.armed": "⚡ {card|card} 준비 완료: 다음 수 뒤에 한 번 더 둡니다 (남은 횟수 {left})",
     "card.twin.extra": "⚡ {card|card}! 한 번 더 두세요",
     "card.twin.used_up": "{card|card} 효과를 모두 썼습니다",
@@ -737,6 +740,7 @@
     "error.setup.invalid_color": "흑, 백, 돌 가리기 중에서 골라 주세요",
     "error.setup.invalid_handicap": "그 접바둑 설정은 사용할 수 없습니다",
     "error.setup.invalid_komi": "그 덤 값은 사용할 수 없습니다",
+    "error.setup.ultimate_archived": "궁극기 대전은 보관 처리되어 지금은 이용할 수 없어요",
     "error.study.no_actions": "학습 모드에서는 이 조작을 할 수 없습니다",
     "error.study.no_moves": "학습 모드는 AI끼리 두는 중이라 착수할 수 없습니다",
     "error.undo.card_disabled": "이 카드로는 무를 수 없습니다",
@@ -771,8 +775,6 @@
     "ultimate.wall.column": "🧱 {card|ucard}! {column}열에 돌 {count}개가 솟아오릅니다",
     "ultimate.wall.failed": "🧱 {card|ucard}: 이번에는 성벽이 세워지지 않았습니다",
     "ultimate.wall.row": "🧱 {card|ucard}! {row}번째 줄에 돌 {count}개가 솟아오릅니다",
-    "ultimate.wildgrow.grow": "🌿 {card|ucard}! 돌 {count}개에서 새 돌이 뻗어 나옵니다",
-    "ai.rally": "⚡ AI 반격! {lead}집 앞서 있어서 AI가 {points|list}에 돌 {count}개를 더 놓습니다. 이번 판 남은 횟수 {remaining}",
-    "error.setup.ultimate_archived": "궁극기 대전은 보관 처리되어 지금은 이용할 수 없어요"
+    "ultimate.wildgrow.grow": "🌿 {card|ucard}! 돌 {count}개에서 새 돌이 뻗어 나옵니다"
   }
 }

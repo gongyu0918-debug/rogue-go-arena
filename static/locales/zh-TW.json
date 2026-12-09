@@ -621,6 +621,7 @@
     "list.separator": "、"
   },
   "events": {
+    "ai.rally": "⚡ AI 反撲！你領先 {lead} 目，AI 在 {points|list} 追加 {count} 子，本局還剩 {remaining} 次",
     "card.attack_first.gift": "⚔ {card|card}觸發：在 {point} 送你 1 子，本局還剩 {remaining} 次",
     "card.blackhole.sealed": "{card|card}已鎖定中央區域，整局都不讓 AI 進入",
     "card.capture_chain.streak": "⛓ {card|card} {streak} 連：額外落下 {count} 子，本局還剩 {remaining} 次",
@@ -644,6 +645,7 @@
     "card.exchange.empty_target": "目標位置必須是空點",
     "card.exchange.enemy_only": "{card|card}只能移動對方棋子",
     "card.exchange.extra": "🔄 {card|card}！你可以繼續落子",
+    "card.exchange.illegal_target": "目標點沒有氣，無法移到那裡",
     "card.exchange.moved": "🔄 {card|card}：已把對方 {from_point} 的棋子挪到 {to_point}",
     "card.exchange.pick": "請選擇對方棋子和目標空點",
     "card.exchange.used_up": "{card|card}已用完",
@@ -692,6 +694,7 @@
     "card.tengen.first": "{card|card}觸發，AI 先搶下天元",
     "card.tengen.pull": "{card|card}牽引：AI 只能在天元周圍的 5x5 菱形區域落子",
     "card.time_press.rushed": "{card|card}觸發，AI 倉促下在了備選點上",
+    "card.twin.already_armed": "⚡ {card|card}已啟動，這手落子後即可連下第二手",
     "card.twin.armed": "⚡ {card|card}啟動！下一手後可以連下（還剩 {left} 次）",
     "card.twin.extra": "⚡ {card|card}！你可以繼續落子",
     "card.twin.used_up": "{card|card}已用完",
@@ -737,6 +740,7 @@
     "error.setup.invalid_color": "執棋顏色無效",
     "error.setup.invalid_handicap": "讓子設定無效",
     "error.setup.invalid_komi": "貼目設定無效",
+    "error.setup.ultimate_archived": "大招對戰已封存，暫時無法使用",
     "error.study.no_actions": "AI 學習模式不接受人工操作",
     "error.study.no_moves": "AI 學習模式不接受人工落子",
     "error.undo.card_disabled": "這張卡會停用悔棋",
@@ -771,8 +775,6 @@
     "ultimate.wall.column": "🧱 {card|ucard}發動！{column} 列築起 {count} 子",
     "ultimate.wall.failed": "🧱 {card|ucard}未能成形，這次沒有築起城牆",
     "ultimate.wall.row": "🧱 {card|ucard}發動！第 {row} 行築起 {count} 子",
-    "ultimate.wildgrow.grow": "🌿 {card|ucard}！{count} 顆棋子長出新子",
-    "ai.rally": "⚡ AI 反撲！你領先 {lead} 目，AI 在 {points|list} 追加 {count} 子，本局還剩 {remaining} 次",
-    "error.setup.ultimate_archived": "大招對戰已封存，暫時無法使用"
+    "ultimate.wildgrow.grow": "🌿 {card|ucard}！{count} 顆棋子長出新子"
   }
 }

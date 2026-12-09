@@ -24,11 +24,13 @@ function WinrateSparkline({ history }: { history: number[] }) {
 
 export function SidePanel() {
   const {
+    status,
     game,
     catalogCards,
     localePack,
     settings,
     analysis,
+    reviewAnalysis,
     winrateHistory,
     displayedCaptures,
     events,
@@ -87,8 +89,16 @@ export function SidePanel() {
       ? Math.min(100, Math.round(((evo.charge - evo.floor) / Math.max(1, evo.next - evo.floor)) * 100))
       : 100;
 
-  const blackWr = analysis?.analysis_ready ? Math.round(analysis.winrate * 100) : 50;
-  const scoreLead = analysis?.analysis_ready ? analysis.score : 0;
+  const shownAnalysis = reviewIndex === null ? analysis : reviewAnalysis;
+  const blackWr = shownAnalysis?.analysis_ready ? Math.round(shownAnalysis.winrate * 100) : 50;
+  const scoreLead = shownAnalysis?.analysis_ready ? shownAnalysis.score : 0;
+  const isObserver = Boolean(game?.ai_observer);
+  const coachBusy = !game?.two_player && (game?.rogue_coach_moves_left ?? 0) > 0;
+  const quickthinkBlocked = Boolean(
+    game && (game.rogue_card === "quickthink" || game.challenge_cards.includes("quickthink"))
+  );
+  const hintBlocked =
+    !game || game.game_over || isObserver || coachBusy || quickthinkBlocked || Boolean(status?.no_katago);
 
   return (
     <aside className="side-panel" data-testid="side-panel">
@@ -330,19 +340,43 @@ export function SidePanel() {
         <button className="act-btn act-primary" data-testid="side-new-game-btn" onClick={() => setNewGameOpen(true)} type="button">
           {uiLabel(settings.locale, "newGame")}
         </button>
-        <button className="act-btn" data-testid="side-undo-btn" disabled={!game || game.moves_list.length === 0 || Boolean(game.rogue_undo_disabled)} onClick={undoMove} type="button">
+        <button
+          className="act-btn"
+          data-testid="side-undo-btn"
+          disabled={!game || game.moves_list.length === 0 || isObserver || coachBusy || Boolean(game.rogue_undo_disabled)}
+          onClick={undoMove}
+          type="button"
+        >
           {uiLabel(settings.locale, "undo")}
         </button>
-        <button className="act-btn" data-testid="side-pass-btn" disabled={!game || game.game_over} onClick={passTurn} type="button">
+        <button
+          className="act-btn"
+          data-testid="side-pass-btn"
+          disabled={!game || game.game_over || isObserver || coachBusy}
+          onClick={passTurn}
+          type="button"
+        >
           {uiLabel(settings.locale, "pass")}
         </button>
-        <button className="act-btn" data-testid="side-hint-btn" disabled={!game || game.game_over} onClick={requestHint} type="button">
+        <button className="act-btn" data-testid="side-hint-btn" disabled={hintBlocked} onClick={requestHint} type="button">
           {uiLabel(settings.locale, "hint")}
         </button>
-        <button className="act-btn" data-testid="side-score-btn" disabled={!game || game.game_over} onClick={scoreGame} type="button">
+        <button
+          className="act-btn"
+          data-testid="side-score-btn"
+          disabled={!game || game.game_over || isObserver || coachBusy}
+          onClick={scoreGame}
+          type="button"
+        >
           {uiLabel(settings.locale, "score")}
         </button>
-        <button className="act-btn act-danger" data-testid="side-resign-btn" disabled={!game || game.game_over} onClick={resignGame} type="button">
+        <button
+          className="act-btn act-danger"
+          data-testid="side-resign-btn"
+          disabled={!game || game.game_over || isObserver}
+          onClick={resignGame}
+          type="button"
+        >
           {uiLabel(settings.locale, "resign")}
         </button>
       </section>
