@@ -59,7 +59,7 @@
 ## 🎮 玩法与上手
 
 - **全模式 + 手机局域网直连**：支持**肉鸽对战 AI / 5 关闯关 / 标准围棋（`9×9` `13×13` `19×19`）/ AI 观战 / 双人肉鸽**；在设置里复制局域网地址，手机浏览器免安装即可直接触控下棋，完整支持 **7 种语言**、清脆陶瓷落子音与 SGF 复盘。
-- **立刻开玩**：前往 [**GitHub Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest) 下载 **Windows** 安装包（`Rogue-Go-Arena-0.2.1-Windows-x64-Setup.exe` / 绿色版 `.zip`）或 **macOS (Apple Silicon)** 压缩包（`Rogue-Go-Arena-0.2.1-macOS-arm64.zip`）开箱即玩；也可源码运行 `npm ci --prefix frontend && npm run build --prefix frontend && python launcher.py`。
+- **立刻开玩**：前往 [**GitHub Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest) 下载 **Windows** 安装包（`Rogue-Go-Arena-0.2.2-Windows-x64-Setup.exe` / 绿色版 `.zip`）或 **macOS (Apple Silicon)** 压缩包（`Rogue-Go-Arena-0.2.2-macOS-arm64.zip`）开箱即玩；也可源码运行 `npm ci --prefix frontend && npm run build --prefix frontend && python launcher.py`。
 
 ## 📜 开源协议与致谢
 
