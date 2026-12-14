@@ -1,4 +1,4 @@
-import type { CatalogCardConfig, GameState, LocaleCode } from "../contracts/protocol";
+import type { CatalogCardConfig, GameState, LocaleCode, StoneColor } from "../contracts/protocol";
 
 export interface LocalePack {
   locale: LocaleCode;
@@ -61,10 +61,11 @@ export function getCardText(
   pack: LocalePack | null,
   cardId: string,
   catalogCard?: CatalogCardConfig,
-  offerFallback?: { name?: string; desc?: string }
+  offerFallback?: { name?: string; desc?: string },
+  activeLocale?: LocaleCode
 ): { name: string; desc: string; summary: string } {
-  const fromPack = pack?.cards?.rogue?.[cardId];
-  const locale = pack?.locale ?? "zh-CN";
+  const locale = activeLocale ?? pack?.locale ?? "zh-CN";
+  const fromPack = pack && pack.locale === locale ? pack.cards?.rogue?.[cardId] : undefined;
   const pickExact = (field: Record<string, string> | string | undefined): string => {
     if (!field) return "";
     if (typeof field === "string") return field;
@@ -178,7 +179,8 @@ export interface UsableSkill {
 export function listUsableSkills(
   game: GameState | null,
   pack: LocalePack | null,
-  catalogCards: Record<string, CatalogCardConfig>
+  catalogCards: Record<string, CatalogCardConfig>,
+  activeLocale?: LocaleCode
 ): UsableSkill[] {
   if (!game || game.game_over || game.two_player) return [];
   const held = [game.rogue_card, ...(game.challenge_cards ?? [])].filter(
@@ -193,7 +195,7 @@ export function listUsableSkills(
     if (!ACTIVE_SKILL_CARDS.has(cid) || uses <= 0) continue;
     skills.push({
       id: cid,
-      name: getCardText(pack, cid, catalogCards[cid]).name,
+      name: getCardText(pack, cid, catalogCards[cid], undefined, activeLocale).name,
       uses
     });
   }
@@ -206,15 +208,17 @@ function formatParam(
   kind: string | undefined,
   extraArgs: string[],
   params: Record<string, unknown>,
-  catalogCards?: Record<string, CatalogCardConfig>
+  catalogCards?: Record<string, CatalogCardConfig>,
+  activeLocale?: LocaleCode
 ): string {
   const value = params[key];
   const terms = pack?.eventTerms ?? {};
+  const locale = activeLocale ?? pack?.locale ?? "zh-CN";
 
   if (!kind) return value == null ? "" : String(value);
   if (kind === "card") {
     const cid = String(value ?? "");
-    return getCardText(pack, cid, catalogCards?.[cid]).name;
+    return getCardText(pack, cid, catalogCards?.[cid], undefined, locale).name;
   }
   if (kind === "color") {
     return terms[`color.${String(value ?? "")}`] ?? String(value ?? "");
@@ -229,7 +233,7 @@ function formatParam(
   }
   if (kind === "rank") {
     const rk = String(value ?? "");
-    return pack?.phrases?.[rk] ?? rk;
+    return formatRankLabel(locale, pack, { id: rk, label: rk });
   }
   if (kind === "list") {
     const sep = terms["list.separator"] ?? ", ";
@@ -251,7 +255,8 @@ export function formatEventMessage(
   fallbackText: string,
   eventKey?: string,
   params?: Record<string, unknown>,
-  catalogCards?: Record<string, CatalogCardConfig>
+  catalogCards?: Record<string, CatalogCardConfig>,
+  activeLocale?: LocaleCode
 ): string {
   if (!eventKey) {
     return tPhrase(pack, fallbackText, fallbackText);
@@ -263,10 +268,10 @@ export function formatEventMessage(
   const safeParams = params ?? {};
   return template.replace(/\{([a-zA-Z0-9_]+)(?:\|([^}]+))?\}/g, (_match, rawKey: string, pipeSpec?: string) => {
     if (!pipeSpec) {
-      return formatParam(pack, rawKey, undefined, [], safeParams, catalogCards);
+      return formatParam(pack, rawKey, undefined, [], safeParams, catalogCards, activeLocale);
     }
     const [kind, ...rest] = pipeSpec.split(":");
-    return formatParam(pack, rawKey, kind, rest, safeParams, catalogCards);
+    return formatParam(pack, rawKey, kind, rest, safeParams, catalogCards, activeLocale);
   });
 }
 
@@ -288,6 +293,7 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     pickThisCard: "选择此卡",
     reroll: "换一批",
     sealHint: "点选 {n} 个封印点",
+    trapHint: "💀 致命陷阱：点选 1 个伏击陷阱点",
     puppetHint: "点选 AI 落点",
     exchangeFromHint: "点选对方棋子",
     exchangeToHint: "点选空点",
@@ -367,6 +373,13 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     stopEngine: "暂停引擎",
     gpuCpuMode: "CPU 模式",
     gpuUnknown: "未知",
+    gpuTierHigh: "高端",
+    gpuTierMid: "中端",
+    gpuTierEntry: "入门",
+    gpuTierLow: "低端",
+    idleTimeoutLabel: "空闲释放时间",
+    mobileControlsLabel: "移动端操作栏",
+    appTitle: "Rogue Go Arena · 肉鸽围棋竞技场",
     newGameTitle: "开始新对局",
     backendReady: "{backend} 就绪",
     modeRogue: "肉鸽对战 AI",
@@ -421,7 +434,34 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     errPickEnemyStone: "请选择一颗对方棋子",
     errPickEmptyPoint: "请选择一个空点放置",
     errSgfNoMoves: "未在 SGF 文件中解析到有效手顺",
-    eventSgfLoaded: "已加载 SGF 棋谱（{size} 路，共 {n} 手）"
+    eventSgfLoaded: "已加载 SGF 棋谱（{size} 路，共 {n} 手）",
+    aiThinking: "KataGo 思考中",
+    coachThinking: "代练思考中",
+    scoringInProgress: "正在结算目数",
+    thinkingBadge: "思考中",
+    yourTurnShort: "轮到你",
+    gameoverVictory: "胜利！",
+    gameoverDefeat: "惜败",
+    gameoverVictorySub: "精彩一局，棋局由你掌控",
+    gameoverChallengeStageSub: "第 {s} 关突破！准备好迎接更强对手",
+    gameoverChallengeClearSub: "五关全破！你征服了整座肉鸽擂台",
+    gameoverDefeatSub: "胜负乃兵家常事，复盘一局再战",
+    gameoverDrawSub: "棋逢对手，难分伯仲",
+    gameoverMatchEndSub: "对局已结束，可随时复盘回顾关键变化",
+    scoreBlackWinPts: "黑棋胜 {n} 目",
+    scoreWhiteWinPts: "白棋胜 {n} 目",
+    scoreBlackWinResign: "黑棋中盘胜",
+    scoreWhiteWinResign: "白棋中盘胜",
+    scoreBlackWinTime: "黑棋超时胜",
+    scoreWhiteWinTime: "白棋超时胜",
+    scoreDrawLabel: "双方和棋",
+    reasonDoublePass: "双方虚手终局",
+    reasonScore: "终局数目结算",
+    reasonAiResign: "AI 投子认负",
+    gameoverStatMoves: "总手数",
+    gameoverStatCaptures: "黑/白提子",
+    gameoverStatKomi: "最终贴目",
+    gameoverStatCard: "本局卡牌"
   },
   "zh-TW": {
     newGame: "新局",
@@ -440,6 +480,7 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     pickThisCard: "選擇此卡",
     reroll: "換一批",
     sealHint: "點選 {n} 個封印點",
+    trapHint: "💀 致命陷阱：點選 1 個伏擊陷阱點",
     puppetHint: "點選 AI 落點",
     exchangeFromHint: "點選對方棋子",
     exchangeToHint: "點選空點",
@@ -519,6 +560,13 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     stopEngine: "暫停引擎",
     gpuCpuMode: "CPU 模式",
     gpuUnknown: "未知",
+    gpuTierHigh: "高階",
+    gpuTierMid: "中階",
+    gpuTierEntry: "入門",
+    gpuTierLow: "低階",
+    idleTimeoutLabel: "閒置釋放時間",
+    mobileControlsLabel: "行動端操作列",
+    appTitle: "Rogue Go Arena · 肉鴿圍棋競技場",
     newGameTitle: "開始新對局",
     backendReady: "{backend} 就緒",
     modeRogue: "肉鴿對戰 AI",
@@ -573,7 +621,34 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     errPickEnemyStone: "請選擇一顆對方棋子",
     errPickEmptyPoint: "請選擇一個空點放置",
     errSgfNoMoves: "未在 SGF 檔案中解析到有效手順",
-    eventSgfLoaded: "已載入 SGF 棋譜（{size} 路，共 {n} 手）"
+    eventSgfLoaded: "已載入 SGF 棋譜（{size} 路，共 {n} 手）",
+    aiThinking: "KataGo 思考中",
+    coachThinking: "代練思考中",
+    scoringInProgress: "正在結算目數",
+    thinkingBadge: "思考中",
+    yourTurnShort: "輪到你",
+    gameoverVictory: "勝利！",
+    gameoverDefeat: "惜敗",
+    gameoverVictorySub: "精彩一局，棋局由你掌控",
+    gameoverChallengeStageSub: "第 {s} 關突破！準備好迎接更強對手",
+    gameoverChallengeClearSub: "五關全破！你征服了整座肉鴿擂台",
+    gameoverDefeatSub: "勝負乃兵家常事，復盤一局再戰",
+    gameoverDrawSub: "棋逢對手，難分伯仲",
+    gameoverMatchEndSub: "對局已結束，可隨時復盤回顧關鍵變化",
+    scoreBlackWinPts: "黑棋勝 {n} 目",
+    scoreWhiteWinPts: "白棋勝 {n} 目",
+    scoreBlackWinResign: "黑棋中盤勝",
+    scoreWhiteWinResign: "白棋中盤勝",
+    scoreBlackWinTime: "黑棋超時勝",
+    scoreWhiteWinTime: "白棋超時勝",
+    scoreDrawLabel: "雙方和棋",
+    reasonDoublePass: "雙方虛手終局",
+    reasonScore: "終局數目結算",
+    reasonAiResign: "AI 投子認負",
+    gameoverStatMoves: "總手數",
+    gameoverStatCaptures: "黑/白提子",
+    gameoverStatKomi: "最終貼目",
+    gameoverStatCard: "本局卡牌"
   },
   "en-US": {
     newGame: "New Game",
@@ -592,6 +667,7 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     pickThisCard: "Select Card",
     reroll: "Reroll",
     sealHint: "Seal {n} points",
+    trapHint: "💀 Lethal Trap: pick 1 ambush point",
     puppetHint: "Pick AI move",
     exchangeFromHint: "Pick enemy stone",
     exchangeToHint: "Pick empty point",
@@ -671,6 +747,13 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     stopEngine: "Stop Engine",
     gpuCpuMode: "CPU Mode",
     gpuUnknown: "Unknown",
+    gpuTierHigh: "High-end",
+    gpuTierMid: "Mid-range",
+    gpuTierEntry: "Entry-level",
+    gpuTierLow: "Low-end",
+    idleTimeoutLabel: "Idle timeout",
+    mobileControlsLabel: "Mobile controls",
+    appTitle: "Rogue Go Arena",
     newGameTitle: "New Match",
     backendReady: "{backend} Ready",
     modeRogue: "Rogue vs AI",
@@ -725,7 +808,34 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     errPickEnemyStone: "Select an opponent's stone",
     errPickEmptyPoint: "Select an empty intersection",
     errSgfNoMoves: "No valid moves found in SGF",
-    eventSgfLoaded: "Loaded SGF ({size}×{size}, {n} moves)"
+    eventSgfLoaded: "Loaded SGF ({size}×{size}, {n} moves)",
+    aiThinking: "KataGo thinking",
+    coachThinking: "Coach thinking",
+    scoringInProgress: "Calculating score",
+    thinkingBadge: "Thinking",
+    yourTurnShort: "Your turn",
+    gameoverVictory: "Victory!",
+    gameoverDefeat: "Defeat",
+    gameoverVictorySub: "Well played — the board is yours.",
+    gameoverChallengeStageSub: "Stage {s} cleared! Ready for the next challenger.",
+    gameoverChallengeClearSub: "All 5 stages conquered! You mastered the arena.",
+    gameoverDefeatSub: "A hard-fought game — review the turning point and strike back.",
+    gameoverDrawSub: "An evenly matched battle to the final stone.",
+    gameoverMatchEndSub: "Match complete — review the key sequences anytime.",
+    scoreBlackWinPts: "Black wins by {n} pts",
+    scoreWhiteWinPts: "White wins by {n} pts",
+    scoreBlackWinResign: "Black wins by resignation",
+    scoreWhiteWinResign: "White wins by resignation",
+    scoreBlackWinTime: "Black wins on time",
+    scoreWhiteWinTime: "White wins on time",
+    scoreDrawLabel: "Draw · Even Score",
+    reasonDoublePass: "Both Passed",
+    reasonScore: "Final Score Count",
+    reasonAiResign: "AI Resigned",
+    gameoverStatMoves: "Moves",
+    gameoverStatCaptures: "Captures",
+    gameoverStatKomi: "Final Komi",
+    gameoverStatCard: "Card"
   },
   "ja-JP": {
     newGame: "新規",
@@ -744,6 +854,7 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     pickThisCard: "これを選ぶ",
     reroll: "引き直し",
     sealHint: "盤上で封印する点をあと {n} か所選択",
+    trapHint: "💀 致命の罠：盤上で伏兵点を 1 か所選択",
     puppetHint: "AI に強制する空点を選んでください",
     exchangeFromHint: "手順 1/2: 相手の石を選択",
     exchangeToHint: "手順 2/2: 移動先の空点を選択",
@@ -797,10 +908,10 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     useSkill: "スキル発動（残り{n}回）",
     lastTrigger: "直近発動: +{g} / -{l}",
     winrateDelta: "勝率 {d}%",
-    challengeProgress: "第{s}/5関 · カード{c}枚",
+    challengeProgress: "ステージ {s}/5 · カード{c}枚",
     challengeTarget: "置石 {n} · コミ {k}",
     challengeLineup: "編成: {names}",
-    challengeStageLineup: "第{s}/5関編成: {names}",
+    challengeStageLineup: "ステージ {s}/5 編成: {names}",
     erosionShiftLine: "侵食シフト：コミ {komi}（累計 {delta}）",
     aiCardLine: "AIカード: {name}",
     blackWinrate: "黒勝率 {n}%",
@@ -823,6 +934,13 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     stopEngine: "エンジン停止",
     gpuCpuMode: "CPU モード",
     gpuUnknown: "不明",
+    gpuTierHigh: "ハイエンド",
+    gpuTierMid: "ミドルレンジ",
+    gpuTierEntry: "エントリー",
+    gpuTierLow: "ローエンド",
+    idleTimeoutLabel: "アイドル解放時間",
+    mobileControlsLabel: "モバイル操作バー",
+    appTitle: "Rogue Go Arena · ローグ囲碁アリーナ",
     newGameTitle: "新規対局",
     backendReady: "{backend} 準備完了",
     modeRogue: "ローグ対AI",
@@ -854,7 +972,7 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     aiStyleLabel: "AI棋風",
     styleBalanced: "バランス",
     styleTerritory: "実利重視",
-    styleInfluence: "厚重視",
+    styleInfluence: "厚み重視",
     styleAttack: "積極",
     styleDefense: "堅実",
     aiRankLabel: "AI棋力",
@@ -864,20 +982,47 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     searchCardsPlaceholder: "カードを検索...",
     allCategories: "すべて",
     catOther: "その他",
-    challengeDraftTitle: "第{s}関 · カード選択",
+    challengeDraftTitle: "ステージ {s} · カード選択",
     blackWins: "黒番勝ち",
     whiteWins: "白番勝ち",
     drawResult: "持碁",
     reasonResign: "中押し",
     reasonTimeout: "時間切れ",
-    nextStageBtn: "第{s}関へ →",
+    nextStageBtn: "ステージ {s} へ →",
     reviewGameBtn: "棋譜検討",
     playAgainBtn: "もう一局",
     eventAiCard: "AIがカード獲得: {name}",
     errPickEnemyStone: "相手の石を選択してください",
     errPickEmptyPoint: "空点を選択してください",
     errSgfNoMoves: "SGFに有効な手が見つかりません",
-    eventSgfLoaded: "SGF読込完了（{size}路・{n}手）"
+    eventSgfLoaded: "SGF読込完了（{size}路・{n}手）",
+    aiThinking: "KataGo 思考中",
+    coachThinking: "代打思考中",
+    scoringInProgress: "整地計算中",
+    thinkingBadge: "思考中",
+    yourTurnShort: "あなたの手番",
+    gameoverVictory: "勝利！",
+    gameoverDefeat: "敗北",
+    gameoverVictorySub: "見事な一局、あなたの勝利です。",
+    gameoverChallengeStageSub: "ステージ {s} 突破！次の強敵へ挑みましょう。",
+    gameoverChallengeClearSub: "全5ステージ制覇！アリーナを完全攻略しました。",
+    gameoverDefeatSub: "惜しい一局でした。棋譜を振り返って再挑戦しましょう。",
+    gameoverDrawSub: "最後まで互角の名勝負でした。",
+    gameoverMatchEndSub: "対局終了。いつでも棋譜検討で振り返れます。",
+    scoreBlackWinPts: "黒 {n}目勝ち",
+    scoreWhiteWinPts: "白 {n}目勝ち",
+    scoreBlackWinResign: "黒 中押し勝ち",
+    scoreWhiteWinResign: "白 中押し勝ち",
+    scoreBlackWinTime: "黒 時間切れ勝ち",
+    scoreWhiteWinTime: "白 時間切れ勝ち",
+    scoreDrawLabel: "持碁（引き分け）",
+    reasonDoublePass: "両者パス終局",
+    reasonScore: "終局整地",
+    reasonAiResign: "AI 投了",
+    gameoverStatMoves: "総手数",
+    gameoverStatCaptures: "アゲハマ",
+    gameoverStatKomi: "最終コミ",
+    gameoverStatCard: "カード"
   },
   "ko-KR": {
     newGame: "새 대국",
@@ -896,6 +1041,7 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     pickThisCard: "선택하기",
     reroll: "다시 뽑기",
     sealHint: "바둑판에서 AI 금지점을 {n}곳 선택하세요",
+    trapHint: "💀 치명적 함정: 바둑판에서 매복 지점 1곳 선택",
     puppetHint: "AI에게 강제할 빈 교차점을 선택하세요",
     exchangeFromHint: "1/2단계: 상대 돌을 선택하세요",
     exchangeToHint: "2/2단계: 이동할 빈 곳을 선택하세요",
@@ -975,6 +1121,13 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     stopEngine: "엔진 중지",
     gpuCpuMode: "CPU 모드",
     gpuUnknown: "알 수 없음",
+    gpuTierHigh: "고급형",
+    gpuTierMid: "중급형",
+    gpuTierEntry: "입문형",
+    gpuTierLow: "저사양",
+    idleTimeoutLabel: "유휴 해제 시간",
+    mobileControlsLabel: "모바일 조작 막대",
+    appTitle: "Rogue Go Arena · 로그 바둑 아레나",
     newGameTitle: "새 대국 시작",
     backendReady: "{backend} 준비됨",
     modeRogue: "로그 vs AI",
@@ -1029,7 +1182,34 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     errPickEnemyStone: "상대 돌을 선택하세요",
     errPickEmptyPoint: "빈 교차점을 선택하세요",
     errSgfNoMoves: "SGF에서 유효한 수순을 찾지 못했습니다",
-    eventSgfLoaded: "SGF 불러옴 ({size}줄, {n}수)"
+    eventSgfLoaded: "SGF 불러옴 ({size}줄, {n}수)",
+    aiThinking: "KataGo 수읽기 중",
+    coachThinking: "대리 AI 수읽기 중",
+    scoringInProgress: "계가 계산 중",
+    thinkingBadge: "생각 중",
+    yourTurnShort: "내 차례",
+    gameoverVictory: "승리!",
+    gameoverDefeat: "패배",
+    gameoverVictorySub: "멋진 대국! 승리를 거머쥐었습니다.",
+    gameoverChallengeStageSub: "{s}단계 돌파! 다음 강적에 도전하세요.",
+    gameoverChallengeClearSub: "5단계 올클리어! 아레나를 완전히 정복했습니다.",
+    gameoverDefeatSub: "아쉬운 승부였습니다. 복기 후 다시 도전해 보세요.",
+    gameoverDrawSub: "끝까지 팽팽한 명승부였습니다.",
+    gameoverMatchEndSub: "대국이 종료되었습니다. 복기로 주요 장면을 확인하세요.",
+    scoreBlackWinPts: "흑 {n}집 승",
+    scoreWhiteWinPts: "백 {n}집 승",
+    scoreBlackWinResign: "흑 불계승",
+    scoreWhiteWinResign: "백 불계승",
+    scoreBlackWinTime: "흑 시간승",
+    scoreWhiteWinTime: "백 시간승",
+    scoreDrawLabel: "무승부",
+    reasonDoublePass: "양측 패스 종국",
+    reasonScore: "종국 계가",
+    reasonAiResign: "AI 기권",
+    gameoverStatMoves: "총 수순",
+    gameoverStatCaptures: "사석",
+    gameoverStatKomi: "최종 덤",
+    gameoverStatCard: "카드"
   },
   "fr-FR": {
     newGame: "Nouveau",
@@ -1048,6 +1228,7 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     pickThisCard: "Choisir",
     reroll: "Relancer",
     sealHint: "Sélectionnez {n} points interdits à l'IA",
+    trapHint: "💀 Piège mortel : choisissez 1 point d'embuscade",
     puppetHint: "Choisissez le point forcé du prochain coup de l'IA",
     exchangeFromHint: "Étape 1/2 : Sélectionnez une pierre adverse",
     exchangeToHint: "Étape 2/2 : Sélectionnez un point vide",
@@ -1127,6 +1308,13 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     stopEngine: "Arrêter",
     gpuCpuMode: "Mode CPU",
     gpuUnknown: "Inconnu",
+    gpuTierHigh: "Haut de gamme",
+    gpuTierMid: "Milieu de gamme",
+    gpuTierEntry: "Entrée de gamme",
+    gpuTierLow: "Bas de gamme",
+    idleTimeoutLabel: "Délai d'inactivité",
+    mobileControlsLabel: "Commandes mobiles",
+    appTitle: "Rogue Go Arena",
     newGameTitle: "Nouvelle partie",
     backendReady: "{backend} prêt",
     modeRogue: "Rogue vs IA",
@@ -1181,7 +1369,34 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     errPickEnemyStone: "Choisissez une pierre adverse",
     errPickEmptyPoint: "Choisissez une intersection libre",
     errSgfNoMoves: "Aucun coup valide dans le SGF",
-    eventSgfLoaded: "SGF chargé ({size}×{size}, {n} coups)"
+    eventSgfLoaded: "SGF chargé ({size}×{size}, {n} coups)",
+    aiThinking: "KataGo réfléchit",
+    coachThinking: "Coach réfléchit",
+    scoringInProgress: "Calcul du score",
+    thinkingBadge: "Réflexion",
+    yourTurnShort: "À vous",
+    gameoverVictory: "Victoire !",
+    gameoverDefeat: "Défaite",
+    gameoverVictorySub: "Superbe partie, la victoire est à vous.",
+    gameoverChallengeStageSub: "Étape {s} franchie ! Prêt pour la suite.",
+    gameoverChallengeClearSub: "Les 5 étapes conquises ! Vous dominez l'arène.",
+    gameoverDefeatSub: "Belle résistance — analysez le tournant et prenez votre revanche.",
+    gameoverDrawSub: "Un duel équilibré jusqu'à la dernière pierre.",
+    gameoverMatchEndSub: "Partie terminée — analysez les séquences clés à tout moment.",
+    scoreBlackWinPts: "Noir gagne de {n} pts",
+    scoreWhiteWinPts: "Blanc gagne de {n} pts",
+    scoreBlackWinResign: "Noir gagne par abandon",
+    scoreWhiteWinResign: "Blanc gagne par abandon",
+    scoreBlackWinTime: "Noir gagne au temps",
+    scoreWhiteWinTime: "Blanc gagne au temps",
+    scoreDrawLabel: "Match nul",
+    reasonDoublePass: "Double passe",
+    reasonScore: "Décompte final",
+    reasonAiResign: "Abandon de l'IA",
+    gameoverStatMoves: "Coups",
+    gameoverStatCaptures: "Captures",
+    gameoverStatKomi: "Komi final",
+    gameoverStatCard: "Carte"
   },
   "de-DE": {
     newGame: "Neu",
@@ -1200,6 +1415,7 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     pickThisCard: "Auswählen",
     reroll: "Neu würfeln",
     sealHint: "Markiere {n} Sperrfelder für die KI",
+    trapHint: "💀 Tödliche Falle: wähle 1 Hinterhaltspunkt",
     puppetHint: "Wähle das Zwangsfeld für den KI-Zug",
     exchangeFromHint: "Schritt 1/2: Gegnerischen Stein wählen",
     exchangeToHint: "Schritt 2/2: Leeres Zielfeld wählen",
@@ -1279,6 +1495,13 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     stopEngine: "Stoppen",
     gpuCpuMode: "CPU-Modus",
     gpuUnknown: "Unbekannt",
+    gpuTierHigh: "High-End",
+    gpuTierMid: "Mittelklasse",
+    gpuTierEntry: "Einstieg",
+    gpuTierLow: "Basis",
+    idleTimeoutLabel: "Leerlauf-Freigabe",
+    mobileControlsLabel: "Mobile Steuerung",
+    appTitle: "Rogue Go Arena",
     newGameTitle: "Neues Spiel",
     backendReady: "{backend} bereit",
     modeRogue: "Rogue vs KI",
@@ -1333,7 +1556,34 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     errPickEnemyStone: "Gegnerischen Stein wählen",
     errPickEmptyPoint: "Leeres Feld wählen",
     errSgfNoMoves: "Keine gültigen Züge im SGF",
-    eventSgfLoaded: "SGF geladen ({size}×{size}, {n} Züge)"
+    eventSgfLoaded: "SGF geladen ({size}×{size}, {n} Züge)",
+    aiThinking: "KataGo denkt nach",
+    coachThinking: "Coach denkt nach",
+    scoringInProgress: "Punkte werden gezählt",
+    thinkingBadge: "Denkt...",
+    yourTurnShort: "Dein Zug",
+    gameoverVictory: "Sieg!",
+    gameoverDefeat: "Niederlage",
+    gameoverVictorySub: "Stark gespielt — die Partie gehört dir.",
+    gameoverChallengeStageSub: "Stufe {s} geschafft! Bereit für die nächste Runde.",
+    gameoverChallengeClearSub: "Alle 5 Stufen gemeistert! Du hast die Arena erobert.",
+    gameoverDefeatSub: "Ein harter Kampf — analysiere den Wendepunkt und fordere Revanche.",
+    gameoverDrawSub: "Ein ausgeglichenes Duell bis zum letzten Stein.",
+    gameoverMatchEndSub: "Partie beendet — analysiere jederzeit die Schlüsselzüge.",
+    scoreBlackWinPts: "Schwarz gewinnt mit {n} Pkt.",
+    scoreWhiteWinPts: "Weiß gewinnt mit {n} Pkt.",
+    scoreBlackWinResign: "Schwarz gewinnt durch Aufgabe",
+    scoreWhiteWinResign: "Weiß gewinnt durch Aufgabe",
+    scoreBlackWinTime: "Schwarz gewinnt auf Zeit",
+    scoreWhiteWinTime: "Weiß gewinnt auf Zeit",
+    scoreDrawLabel: "Unentschieden",
+    reasonDoublePass: "Beide gepasst",
+    reasonScore: "Endauszählung",
+    reasonAiResign: "KI gab auf",
+    gameoverStatMoves: "Züge",
+    gameoverStatCaptures: "Gefangene",
+    gameoverStatKomi: "End-Komi",
+    gameoverStatCard: "Karte"
   }
 };
 
@@ -1363,18 +1613,34 @@ export function formatSkillButtonText(
 export function localizeEngineMessage(
   locale: LocaleCode,
   pack: LocalePack | null,
-  status: { no_katago?: boolean; katago_ready?: boolean; engine_phase?: string; engine_backend?: string | null; engine_message?: string } | null | undefined,
+  status: {
+    no_katago?: boolean;
+    katago_ready?: boolean;
+    engine_phase?: string;
+    engine_initializing?: boolean;
+    engine_backend?: string | null;
+    engine_message?: string;
+  } | null | undefined,
   fallbackKey: string = "engineStopped"
 ): string {
   if (!status) return uiLabel(locale, fallbackKey);
-  if (locale === "zh-CN") return status.engine_message || uiLabel(locale, fallbackKey);
   if (status.no_katago) return uiLabel(locale, "engineOffline");
   if (status.katago_ready) {
     return uiLabel(locale, "backendReady", { backend: status.engine_backend || "KataGo" });
   }
-  if (status.engine_phase === "starting") return uiLabel(locale, "engineBusy");
+  if (
+    status.engine_initializing ||
+    status.engine_phase === "initializing" ||
+    status.engine_phase === "starting"
+  ) {
+    return uiLabel(locale, "engineBusy");
+  }
+  if (status.engine_phase === "stopped" || status.engine_phase === "disabled") {
+    return uiLabel(locale, "engineStopped");
+  }
   const raw = status.engine_message ?? "";
   if (raw && pack?.phrases?.[raw]) return pack.phrases[raw];
+  if (status.engine_phase === "error" && raw) return raw;
   return uiLabel(locale, fallbackKey);
 }
 
@@ -1382,5 +1648,68 @@ export function localizeGpuTier(locale: LocaleCode, tierLabel?: string | null): 
   if (!tierLabel) return "";
   if (tierLabel === "CPU模式") return uiLabel(locale, "gpuCpuMode");
   if (tierLabel === "未知") return uiLabel(locale, "gpuUnknown");
+  if (tierLabel === "高端") return uiLabel(locale, "gpuTierHigh");
+  if (tierLabel === "中端") return uiLabel(locale, "gpuTierMid");
+  if (tierLabel === "入门") return uiLabel(locale, "gpuTierEntry");
+  if (tierLabel === "低端") return uiLabel(locale, "gpuTierLow");
   return tierLabel;
+}
+
+export function formatGameOverScore(
+  locale: LocaleCode,
+  score: string | null | undefined,
+  winner: StoneColor | "draw",
+  reason?: string
+): string {
+  const raw = (score ?? "").trim();
+  const ptsMatch = /^([BW])\+(\d+(?:\.\d+)?)$/i.exec(raw);
+  if (ptsMatch) {
+    const side = ptsMatch[1].toUpperCase() as StoneColor;
+    const val = Number(ptsMatch[2]);
+    if (!Number.isNaN(val) && val === 0) {
+      return uiLabel(locale, "scoreDrawLabel");
+    }
+    const formatted = Number.isInteger(val) ? String(val) : val.toFixed(1).replace(/\.0$/, "");
+    return uiLabel(locale, side === "B" ? "scoreBlackWinPts" : "scoreWhiteWinPts", { n: formatted });
+  }
+
+  const resignMatch = /^([BW])\+(?:R|Resign)$/i.exec(raw);
+  if (resignMatch || reason === "resign" || reason === "ai_resign") {
+    const side = resignMatch
+      ? (resignMatch[1].toUpperCase() as StoneColor)
+      : winner === "B" || winner === "W"
+        ? winner
+        : null;
+    if (side) {
+      return uiLabel(locale, side === "B" ? "scoreBlackWinResign" : "scoreWhiteWinResign");
+    }
+  }
+
+  const timeMatch = /^([BW])\+(?:T|Time)$/i.exec(raw);
+  if (timeMatch || reason === "timeout") {
+    const side = timeMatch
+      ? (timeMatch[1].toUpperCase() as StoneColor)
+      : winner === "B" || winner === "W"
+        ? winner
+        : null;
+    if (side) {
+      return uiLabel(locale, side === "B" ? "scoreBlackWinTime" : "scoreWhiteWinTime");
+    }
+  }
+
+  if (winner === "draw" || /^(?:0(?:\.0+)?|draw|jigo)$/i.test(raw)) {
+    return uiLabel(locale, "scoreDrawLabel");
+  }
+  if (winner === "B") return uiLabel(locale, "blackWins");
+  if (winner === "W") return uiLabel(locale, "whiteWins");
+  return uiLabel(locale, "scoreDrawLabel");
+}
+
+export function formatGameOverReason(locale: LocaleCode, reason?: string): string {
+  if (reason === "double_pass") return uiLabel(locale, "reasonDoublePass");
+  if (reason === "score") return uiLabel(locale, "reasonScore");
+  if (reason === "resign") return uiLabel(locale, "reasonResign");
+  if (reason === "ai_resign") return uiLabel(locale, "reasonAiResign");
+  if (reason === "timeout") return uiLabel(locale, "reasonTimeout");
+  return "";
 }

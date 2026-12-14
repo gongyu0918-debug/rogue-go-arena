@@ -299,7 +299,10 @@
     const langLabels = { zh: "简体中文", zht: "繁體中文", en: "English", ja: "日本語", ko: "한국어", fr: "Français", de: "Deutsch" };
     const FREQ = { rare: 0.5, normal: 1, often: 3 };
     const LOCALE_FILES = { zh: "zh-CN.json", zht: "zh-TW.json", en: "en-US.json", ja: "ja-JP.json", ko: "ko-KR.json", fr: "fr-FR.json", de: "de-DE.json" };
+    const CANONICAL_CATEGORIES = ["规则改写", "构筑", "开局构筑", "连线构筑", "爆发", "连击", "主动", "陷阱", "任务", "节奏", "侵蚀", "限制", "AI干扰", "风险收益"];
+    const CANONICAL_COMPLEXITIES = ["低", "中", "高"];
     const metaLabels = {};
+    const eventTermLabels = {};
     const dict = {
       zh: {
         title: "卡牌工坊", subtitle: "调整卡牌文本、出现频率与数值，保存后从下一局开始生效。", lang: "语言",
@@ -313,6 +316,7 @@
         tier: "强度", category: "类别", complexity: "理解成本", details: "卡牌内容", appears: "出现在哪里",
         offered: "抽卡时提供给你", freq: "出现频率", rare: "少见", normal: "普通", often: "常见", custom: "自定义",
         featured: "精选（每次抽卡保底一张）", challenge: "闯关卡池", twoPlayer: "双人卡池", aiPool: "AI 卡池", challengeCategory: "闯关分类", none: "无",
+        defaultOption: "默认（{v}）", groupEngine: "引擎", groupRogue: "Rogue", groupDifficulty: "难度与贴目", groupChallenge: "闯关模式",
         edited: "已改动", off: "已关闭", oftenBadge: "常见",
         cardsSub: "点开卡牌即可编辑。开关决定它是否出现在你的抽卡中。", ultimateSub: "点开大招卡即可编辑文本与卡池。",
         tuningSub: "拖动滑块调整强度。概率类数值会显示为百分比。", jsonSub: "完整配置的原始 JSON，适合高级用户批量修改。",
@@ -332,6 +336,7 @@
         tier: "強度", category: "類別", complexity: "理解成本", details: "卡牌內容", appears: "出現在哪裡",
         offered: "抽卡時提供給你", freq: "出現頻率", rare: "少見", normal: "普通", often: "常見", custom: "自訂",
         featured: "精選（每次抽卡保底一張）", challenge: "闖關卡池", twoPlayer: "雙人卡池", aiPool: "AI 卡池", challengeCategory: "闖關分類", none: "無",
+        defaultOption: "預設（{v}）", groupEngine: "引擎", groupRogue: "Rogue", groupDifficulty: "難度與貼目", groupChallenge: "闖關模式",
         edited: "已改動", off: "已關閉", oftenBadge: "常見",
         cardsSub: "點開卡牌即可編輯。開關決定它是否出現在你的抽卡中。", ultimateSub: "點開大招卡即可編輯文字與卡池。",
         tuningSub: "拖動滑桿調整強度。機率類數值會顯示為百分比。", jsonSub: "完整配置的原始 JSON，適合進階使用者批次修改。",
@@ -351,6 +356,7 @@
         tier: "Tier", category: "Category", complexity: "Read cost", details: "Card content", appears: "Where it appears",
         offered: "Offered to you in drafts", freq: "How often", rare: "Rare", normal: "Normal", often: "Often", custom: "Custom",
         featured: "Featured (one guaranteed per draft)", challenge: "Challenge pool", twoPlayer: "Two-player pool", aiPool: "AI pool", challengeCategory: "Challenge category", none: "None",
+        defaultOption: "Default ({v})", groupEngine: "Engine", groupRogue: "Rogue Cards", groupDifficulty: "Difficulty & Komi", groupChallenge: "Challenge Mode",
         edited: "Edited", off: "Off", oftenBadge: "Often",
         cardsSub: "Open a card to edit it. The switch decides whether it shows up in your drafts.", ultimateSub: "Open an Ultimate card to edit its text and pools.",
         tuningSub: "Drag a slider to change strength. Chances are shown as percentages.", jsonSub: "The full config as raw JSON, for bulk edits.",
@@ -370,6 +376,7 @@
         tier: "強さ", category: "カテゴリ", complexity: "理解コスト", details: "カード内容", appears: "登場する場所",
         offered: "ドラフトで提示する", freq: "出現頻度", rare: "まれ", normal: "普通", often: "よく出る", custom: "カスタム",
         featured: "注目枠（毎回1枚保証）", challenge: "チャレンジ枠", twoPlayer: "二人対局枠", aiPool: "AI枠", challengeCategory: "チャレンジ分類", none: "なし",
+        defaultOption: "既定 ({v})", groupEngine: "エンジン", groupRogue: "Rogue カード", groupDifficulty: "難易度・コミ", groupChallenge: "チャレンジモード",
         edited: "変更済み", off: "オフ", oftenBadge: "よく出る",
         cardsSub: "カードを開いて編集します。スイッチでドラフトに出すかを決めます。", ultimateSub: "必殺カードを開いて文言とプールを編集します。",
         tuningSub: "スライダーで強さを調整。確率はパーセントで表示します。", jsonSub: "設定全体の生JSON。一括編集向けです。",
@@ -389,6 +396,7 @@
         tier: "강도", category: "분류", complexity: "이해 비용", details: "카드 내용", appears: "등장 위치",
         offered: "드래프트에 제시", freq: "등장 빈도", rare: "드묾", normal: "보통", often: "자주", custom: "사용자 지정",
         featured: "추천(매 드래프트 1장 보장)", challenge: "도전 풀", twoPlayer: "2인 풀", aiPool: "AI 풀", challengeCategory: "도전 분류", none: "없음",
+        defaultOption: "기본 ({v})", groupEngine: "엔진", groupRogue: "Rogue 카드", groupDifficulty: "난이도 및 덤", groupChallenge: "도전 모드",
         edited: "변경됨", off: "꺼짐", oftenBadge: "자주",
         cardsSub: "카드를 열어 편집하세요. 스위치로 드래프트 등장 여부를 정합니다.", ultimateSub: "궁극기 카드를 열어 문구와 풀을 편집하세요.",
         tuningSub: "슬라이더로 강도를 조정합니다. 확률은 백분율로 표시됩니다.", jsonSub: "전체 설정의 원본 JSON. 일괄 편집용입니다.",
@@ -408,6 +416,7 @@
         tier: "Puissance", category: "Catégorie", complexity: "Complexité", details: "Contenu de la carte", appears: "Où elle apparaît",
         offered: "Proposée dans vos tirages", freq: "Fréquence", rare: "Rare", normal: "Normale", often: "Fréquente", custom: "Personnalisée",
         featured: "Vedette (une garantie par tirage)", challenge: "Pool défi", twoPlayer: "Pool deux joueurs", aiPool: "Pool IA", challengeCategory: "Catégorie défi", none: "Aucune",
+        defaultOption: "Par défaut ({v})", groupEngine: "Moteur", groupRogue: "Cartes Rogue", groupDifficulty: "Difficulté et Komi", groupChallenge: "Mode Défi",
         edited: "Modifiée", off: "Désactivée", oftenBadge: "Fréquente",
         cardsSub: "Ouvrez une carte pour la modifier. L'interrupteur décide si elle apparaît dans vos tirages.", ultimateSub: "Ouvrez une carte ultime pour modifier son texte et ses pools.",
         tuningSub: "Faites glisser un curseur pour régler la puissance. Les probabilités s'affichent en pourcentage.", jsonSub: "La configuration complète en JSON brut, pour les modifications en masse.",
@@ -427,6 +436,7 @@
         tier: "Stärke", category: "Kategorie", complexity: "Komplexität", details: "Karteninhalt", appears: "Wo sie erscheint",
         offered: "Dir beim Ziehen anbieten", freq: "Häufigkeit", rare: "Selten", normal: "Normal", often: "Häufig", custom: "Eigene",
         featured: "Empfohlen (eine pro Ziehung garantiert)", challenge: "Herausforderungs-Pool", twoPlayer: "Zwei-Spieler-Pool", aiPool: "KI-Pool", challengeCategory: "Herausforderungskategorie", none: "Keine",
+        defaultOption: "Standard ({v})", groupEngine: "Engine", groupRogue: "Rogue-Karten", groupDifficulty: "Schwierigkeit & Komi", groupChallenge: "Herausforderung",
         edited: "Geändert", off: "Aus", oftenBadge: "Häufig",
         cardsSub: "Öffne eine Karte zum Bearbeiten. Der Schalter bestimmt, ob sie dir angeboten wird.", ultimateSub: "Öffne eine ultimative Karte, um Text und Pools zu bearbeiten.",
         tuningSub: "Regler ziehen, um die Stärke zu ändern. Wahrscheinlichkeiten werden in Prozent angezeigt.", jsonSub: "Die gesamte Konfiguration als rohes JSON, für Massenänderungen.",
@@ -436,8 +446,18 @@
       }
     };
 
+    function readUrlLang() {
+      try { return new URLSearchParams(window.location.search).get("lang"); } catch { return null; }
+    }
+    function readMainAppLocale() {
+      try {
+        const raw = localStorage.getItem("rga.ui.settings.v2");
+        return raw ? JSON.parse(raw).locale : null;
+      } catch { return null; }
+    }
+
     const state = {
-      lang: detectLang([readStorage("card_editor_lang"), readStorage("rogue_go_arena_lang"), ...(navigator.languages || []), navigator.language]),
+      lang: detectLang([readUrlLang(), readMainAppLocale(), readStorage("card_editor_lang"), readStorage("rogue_go_arena_lang"), ...(navigator.languages || []), navigator.language]),
       tab: "rogue",
       query: "",
       filter: "all",
@@ -489,15 +509,45 @@
       return "en";
     }
     function locale() { return localeMap[state.lang] || "zh-CN"; }
-    // Card meta values (tier/category/complexity) are stored in Chinese; show them in the UI language.
-    async function loadMetaLabels(lang) {
-      if (metaLabels[lang]) return;
+    async function loadLocaleAssets(lang) {
+      if (metaLabels[lang] && eventTermLabels[lang]) return;
       try {
         const response = await fetch(`/static/locales/${LOCALE_FILES[lang]}`, { cache: "no-cache" });
-        metaLabels[lang] = response.ok ? (await response.json()).cardMeta || {} : {};
-      } catch { metaLabels[lang] = {}; }
+        const data = response.ok ? await response.json() : {};
+        metaLabels[lang] = data.cardMeta || {};
+        eventTermLabels[lang] = data.eventTerms || {};
+      } catch {
+        metaLabels[lang] = {};
+        eventTermLabels[lang] = {};
+      }
     }
     function metaLabel(value) { return metaLabels[state.lang]?.[value] || value; }
+    function eventTerm(key, fallback = "") { return eventTermLabels[state.lang]?.[key] || fallback || key; }
+    function groupLabel(group) {
+      if (!group) return t("general");
+      const map = { Engine: "groupEngine", Rogue: "groupRogue", Difficulty: "groupDifficulty", Challenge: "groupChallenge" };
+      return map[group] ? t(map[group]) : group;
+    }
+    function categoryOptions(mode, currentValue) {
+      const set = new Set([...CANONICAL_CATEGORIES]);
+      for (const item of Object.values(state.config?.meta?.[mode] || {})) {
+        if (item?.category) set.add(item.category);
+      }
+      const defCat = state.config?.meta?.[`${mode}_defaults`]?.category;
+      if (defCat) set.add(defCat);
+      if (currentValue) set.add(currentValue);
+      return [...set];
+    }
+    function complexityOptions(mode, currentValue) {
+      const set = new Set([...CANONICAL_COMPLEXITIES]);
+      for (const item of Object.values(state.config?.meta?.[mode] || {})) {
+        if (item?.complexity) set.add(item.complexity);
+      }
+      const defComp = state.config?.meta?.[`${mode}_defaults`]?.complexity;
+      if (defComp) set.add(defComp);
+      if (currentValue) set.add(currentValue);
+      return [...set];
+    }
     function effectiveMeta(mode, id) {
       return { ...(state.config.meta?.[`${mode}_defaults`] || {}), ...(state.config.meta?.[mode]?.[id] || {}) };
     }
@@ -722,7 +772,7 @@
       const rows = Object.entries(cards).filter(([id, card]) => {
         if (state.filter === "changed" && !cardEdited(mode, id)) return false;
         if (state.filter === "off" && (mode !== "rogue" || isOffered(id))) return false;
-        return matches([id, textOf(card.name), textOf(card.desc), meta[id]?.tier, meta[id]?.category]);
+        return matches([id, textOf(card.name), textOf(card.desc), meta[id]?.tier, meta[id]?.category, metaLabel(meta[id]?.category)]);
       });
       if (!rows.length) {
         els.content.innerHTML = `<div class="empty">${t("noMatch")}</div>`;
@@ -779,8 +829,14 @@
               <div class="field wide"><label>${t("summary")}</label><input data-field="summary" value="${escapeHtml(textOf(card.summary))}"></div>
               <div class="field"><label>${t("uses")}</label><input data-field="uses" type="number" min="0" step="1" value="${numberValue(card.uses)}" placeholder="${escapeHtml(t("usesHint"))}"></div>
               <div class="field"><label>${t("tier")}</label><input data-meta="tier" value="${escapeHtml(meta.tier || "")}" placeholder="${escapeHtml(effective.tier || "")}"></div>
-              <div class="field"><label>${t("category")}</label><input data-meta="category" value="${escapeHtml(meta.category || "")}" placeholder="${escapeHtml(effective.category || "")}"></div>
-              <div class="field"><label>${t("complexity")}</label><input data-meta="complexity" value="${escapeHtml(meta.complexity || "")}" placeholder="${escapeHtml(effective.complexity || "")}"></div>
+              <div class="field"><label>${t("category")}</label><select data-meta="category">
+                <option value="">${escapeHtml(t("defaultOption", { v: metaLabel(effective.category || "") }))}</option>
+                ${categoryOptions(mode, meta.category).map(item => `<option value="${escapeHtml(item)}" ${meta.category === item ? "selected" : ""}>${escapeHtml(metaLabel(item))}</option>`).join("")}
+              </select></div>
+              <div class="field"><label>${t("complexity")}</label><select data-meta="complexity">
+                <option value="">${escapeHtml(t("defaultOption", { v: metaLabel(effective.complexity || "") }))}</option>
+                ${complexityOptions(mode, meta.complexity).map(item => `<option value="${escapeHtml(item)}" ${meta.complexity === item ? "selected" : ""}>${escapeHtml(metaLabel(item))}</option>`).join("")}
+              </select></div>
             </div>
           </div>
           <div>
@@ -802,7 +858,7 @@
                 ${sw('data-pool="ai_rogue"', t("aiPool"), poolHas("ai_rogue", id))}
                 <div class="field"><label>${t("challengeCategory")}</label><select data-challenge-category>
                   <option value="">${t("none")}</option>
-                  ${(state.config.challenge?.allowed_categories || []).map(item => `<option value="${escapeHtml(item)}" ${category === item ? "selected" : ""}>${escapeHtml(item)}</option>`).join("")}
+                  ${(state.config.challenge?.allowed_categories || []).map(item => `<option value="${escapeHtml(item)}" ${category === item ? "selected" : ""}>${escapeHtml(eventTerm("set." + item, item))}</option>`).join("")}
                 </select></div>` : sw('data-pool="ai_ultimate"', t("aiPool"), poolHas("ai_ultimate", id))}
             </div>
           </div>
@@ -844,13 +900,22 @@
           });
         });
         row.querySelectorAll("[data-meta]").forEach(input => {
-          input.addEventListener("input", () => {
+          const updateMeta = () => {
             state.config.meta ||= {};
             state.config.meta[mode] ||= {};
             const meta = state.config.meta[mode][id] || (state.config.meta[mode][id] = {});
-            meta[input.dataset.meta] = input.value;
-            renderChrome();
-          });
+            if (input.tagName === "SELECT") {
+              if (input.value) meta[input.dataset.meta] = input.value;
+              else delete meta[input.dataset.meta];
+              if (!Object.keys(meta).length) delete state.config.meta[mode][id];
+              state.open.add(key);
+              rerender();
+            } else {
+              meta[input.dataset.meta] = input.value;
+              renderChrome();
+            }
+          };
+          input.addEventListener(input.tagName === "SELECT" ? "change" : "input", updateMeta);
         });
         row.querySelector("[data-offered]")?.addEventListener("change", event => {
           setOffered(id, event.target.checked);
@@ -906,7 +971,7 @@
         const cardName = spec.card ? textOf(state.config.cards?.rogue?.[spec.card]?.name) : "";
         const groupKey = spec.card ? `${spec.group || ""}:${spec.card}` : `${spec.group || ""}:`;
         const icon = state.config.cards?.rogue?.[spec.card]?.icon || "⚙";
-        const label = spec.card ? `${spec.group ? spec.group + " · " : ""}${cardName || spec.card}` : (spec.group || t("general"));
+        const label = spec.card ? `${groupLabel(spec.group)} · ${cardName || spec.card}` : groupLabel(spec.group);
         if (!groups.has(groupKey)) groups.set(groupKey, { label, icon, entries: [] });
         groups.get(groupKey).entries.push(entry);
       }
@@ -917,7 +982,7 @@
       els.sectionSub.textContent = t("tuningSub");
       const entries = Object.entries(state.config.tuning || {}).filter(([key, spec]) => {
         if (state.filter === "changed" && !tuneEdited(key)) return false;
-        return matches([key, textOf(spec.label), spec.group, spec.card, textOf(state.config.cards?.rogue?.[spec.card]?.name)]);
+        return matches([key, textOf(spec.label), spec.group, groupLabel(spec.group), spec.card, textOf(state.config.cards?.rogue?.[spec.card]?.name)]);
       });
       if (!entries.length) {
         els.content.innerHTML = `<div class="empty">${t("noMatch")}</div>`;
@@ -1045,7 +1110,13 @@
     els.langSelect.addEventListener("change", async () => {
       state.lang = els.langSelect.value;
       writeStorage("card_editor_lang", state.lang);
-      await loadMetaLabels(state.lang);
+      writeStorage("rogue_go_arena_lang", locale());
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("lang", locale());
+        window.history.replaceState(null, "", url.toString());
+      } catch { /* ignore history restrictions */ }
+      await loadLocaleAssets(state.lang);
       render();
     });
     els.moreBtn.addEventListener("click", () => {
@@ -1079,7 +1150,7 @@
       if (unsavedCount() > 0) { event.preventDefault(); event.returnValue = ""; }
     });
 
-    loadMetaLabels(state.lang)
+    loadLocaleAssets(state.lang)
       .then(loadPayload)
       .catch(error => showToast(`${t("loadFailed")}: ${error.message}`));
   </script>

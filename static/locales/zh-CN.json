@@ -378,7 +378,9 @@
     "中": "中",
     "高": "高",
     "连击": "连击",
-    "构筑": "构筑"
+    "构筑": "构筑",
+    "侵蚀": "侵蚀",
+    "限制": "限制"
   },
   "wikiModes": [
     {
@@ -416,8 +418,8 @@
       },
       "erosion": {
         "name": "蚕食",
-        "desc": "每提 1 子，贴目向有利方偏移 4 目",
-        "summary": "每次提子，贴目向提子方移动 4 目。"
+        "desc": "每次提子后，侵蚀紧邻被提位置的一颗周边敌子——优先将其直接同化为己棋，若同化后不合法则直接拔除（每局最多 5 次）。",
+        "summary": "提子后同化或拔除 1 颗周边敌子（限 5 次）。"
       },
       "puppet": {
         "name": "傀儡术",
@@ -531,13 +533,13 @@
       },
       "corner_helper": {
         "name": "守角辅助",
-        "desc": "每个角各算一次：任一角的 5×5 区域里有 4 颗己子时，就会在那个角补 1 颗援军",
-        "summary": "一个角上有你 4 颗子，这个角就补你 1 颗。"
+        "desc": "每个角各算一次：任一角的 5×5 区域里有 4 颗己子时，自动在该角部的 AI 评估最佳点补下 1 颗援军。",
+        "summary": "单角达 4 子时，在角部最佳点补 1 颗援军。"
       },
       "sanrensei": {
         "name": "三连星",
-        "desc": "若你前三手都下在星位，则在额外两颗未落子星位赠送我方棋子。整局有效：你的三颗棋子在一条直线上等距排列、中间为空时（如一间跳），点亮星座并在线上补 1 颗己棋（至少间隔 6 手，每局最多 3 次）。",
-        "summary": "前 3 手都下星位送 2 子；之后等距连成三子还会再送。"
+        "desc": "仅开局生效且不进化升级：若你前三手都下在星位，立即在其余两颗未落子的星位补下我方棋子。",
+        "summary": "前三手全下星位送 2 个星位（仅开局、不升级）。"
       },
       "no_regret": {
         "name": "永不悔棋",
@@ -551,13 +553,13 @@
       },
       "foolish_wisdom": {
         "name": "大智若愚",
-        "desc": "摆出愚形，附近 5×5 内随机长出 1 颗己棋。",
-        "summary": "下出愚形，附近就长出 1 颗你的棋子。"
+        "desc": "摆出愚形时，附近 5×5 内随机长出 1 颗己棋（每局最多触发 3 次）。",
+        "summary": "下出愚形就送你附近 1 颗子（每局限 3 次）。"
       },
       "five_in_row": {
         "name": "五子连珠",
-        "desc": "正好连成 5 颗时，在首尾 3×3 区域各生成 1 颗己方棋子。",
-        "summary": "刚好连成 5 子，两端各送你 1 子。"
+        "desc": "直线上连成 5 颗及以上同色棋子时，在首尾 4×4 格内各生成 1 颗己方棋子（每条连线仅触发 1 次，每局最多触发 3 次）。",
+        "summary": "连成 5 子在首尾 4×4 格内生 2 子（每局限 3 次）。"
       },
       "coach_mode": {
         "name": "代练上号",
@@ -603,6 +605,26 @@
         "name": "连提",
         "desc": "单手提掉 2 子及以上，或连续两手及以上提子时，在提子处周围额外落下 2 颗己棋（每局最多 5 次）。",
         "summary": "单手提 2+ 子或连续提子，额外送你 2 颗子。"
+      },
+      "territory_focus": {
+        "name": "注重实地",
+        "desc": "开局第 20 手若你的实地目数大于对手（不计贴目），在三路及以下随机落入 2 颗孤立己棋（不贴近任何双方棋子）。",
+        "summary": "第 20 手实地领先时，三路以下孤立空降 2 子。"
+      },
+      "influence_focus": {
+        "name": "注重外势",
+        "desc": "开局第 20 手若你的实地目数小于对手（不计贴目），在五路及以上中腹随机落入 2 颗孤立己棋（不贴近任何双方棋子）。",
+        "summary": "第 20 手实地落后时，五路以上孤立空降 2 子。"
+      },
+      "corner_enclosure": {
+        "name": "无忧角",
+        "desc": "若你的第一手下在小目，则在 4 手后自动在其对应位置补出小飞守角，立刻成型无忧角。",
+        "summary": "第一手下小目，4 手后自动小飞缔角成无忧角。"
+      },
+      "lethal_trap": {
+        "name": "致命陷阱",
+        "desc": "开局前在棋盘上选定 1 个隐藏埋伏点；只要对方之后落子在该点，这手棋旁边会立刻生出 2 颗我方棋子（整局触发 1 次）。",
+        "summary": "开局埋下 1 个陷阱点，对方一落子立刻在旁生 2 颗己棋。"
       }
     }
   },
@@ -635,7 +657,7 @@
     "card.coach_mode.played": "🎓 {card|card}：强化 AI 接管了一手，剩余 {left} 手",
     "card.coach_mode.start": "🎓 {card|card}启动：接下来 {count} 手将由更强 AI 代打",
     "card.coach_mode.used_up": "{card|card}已经用完了",
-    "card.corner_helper.reinforced": "🏯 {card|card}补强了 {count} 颗角部援军",
+    "card.corner_helper.reinforced": "🏯 {card|card}在角部最佳点 {point} 补强 {count} 颗援军",
     "card.defense_first.gift": "🛡 {card|card}触发：在 {point} 赠送 1 颗己棋，本局剩余 {remaining} 次",
     "card.dice.pass": "🎲 {card|card}触发，AI 这手选择虚手",
     "card.erosion.ai_capture": "🐛 {card|card}！AI 提 {count} 子，贴目变为 {komi}",
@@ -649,10 +671,10 @@
     "card.exchange.moved": "🔄 {card|card}：已将对方 {from_point} 的棋子摆动到 {to_point}",
     "card.exchange.pick": "请选择对方棋子和目标空点",
     "card.exchange.used_up": "{card|card}已用完",
-    "card.five_in_row.burst": "🎯 {card|card}发动，正好连成 5 子，在首尾 3×3 区域补下 {count} 颗己方棋子",
+    "card.five_in_row.burst": "🎯 {card|card}发动，在首尾 4×4 格内补下 {count} 颗己方棋子（本局剩余 {remaining} 次）",
     "card.fog.linger": "🌫 {card|card}残留：本回合随机封锁 {count} 个 AI 禁着点",
     "card.fog.refresh": "🌫 {card|card}刷新：3×3 禁区本回合对 AI 禁止落子",
-    "card.foolish_wisdom.bloom": "🪤 {card|card}发动，识别到 {shapes} 个愚形，额外长出 {count} 颗己方棋子",
+    "card.foolish_wisdom.bloom": "🪤 {card|card}发动，识别到 {shapes} 个愚形，额外长出 {count} 颗己方棋子（本局剩余 {remaining} 次）",
     "card.god_hand.burst": "✨ {card|card}发动，在暗点周围爆发 {count} 颗同色棋",
     "card.golden_corner.sealed": "{card|card}已封锁{corner|corner}的 {size}x{size} 区域，整局都会限制 AI 进入",
     "card.gravity.pull": "{card|card}触发，AI 被限制在星位附近落子",
@@ -775,6 +797,19 @@
     "ultimate.wall.column": "🧱 {card|ucard}发动！{column} 列筑起 {count} 子",
     "ultimate.wall.failed": "🧱 {card|ucard}未能成型，这次没有筑起城墙",
     "ultimate.wall.row": "🧱 {card|ucard}发动！第 {row} 行筑起 {count} 子",
-    "ultimate.wildgrow.grow": "🌿 {card|ucard}！{count} 颗棋子生长出新子"
+    "ultimate.wildgrow.grow": "🌿 {card|ucard}！{count} 颗棋子生长出新子",
+    "card.erosion.corrode": "🌑 {card|card}发动：同化了 {point} 的敌子（剩余 {remaining} 次）",
+    "card.erosion.dissolve": "🌑 {card|card}发动：拔除了 {point} 的敌子（剩余 {remaining} 次）",
+    "card.territory_focus.triggered": "🏜️ {card|card}发动！第 {move} 手实地占优，在三路以下孤立空降 {points|list}",
+    "card.territory_focus.missed": "🏜️ {card|card}未触发（第 {move} 手实地 黑 {black} : 白 {white} 未占优）",
+    "card.influence_focus.triggered": "🌌 {card|card}发动！第 {move} 手实地落后，在五路以上空降 {points|list}",
+    "card.influence_focus.missed": "🌌 {card|card}未触发（第 {move} 手实地 黑 {black} : 白 {white} 未落后）",
+    "card.corner_enclosure.locked": "🏯 {card|card}锁定小目 {point}：将在 {delay} 手后自动守角",
+    "card.corner_enclosure.formed": "🏯 {card|card}成型：在 {point} 自动小飞守角",
+    "card.lethal_trap.armed": "💀 {card|card}已埋伏在 {point}（对方踏入时将在周围生出 2 颗己子）",
+    "card.lethal_trap.sprung": "💀 {card|card}触发！对方踏入 {point}，立刻在周围生出 {count} 颗己方棋子",
+    "error.card.waiting_target": "请先完成当前卡牌的落点选择",
+    "error.trap.sealed_point": "该点已被封印禁入，请选择其他空点布置陷阱",
+    "error.ws.invalid_json": "消息格式无效，必须是 JSON 对象"
   }
 }

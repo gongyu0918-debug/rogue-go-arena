@@ -6,11 +6,15 @@ const THEMED_BANNER_CARDS = new Set([
   "golden_corner",
   "fog",
   "seal",
-  "erosion"
+  "erosion",
+  "lethal_trap",
+  "territory_focus",
+  "influence_focus",
+  "corner_enclosure"
 ]);
 
 export function CardFxOverlay() {
-  const { cardBanner, impactPopup, evolvedBanner, catalogCards, localePack } = useGame();
+  const { cardBanner, impactPopup, evolvedBanner, catalogCards, localePack, settings } = useGame();
 
   if (!cardBanner && !impactPopup && !evolvedBanner) return null;
 
@@ -20,10 +24,10 @@ export function CardFxOverlay() {
       : "";
 
   const impactCardName = impactPopup?.card_id
-    ? getCardText(localePack, impactPopup.card_id, catalogCards[impactPopup.card_id]).name
+    ? getCardText(localePack, impactPopup.card_id, catalogCards[impactPopup.card_id], undefined, settings.locale).name
     : "";
   const evolvedCardName = evolvedBanner?.card_id
-    ? getCardText(localePack, evolvedBanner.card_id, catalogCards[evolvedBanner.card_id]).name
+    ? getCardText(localePack, evolvedBanner.card_id, catalogCards[evolvedBanner.card_id], undefined, settings.locale).name
     : "";
 
   const delta = impactPopup?.winrate_delta;

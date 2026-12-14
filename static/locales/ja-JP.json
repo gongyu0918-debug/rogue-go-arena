@@ -353,7 +353,8 @@
     "你的卡牌 {points}": "あなたのカード {points}",
     "目标：AI 先手优势 {target} 目，你要在均势棋盘上赢得比它多。": "目標：AIは{target}目のリードから始まります。それを上回る差で勝ちましょう。",
     "你的优势 {margin} · 目标 {target}": "あなたの差 {margin} · 目標 {target}",
-    "目标 {target} · 你 {margin}": "目標 {target} · あなた {margin}"
+    "目标 {target} · 你 {margin}": "目標 {target} · あなた {margin}",
+    "rogue-go-arena | 围棋对弈场": "rogue-go-arena | 囲碁対局アリーナ"
   },
   "rankGroups": {
     "kyu": "── 級位 ──",
@@ -378,7 +379,9 @@
     "中": "中",
     "高": "高",
     "连击": "コンボ",
-    "构筑": "構築"
+    "构筑": "構築",
+    "侵蚀": "侵食",
+    "限制": "制限"
   },
   "wikiModes": [
     {
@@ -416,8 +419,8 @@
       },
       "erosion": {
         "name": "侵食",
-        "desc": "1子取るたびに、コミが有利な側へ4目動きます。",
-        "summary": "石を取るたびに、コミが取った側へ4目動きます。"
+        "desc": "石を取るたび、取られた位置のすぐ隣にある相手石1子を侵食します。合法なら自分の石に同化し、そうでなければ盤上から消去します（1局最大5回）。",
+        "summary": "石を取ると隣の相手石1子を同化・消去（最大5回）。"
       },
       "puppet": {
         "name": "傀儡術",
@@ -531,13 +534,13 @@
       },
       "corner_helper": {
         "name": "隅守り",
-        "desc": "各隅で1回ずつ判定します。隅の5×5に自分の石が4子あると、その隅に援軍を1子補います。",
-        "summary": "隅のエリアに自分の石が4つそろうと、その隅に1つ追加されます。"
+        "desc": "各隅1回まで：いずれかの隅5×5内に自石が4子そろうと、その隅エリア内の最善点へ援軍を1子追加します。",
+        "summary": "隅に4子そろうと、その隅の最善点に援軍を1子追加。"
       },
       "sanrensei": {
         "name": "三連星",
-        "desc": "最初の3手がすべて星なら、未着手の星2点に自分の石が追加されます。対局中ずっと有効：自分の石3つが一直線に等間隔で並び、間が空いている時（一間トビなど）、星座が点灯しその線上に1子追加（最短6手おき、1局最大3回）。",
-        "summary": "最初の3手を星に打つと2子追加。その後も等間隔の3子で追加されます。"
+        "desc": "序盤のみ有効（進化・強化なし）：最初の3手をすべて星に打つと、空いている他の星2点に即座に自石を追加します。",
+        "summary": "初手から3手連続で星なら星を2つ追加（序盤のみ・強化なし）。"
       },
       "no_regret": {
         "name": "待ったなし",
@@ -551,13 +554,13 @@
       },
       "foolish_wisdom": {
         "name": "愚形の知恵",
-        "desc": "愚形を作ると、近くの5×5範囲に自分の石が1子生えます。",
-        "summary": "愚形を作ると、近くにあなたの石が1つ生えます。"
+        "desc": "愚形（空き三角）を作ると、近くの5×5範囲に自分の石が1子生えます（1局最大3回）。",
+        "summary": "愚形を作ると近くに1子追加（1局最大3回）。"
       },
       "five_in_row": {
         "name": "五目並べ",
-        "desc": "ちょうど5子が連なると、両端の3×3範囲に自分の石を各1子生成します。",
-        "summary": "ちょうど5つ並べると、両端に1子ずつ追加されます。"
+        "desc": "直線に5子以上並ぶと、両端の4×4範囲に合計2子の自石を生成します（同一ライン1回限り、1局最大3回）。",
+        "summary": "5子以上で両端4×4に2子追加（1局最大3回）。"
       },
       "coach_mode": {
         "name": "代打ログイン",
@@ -603,6 +606,26 @@
         "name": "連取り",
         "desc": "1手で2子以上取るか、連続した手番で石を取ると、周囲に自分の石を最大2子追加します（1局最大5回）。",
         "summary": "一度に2子以上取るか連続捕獲で、追加の石を2子獲得。"
+      },
+      "territory_focus": {
+        "name": "実利重視",
+        "desc": "20手目の時点で（コミ抜きで）実利の目数が相手を上回っていれば、3線以下に孤立した自石を2子ランダム配置します（双方の石に近接しません）。",
+        "summary": "20手目で実利優勢なら、3線以下に孤立石を2子獲得。"
+      },
+      "influence_focus": {
+        "name": "厚味重視",
+        "desc": "20手目の時点で（コミ抜きで）実利の目数が相手を下回っていれば、5線以上の中央側に孤立した自石を2子ランダム配置します（双方の石に近接しません）。",
+        "summary": "20手目で実利劣勢なら、5線以上に孤立石を2子獲得。"
+      },
+      "corner_enclosure": {
+        "name": "無憂角",
+        "desc": "自分の初手が小目なら、その4手後に自動で対応するケイマ締まりが打たれ、即座に無憂角が完成します。",
+        "summary": "初手を小目に打つと、4手後に自動でケイマ締まりが完成。"
+      },
+      "lethal_trap": {
+        "name": "致命の罠",
+        "desc": "対局開始前に盤上で1か所の伏兵点を指定します。相手がその点に打った瞬間、その石の隣に自分の石が2子即座に出現します（1局1回）。",
+        "summary": "開始前に1点を指定。相手が踏んだ瞬間に隣へ2子出現。"
       }
     }
   },
@@ -635,7 +658,7 @@
     "card.coach_mode.played": "🎓 {card|card}：強化AIがこの手を代わりに打ちました。残り{left}手",
     "card.coach_mode.start": "🎓 {card|card}開始：次の{count}手は強化AIが代わりに打ちます",
     "card.coach_mode.used_up": "{card|card}は使い切りました",
-    "card.corner_helper.reinforced": "🏯 {card|card}：隅に援軍が{count}子到着",
+    "card.corner_helper.reinforced": "🏯 {card|card}が隅の最善点 {point} に {count} 子の援軍を配置",
     "card.defense_first.gift": "🛡 {card|card}発動：{point}に1子プレゼント。この対局であと{remaining}回",
     "card.dice.pass": "🎲 {card|card}：出目が悪く、AIはこの手をパスしました",
     "card.erosion.ai_capture": "🐛 {card|card}！AIが{count}子取り、コミが{komi}になりました",
@@ -649,10 +672,10 @@
     "card.exchange.moved": "🔄 {card|card}：相手の{from_point}の石を{to_point}へ移しました",
     "card.exchange.pick": "相手の石と、移動先の空点を選んでください",
     "card.exchange.used_up": "{card|card}は使い切りました",
-    "card.five_in_row.burst": "🎯 {card|card}！ちょうど5つ並び、両端の3×3に{count}子を追加",
+    "card.five_in_row.burst": "🎯 {card|card}発動：両端 4×4 内に {count} 子追加（残り {remaining} 回）",
     "card.fog.linger": "🌫 {card|card}が晴れません：このターン、AIはランダムな{count}か所に打てません",
     "card.fog.refresh": "🌫 {card|card}が動きました：このターン、AIは3×3の禁止区域に打てません",
-    "card.foolish_wisdom.bloom": "🪤 {card|card}：愚形を{shapes}つ発見、石が{count}子増えました",
+    "card.foolish_wisdom.bloom": "🪤 {card|card}発動：{shapes} 個の愚形から {count} 子追加（残り {remaining} 回）",
     "card.god_hand.burst": "✨ {card|card}！隠れた急所の周りに{count}子が現れました",
     "card.golden_corner.sealed": "{card|card}：{corner|corner}の{size}×{size}にはAIが終局まで打てません",
     "card.gravity.pull": "{card|card}：AIは星の近くにしか打てません",
@@ -775,6 +798,19 @@
     "ultimate.wall.column": "🧱 {card|ucard}！{column}列に石が{count}子そびえ立ちます",
     "ultimate.wall.failed": "🧱 今回は{card|ucard}を築けませんでした",
     "ultimate.wall.row": "🧱 {card|ucard}！{row}段目に石が{count}子そびえ立ちます",
-    "ultimate.wildgrow.grow": "🌿 {card|ucard}！{count}子の石から新しい石が伸びました"
+    "ultimate.wildgrow.grow": "🌿 {card|ucard}！{count}子の石から新しい石が伸びました",
+    "card.erosion.corrode": "🌑 {card|card}発動：{point} の相手石を自石に同化（残り {remaining} 回）",
+    "card.erosion.dissolve": "🌑 {card|card}発動：{point} の相手石を侵食消去（残り {remaining} 回）",
+    "card.territory_focus.triggered": "🏜️ {card|card}発動！{move} 手目で実利優勢、3線以下の {points|list} に孤立配置",
+    "card.territory_focus.missed": "🏜️ {card|card}不発（{move} 手目の実利 黒 {black} : 白 {white} は優勢でなし）",
+    "card.influence_focus.triggered": "🌌 {card|card}発動！{move} 手目で実利劣勢、5線以上の {points|list} に孤立配置",
+    "card.influence_focus.missed": "🌌 {card|card}不発（{move} 手目の実利 黒 {black} : 白 {white} は劣勢でなし）",
+    "card.corner_enclosure.locked": "🏯 {card|card}が小目 {point} を捕捉：{delay} 手後に自動で隅を締まります",
+    "card.corner_enclosure.formed": "🏯 {card|card}完成：{point} に自動でケイマ締まり",
+    "card.lethal_trap.armed": "💀 {card|card}を {point} に設置しました（相手が踏むと隣に2子出現）",
+    "card.lethal_trap.sprung": "💀 {card|card}発動！相手が {point} を踏み、隣に自石 {count} 子が即座に出現",
+    "error.card.waiting_target": "先に現在のカードの目標点を選択してください",
+    "error.trap.sealed_point": "そこは封印済みです。別の空点に罠を仕掛けてください",
+    "error.ws.invalid_json": "メッセージ形式が無効です（JSONオブジェクトが必要です）"
   }
 }

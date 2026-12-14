@@ -141,3 +141,77 @@ export function playStoneSound(capture = false, isWhite = false): void {
     triggerCaptureAccent(ctx, now + 0.036, jitter);
   }
 }
+
+export function playGameOverSound(outcome: "victory" | "defeat" | "draw"): void {
+  const ctx = ensureAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  if (outcome === "victory") {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const at = now + idx * 0.085;
+      const dur = idx === notes.length - 1 ? 0.55 : 0.28;
+      const osc = ctx.createOscillator();
+      const harm = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      harm.type = "triangle";
+      osc.frequency.setValueAtTime(freq, at);
+      harm.frequency.setValueAtTime(freq * 2, at);
+      gain.gain.setValueAtTime(0.001, at);
+      gain.gain.linearRampToValueAtTime(idx === notes.length - 1 ? 0.11 : 0.085, at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, at + dur);
+      const harmGain = ctx.createGain();
+      harmGain.gain.setValueAtTime(0.22, at);
+      osc.connect(gain);
+      harm.connect(harmGain);
+      harmGain.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(at);
+      harm.start(at);
+      osc.stop(at + dur + 0.02);
+      harm.stop(at + dur + 0.02);
+    });
+    return;
+  }
+
+  if (outcome === "defeat") {
+    const notes = [440.0, 349.23, 329.63];
+    notes.forEach((freq, idx) => {
+      const at = now + idx * 0.14;
+      const dur = idx === notes.length - 1 ? 0.6 : 0.32;
+      const osc = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, at);
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(1100, at);
+      gain.gain.setValueAtTime(0.001, at);
+      gain.gain.linearRampToValueAtTime(0.08, at + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, at + dur);
+      osc.connect(lp);
+      lp.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(at);
+      osc.stop(at + dur + 0.02);
+    });
+    return;
+  }
+
+  // Balanced open-fifth chime for draw
+  [587.33, 880.0].forEach((freq) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.075, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.55);
+  });
+}

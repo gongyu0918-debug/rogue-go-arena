@@ -18,10 +18,12 @@ import {
   postIdleTimeout,
   type SocketStatus
 } from "../api/client";
-import { playCaptureClink, playStoneSound } from "../audio/stoneSound";
+import { playCaptureClink, playGameOverSound, playStoneSound } from "../audio/stoneSound";
+import { toGoCoord } from "../board/coordinates";
 import type { BoardHit } from "../board/input";
 import { clearKingdomWorldCache, resolveTerritoryField } from "../board/kingdomMap";
 import type {
+  AiThinkingPhase,
   AnalysisResult,
   BoardSize,
   BoardTheme,
@@ -35,6 +37,7 @@ import type {
   NewGameOptions,
   OwnershipStyle,
   RankOption,
+  RecentStoneFx,
   ServerStatus,
   StoneColor,
   TargetingMode,
@@ -78,19 +81,23 @@ export function resolveEventText(
   catalogCards: Record<string, CatalogCardConfig>
 ): string {
   if (entry.aiCardId) {
-    const name = getCardText(pack, entry.aiCardId, catalogCards[entry.aiCardId], {
-      name: entry.aiCardFallbackName
-    }).name;
+    const name = getCardText(
+      pack,
+      entry.aiCardId,
+      catalogCards[entry.aiCardId],
+      { name: entry.aiCardFallbackName },
+      locale
+    ).name;
     return uiLabel(locale, "eventAiCard", { name });
   }
   if (entry.uiKey) {
     return uiLabel(locale, entry.uiKey, entry.uiVars);
   }
   if (entry.eventKey) {
-    return formatEventMessage(pack, entry.fallbackText ?? entry.text, entry.eventKey, entry.eventParams, catalogCards);
+    return formatEventMessage(pack, entry.fallbackText ?? entry.text, entry.eventKey, entry.eventParams, catalogCards, locale);
   }
   if (entry.fallbackText) {
-    return formatEventMessage(pack, entry.fallbackText, undefined, undefined, catalogCards);
+    return formatEventMessage(pack, entry.fallbackText, undefined, undefined, catalogCards, locale);
   }
   return entry.text;
 }
@@ -133,6 +140,11 @@ export interface GameContextValue {
   targetingMode: TargetingMode;
   exchangeFrom: [number, number] | null;
   pendingPoint: BoardHit | null;
+  awaitingServerMove: boolean;
+  aiThinking: { active: boolean; color: StoneColor | null; phase: AiThinkingPhase | null };
+  waitingForOpponent: boolean;
+  waitingPhase: AiThinkingPhase | null;
+  recentStoneFx: RecentStoneFx | null;
   quickthinkLeft: number | null;
   lastImpact: CardImpactPayload | null;
   impactPopup: CardImpactPayload | null;
@@ -312,6 +324,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [targetingMode, setTargetingMode] = useState<TargetingMode>("none");
   const [exchangeFrom, setExchangeFrom] = useState<[number, number] | null>(null);
   const [pendingPoint, setPendingPoint] = useState<BoardHit | null>(null);
+  const [optimisticMove, setOptimisticMove] = useState<{ x: number; y: number; color: StoneColor } | null>(null);
+  const [awaitingServerMove, setAwaitingServerMove] = useState(false);
+  const [aiThinking, setAiThinking] = useState<{
+    active: boolean;
+    color: StoneColor | null;
+    phase: AiThinkingPhase | null;
+  }>({ active: false, color: null, phase: null });
+  const [recentStoneFx, setRecentStoneFx] = useState<RecentStoneFx | null>(null);
   const [quickthinkLeft, setQuickthinkLeft] = useState<number | null>(null);
   const [lastImpact, setLastImpact] = useState<CardImpactPayload | null>(null);
   const [impactPopup, setImpactPopup] = useState<CardImpactPayload | null>(null);
@@ -372,6 +392,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const lastAgedMoveRef = useRef<number>(-1);
   const prevBoardSizeRef = useRef<number>(19);
   const reviewIndexRef = useRef<number | null>(null);
+  const awaitingServerMoveRef = useRef(false);
 
   packRef.current = localePack;
   catalogCardsRef.current = catalogCards;
@@ -432,9 +453,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  // Load locale pack dynamically whenever language changes
+  // Load locale pack dynamically and keep document language/title + shared storage in sync
   useEffect(() => {
     let active = true;
+    document.documentElement.lang = settings.locale;
+    document.title = uiLabel(settings.locale, "appTitle");
+    try {
+      window.localStorage.setItem("rogue_go_arena_lang", settings.locale);
+    } catch {
+      // ignore storage errors
+    }
     void loadLocalePack(settings.locale).then((pack) => {
       if (active && pack) {
         setLocalePack(pack);
@@ -499,9 +527,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
           setTerritoryAge(createZeroMatrix(msg.size));
           setPendingOffer(null);
           setPendingPoint(null);
-          setTargetingMode("none");
+          awaitingServerMoveRef.current = false;
+          setAwaitingServerMove(false);
+          setOptimisticMove(null);
+          setAiThinking({ active: false, color: null, phase: null });
+          setRecentStoneFx(null);
+          if (msg.rogue_waiting_seal) {
+            setTargetingMode("seal");
+            setSealRemaining(Math.max(1, 4 - (msg.rogue_seal_points?.length ?? 0)));
+          } else if (msg.rogue_waiting_trap) {
+            setTargetingMode("trap");
+            setSealRemaining(0);
+          } else {
+            setTargetingMode("none");
+            setSealRemaining(0);
+          }
           setExchangeFrom(null);
-          setSealRemaining(0);
           setGameOverInfo(null);
           setImportedSgf(null);
           setReviewIndex(null);
@@ -546,8 +587,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
             Math.abs(msg.komi - prevGame.komi) > 0.01
           ) {
             const delta = Number((msg.komi - prevGame.komi).toFixed(1));
-            const hasErosion =
-              msg.rogue_card === "erosion" || (msg.challenge_cards ?? []).includes("erosion");
             const favorable = msg.two_player
               ? true
               : msg.player_color === "B"
@@ -559,7 +598,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
               delta,
               komi: msg.komi,
               favorable,
-              cardId: hasErosion ? "erosion" : msg.rogue_card
+              cardId: msg.rogue_card
             });
             if (komiShiftTimerRef.current !== null) {
               window.clearTimeout(komiShiftTimerRef.current);
@@ -569,8 +608,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
               komiShiftTimerRef.current = null;
             }, 2600);
           }
+          if (msg.rogue_waiting_seal) {
+            setTargetingMode("seal");
+          } else if (msg.rogue_waiting_trap) {
+            setTargetingMode("trap");
+          }
           setGame(msg);
           setPendingPoint(null);
+          awaitingServerMoveRef.current = false;
+          setAwaitingServerMove(false);
+          setOptimisticMove(null);
           break;
         }
         case "rogue_offer": {
@@ -592,13 +639,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
               pack,
               msg.card_id,
               catalogCardsRef.current[msg.card_id],
-              { name: msg.name }
+              { name: msg.name },
+              settingsRef.current.locale
             ).name;
             showCardBanner(msg.card_id, name, "selected", 2200);
           }
           if (msg.waiting_seal) {
             setTargetingMode("seal");
             setSealRemaining(msg.rogue_seal_required ?? 4);
+          } else if (msg.waiting_trap) {
+            setTargetingMode("trap");
+            setSealRemaining(0);
           } else {
             setTargetingMode("none");
             setSealRemaining(0);
@@ -607,9 +658,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
         case "rogue_ai_selected": {
           setGame(msg);
-          const aiName = getCardText(pack, msg.card_id, catalogCardsRef.current[msg.card_id], {
-            name: msg.name
-          }).name;
+          const aiName = getCardText(
+            pack,
+            msg.card_id,
+            catalogCardsRef.current[msg.card_id],
+            { name: msg.name },
+            settingsRef.current.locale
+          ).name;
           pushEvent(
             uiLabel(settingsRef.current.locale, "eventAiCard", { name: aiName }),
             "rogue",
@@ -625,7 +680,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
         case "rogue_seal_done": {
           setSealRemaining(0);
+          setTargetingMode(gameRef.current?.rogue_waiting_trap ? "trap" : "none");
+          break;
+        }
+        case "rogue_trap_done": {
           setTargetingMode("none");
+          setGame((prev) =>
+            prev ? { ...prev, rogue_waiting_trap: false, rogue_trap_point: msg.point } : prev
+          );
           break;
         }
         case "rogue_uses_update": {
@@ -638,7 +700,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
             msg.msg,
             msg.key,
             msg.params,
-            catalogCardsRef.current
+            catalogCardsRef.current,
+            settingsRef.current.locale
           );
           const eventCardId =
             typeof msg.params?.card === "string"
@@ -652,9 +715,26 @@ export function GameProvider({ children }: { children: ReactNode }) {
           });
           break;
         }
+        case "ai_thinking": {
+          setAiThinking({
+            active: Boolean(msg.active),
+            color: msg.color ?? null,
+            phase: msg.active ? (msg.phase ?? "ai_move") : null
+          });
+          break;
+        }
         case "ai_move": {
           const captured = lastCapturedRef.current;
           lastCapturedRef.current = false;
+          setAiThinking((prev) => (prev.active ? { active: false, color: null, phase: null } : prev));
+          if (msg.x !== null && msg.y !== null) {
+            setRecentStoneFx({
+              x: msg.x,
+              y: msg.y,
+              color: msg.color,
+              at: typeof performance !== "undefined" ? performance.now() : Date.now()
+            });
+          }
           if (settingsRef.current.soundEnabled && msg.gtp.toLowerCase() !== "pass") {
             playStoneSound(captured, msg.color === "W");
           }
@@ -700,14 +780,41 @@ export function GameProvider({ children }: { children: ReactNode }) {
           break;
         }
         case "game_over": {
+          awaitingServerMoveRef.current = false;
+          setAwaitingServerMove(false);
+          setOptimisticMove(null);
+          setAiThinking({ active: false, color: null, phase: null });
+          const cur = gameRef.current;
+          if (settingsRef.current.soundEnabled) {
+            const outcome =
+              msg.winner === "draw"
+                ? "draw"
+                : cur && !cur.two_player && !cur.ai_observer
+                  ? msg.winner === cur.player_color
+                    ? "victory"
+                    : "defeat"
+                  : "victory";
+            playGameOverSound(outcome);
+          }
           setGame((prev) => (prev ? { ...prev, game_over: true, winner: msg.winner } : prev));
           setGameOverInfo({ winner: msg.winner, score: msg.score, reason: msg.reason });
           break;
         }
         case "engine_not_ready": {
+          awaitingServerMoveRef.current = false;
+          setAwaitingServerMove(false);
+          setOptimisticMove(null);
+          setAiThinking({ active: false, color: null, phase: null });
           if (msg.message) {
             pushEvent(
-              formatEventMessage(pack, msg.message, msg.key, msg.params, catalogCardsRef.current),
+              formatEventMessage(
+                pack,
+                msg.message,
+                msg.key,
+                msg.params,
+                catalogCardsRef.current,
+                settingsRef.current.locale
+              ),
               "info",
               true,
               {
@@ -720,12 +827,17 @@ export function GameProvider({ children }: { children: ReactNode }) {
           break;
         }
         case "error": {
+          awaitingServerMoveRef.current = false;
+          setAwaitingServerMove(false);
+          setOptimisticMove(null);
+          setAiThinking({ active: false, color: null, phase: null });
           const rendered = formatEventMessage(
             pack,
             msg.message,
             msg.key,
             msg.params,
-            catalogCardsRef.current
+            catalogCardsRef.current,
+            settingsRef.current.locale
           );
           pushEvent(rendered, "error", true, {
             eventKey: msg.key,
@@ -890,8 +1002,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const commitPlayPoint = useCallback((hit: BoardHit) => {
+    const cur = gameRef.current;
+    if (!cur || awaitingServerMoveRef.current) return;
+    const activeColor = cur.current_player;
+    awaitingServerMoveRef.current = true;
+    setAwaitingServerMove(true);
+    setOptimisticMove({ x: hit.x, y: hit.y, color: activeColor });
+    setRecentStoneFx({
+      x: hit.x,
+      y: hit.y,
+      color: activeColor,
+      at: typeof performance !== "undefined" ? performance.now() : Date.now()
+    });
     if (settingsRef.current.soundEnabled) {
-      playStoneSound(false, gameRef.current?.current_player === "W");
+      playStoneSound(false, activeColor === "W");
     }
     setPendingPoint(null);
     socketRef.current?.send({ action: "play", x: hit.x, y: hit.y });
@@ -899,10 +1023,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const handleBoardSelect = useCallback(
     (hit: BoardHit, isTouchPointer: boolean) => {
-      if (!game || reviewIndex !== null || game.game_over || game.ai_observer) return;
+      if (!game || reviewIndex !== null || game.game_over || game.ai_observer || awaitingServerMoveRef.current) return;
 
       if (targetingMode === "seal") {
         socketRef.current?.send({ action: "rogue_seal_point", x: hit.x, y: hit.y });
+        return;
+      }
+      if (targetingMode === "trap") {
+        socketRef.current?.send({ action: "rogue_trap_point", x: hit.x, y: hit.y });
         return;
       }
       if (targetingMode === "puppet") {
@@ -1062,13 +1190,31 @@ export function GameProvider({ children }: { children: ReactNode }) {
         displayedMovesList: [] as [StoneColor, string][]
       };
     }
+    if (
+      optimisticMove &&
+      optimisticMove.y >= 0 &&
+      optimisticMove.y < game.size &&
+      optimisticMove.x >= 0 &&
+      optimisticMove.x < game.size &&
+      game.board[optimisticMove.y]?.[optimisticMove.x] === 0
+    ) {
+      const nextBoard = game.board.map((row) => row.slice());
+      nextBoard[optimisticMove.y][optimisticMove.x] = optimisticMove.color === "B" ? 1 : 2;
+      const gtp = toGoCoord(optimisticMove.x, optimisticMove.y, game.size);
+      return {
+        displayedBoard: nextBoard,
+        displayedCaptures: game.captures,
+        displayedLastMove: [optimisticMove.color, gtp] as [StoneColor, string],
+        displayedMovesList: game.moves_list
+      };
+    }
     return {
       displayedBoard: game.board,
       displayedCaptures: game.captures,
       displayedLastMove: game.last_move,
       displayedMovesList: game.moves_list
     };
-  }, [game, importedSgf, reviewIndex, reviewMoves, reviewSize]);
+  }, [game, importedSgf, optimisticMove, reviewIndex, reviewMoves, reviewSize]);
 
   const displayedTerritoryAge = useMemo(() => {
     if (reviewIndex === null) return territoryAge;
@@ -1159,6 +1305,25 @@ export function GameProvider({ children }: { children: ReactNode }) {
     await postControlAction("/desktop_exit", status.desktop_exit_token);
   }, [status?.desktop_exit_token]);
 
+  const coachBusy = Boolean(game && !game.two_player && (game.rogue_coach_moves_left ?? 0) > 0);
+  const waitingForOpponent = Boolean(
+    game &&
+      !game.game_over &&
+      reviewIndex === null &&
+      (aiThinking.active ||
+        awaitingServerMove ||
+        (!game.two_player &&
+          !game.ai_observer &&
+          (game.current_player === game.ai_color || coachBusy)))
+  );
+  const waitingPhase: AiThinkingPhase | null = aiThinking.active
+    ? aiThinking.phase ?? "ai_move"
+    : coachBusy
+      ? "coach_move"
+      : waitingForOpponent
+        ? "ai_move"
+        : null;
+
   const value: GameContextValue = {
     status,
     gpu,
@@ -1181,6 +1346,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
     targetingMode,
     exchangeFrom,
     pendingPoint,
+    awaitingServerMove,
+    aiThinking,
+    waitingForOpponent,
+    waitingPhase,
+    recentStoneFx,
     quickthinkLeft,
     lastImpact,
     impactPopup,

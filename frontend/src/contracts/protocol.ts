@@ -5,7 +5,15 @@ export type BoardTheme = "kingdom" | "kaya" | "hinoki" | "walnut" | "slate";
 export type OwnershipStyle = "kingdom" | "traditional";
 export type LocaleCode = "zh-CN" | "zh-TW" | "en-US" | "ja-JP" | "ko-KR" | "fr-FR" | "de-DE";
 export type TouchConfirmMode = "auto" | "always" | "off";
-export type TargetingMode = "none" | "seal" | "puppet" | "exchange_from" | "exchange_to";
+export type TargetingMode = "none" | "seal" | "trap" | "puppet" | "exchange_from" | "exchange_to";
+export type AiThinkingPhase = "ai_move" | "coach_move" | "scoring";
+
+export interface RecentStoneFx {
+  x: number;
+  y: number;
+  color: StoneColor;
+  at: number;
+}
 
 export interface KomiShiftFx {
   id: number;
@@ -60,6 +68,10 @@ export interface GameState {
   rogue_card: string | null;
   rogue_uses: Record<string, number>;
   rogue_seal_points: [number, number][];
+  rogue_waiting_seal?: boolean;
+  rogue_waiting_trap?: boolean;
+  rogue_trap_point?: [number, number] | null;
+  rogue_trap_sprung?: boolean;
   rogue_puppet_target: [number, number] | null;
   ai_rogue_enabled: boolean;
   ai_rogue_card: string | null;
@@ -70,7 +82,7 @@ export interface GameState {
   rogue_coach_moves_left: number;
   rogue_quickthink_stage: number;
   rogue_methodical_remaining: number;
-  rogue_evolution: CardEvolution;
+  rogue_evolution: CardEvolution | null;
   rogue_streaks: Record<string, number>;
   rogue_quickthink_seconds: number;
   rogue_handicap_active: boolean;
@@ -262,6 +274,7 @@ export type WsIncomingMessage =
   | ({ type: "reconnected" } & GameState)
   | { type: "reconnect_failed" }
   | ({ type: "analysis" } & AnalysisResult)
+  | { type: "ai_thinking"; active: boolean; color?: StoneColor; phase?: AiThinkingPhase }
   | { type: "ai_move"; gtp: string; color: StoneColor; x: number | null; y: number | null }
   | { type: "game_over"; winner: StoneColor | "draw"; score?: string | null; reason?: string }
   | { type: "error"; message: string; key?: string; params?: Record<string, unknown> }
@@ -282,12 +295,13 @@ export type WsIncomingMessage =
       challenge_stage?: number;
       refresh_remaining?: number;
     }
-  | ({ type: "rogue_card_selected"; card_id: string; name: string; icon: string; waiting_seal: boolean; rogue_seal_required?: number } & GameState)
+  | ({ type: "rogue_card_selected"; card_id: string; name: string; icon: string; waiting_seal: boolean; waiting_trap?: boolean; rogue_seal_required?: number } & GameState)
   | ({ type: "rogue_ai_selected"; card_id: string; name: string; icon: string; desc: string } & GameState)
   | { type: "rogue_event"; msg: string; key?: string; params?: Record<string, unknown> }
   | { type: "rogue_uses_update"; uses: Record<string, number> }
   | { type: "rogue_seal_update"; points: [number, number][]; remaining: number; required: number; selected: number }
   | { type: "rogue_seal_done" }
+  | { type: "rogue_trap_done"; point: [number, number] }
   | { type: "quickthink_armed"; key: string; seconds: number }
   | CardImpactPayload
   | ({ type: "card_evolved"; card_id: string | null } & CardEvolution);

@@ -96,7 +96,13 @@ ROGUE_MIRROR_CHANCE = 0.16
 ROGUE_NERF_FACTOR = 0.05
 ROGUE_NERF_BACKUP_CHANCE = 0.60
 ROGUE_NERF_BACKUP_AI_MOVES = 12
-ROGUE_EROSION_SHIFT = 4.0
+ROGUE_EROSION_MAX_TRIGGERS = 5
+ROGUE_FOOLISH_WISDOM_MAX_TRIGGERS = 3
+ROGUE_FIVE_IN_ROW_MAX_TRIGGERS = 3
+ROGUE_LETHAL_TRAP_STONES = 2
+ROGUE_OPENING_FOCUS_MOVE = 20
+ROGUE_OPENING_FOCUS_STONES = 2
+ROGUE_CORNER_ENCLOSURE_DELAY_MOVES = 4
 ROGUE_TENGEN_AI_MOVES = 2
 ROGUE_FOG_MASK_RADIUS = 1
 ROGUE_FOG_AI_MOVES = 11
@@ -158,6 +164,7 @@ ROGUE_METHODICAL_BONUS_INTERVAL = 10
 ROGUE_METHODICAL_BONUS_PLAYS = 3
 
 ROGUE_LAST_STAND_THRESHOLD = 0.26
+ROGUE_LAST_STAND_MIN_MOVES = 6
 ROGUE_LAST_STAND_CLEAR_COUNT = 1
 ROGUE_LAST_STAND_SPAWN_COUNT = 1
 
@@ -243,7 +250,11 @@ BALANCE_TUNABLES = {
     "ROGUE_NERF_FACTOR": {"group": "Rogue", "card": "nerf", "label": "弱化搜索倍率", "min": 0.01, "max": 1, "step": 0.01},
     "ROGUE_NERF_BACKUP_CHANCE": {"group": "Rogue", "card": "nerf", "label": "弱化误选概率", "min": 0, "max": 1, "step": 0.01},
     "ROGUE_NERF_BACKUP_AI_MOVES": {"group": "Rogue", "card": "nerf", "label": "弱化影响手数", "min": 1, "max": 80, "step": 1},
-    "ROGUE_EROSION_SHIFT": {"group": "Rogue", "card": "erosion", "label": "蚕食贴目偏移", "min": 0, "max": 20, "step": 0.5},
+    "ROGUE_EROSION_MAX_TRIGGERS": {"group": "Rogue", "card": "erosion", "label": "蚕食每局上限", "min": 1, "max": 20, "step": 1},
+    "ROGUE_LETHAL_TRAP_STONES": {"group": "Rogue", "card": "lethal_trap", "label": "致命陷阱埋伏子数", "min": 1, "max": 10, "step": 1},
+    "ROGUE_OPENING_FOCUS_MOVE": {"group": "Rogue", "card": "territory_focus", "label": "实地/外势判定手数", "min": 4, "max": 80, "step": 1},
+    "ROGUE_OPENING_FOCUS_STONES": {"group": "Rogue", "card": "territory_focus", "label": "实地/外势空降子数", "min": 1, "max": 10, "step": 1},
+    "ROGUE_CORNER_ENCLOSURE_DELAY_MOVES": {"group": "Rogue", "card": "corner_enclosure", "label": "无忧角延迟手数", "min": 1, "max": 20, "step": 1},
     "ROGUE_TENGEN_AI_MOVES": {"group": "Rogue", "card": "tengen", "label": "天元牵引手数", "min": 1, "max": 40, "step": 1},
     "ROGUE_FOG_MASK_RADIUS": {"group": "Rogue", "card": "fog", "label": "战争迷雾半径", "min": 0, "max": 4, "step": 1},
     "ROGUE_FOG_AI_MOVES": {"group": "Rogue", "card": "fog", "label": "战争迷雾前期手数", "min": 1, "max": 80, "step": 1},
@@ -258,6 +269,7 @@ BALANCE_TUNABLES = {
     "ROGUE_TIME_PRESS_BACKUP_CHANCE": {"group": "Rogue", "card": "time_press", "label": "限时误选概率", "min": 0, "max": 1, "step": 0.01},
     "ROGUE_TIME_PRESS_BACKUP_AI_MOVES": {"group": "Rogue", "card": "time_press", "label": "限时误选手数", "min": 1, "max": 80, "step": 1},
     "ROGUE_FOOLISH_FILL_COUNT": {"group": "Rogue", "card": "foolish_wisdom", "label": "大智若愚补子", "min": 0, "max": 20, "step": 1},
+    "ROGUE_FOOLISH_WISDOM_MAX_TRIGGERS": {"group": "Rogue", "card": "foolish_wisdom", "label": "大智若愚每局上限", "min": 1, "max": 20, "step": 1},
     "ROGUE_HANDICAP_REQUIRED_PASSES": {"group": "Rogue", "card": "handicap_quest", "label": "让子任务虚手", "min": 0, "max": 10, "step": 1},
     "ROGUE_HANDICAP_BONUS_INTERVAL": {"group": "Rogue", "card": "handicap_quest", "label": "让子任务间隔", "min": 1, "max": 50, "step": 1},
     "ROGUE_HANDICAP_MAX_BONUSES": {"group": "Rogue", "card": "handicap_quest", "label": "让子任务奖励次数", "min": 0, "max": 20, "step": 1},
@@ -279,6 +291,7 @@ BALANCE_TUNABLES = {
     "ROGUE_SANSAN_TRAP_STONES": {"group": "Rogue", "card": "sansan_trap", "label": "三三陷阱反生子", "min": 0, "max": 40, "step": 1},
     "ROGUE_SEAL_POINT_COUNT": {"group": "Rogue", "card": "seal", "label": "封印点数量", "min": 1, "max": 20, "step": 1},
     "ROGUE_FIVE_IN_ROW_SUPPORT_STONES": {"group": "Rogue", "card": "five_in_row", "label": "五子连珠援军", "min": 0, "max": 30, "step": 1},
+    "ROGUE_FIVE_IN_ROW_MAX_TRIGGERS": {"group": "Rogue", "card": "five_in_row", "label": "五子连珠每局上限", "min": 1, "max": 20, "step": 1},
     "ROGUE_CAPTURE_FOUL_THRESHOLD": {"group": "Rogue", "card": "capture_foul", "label": "提子犯规阈值", "min": 1, "max": 50, "step": 1},
     "ROGUE_COACH_BASE_TURNS": {"group": "Rogue", "card": "coach_mode", "label": "代练基础手数", "min": 1, "max": 120, "step": 1},
     "ROGUE_COACH_BONUS_TURNS": {"group": "Rogue", "card": "coach_mode", "label": "代练追加手数", "min": 0, "max": 120, "step": 1},

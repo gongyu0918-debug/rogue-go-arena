@@ -39,6 +39,9 @@ class GoGame:
         self.rogue_uses: dict[str, int] = {}     # card_id → remaining uses
         self.rogue_seal_points: list[tuple] = []  # forbidden (x,y) for AI
         self.rogue_waiting_seal: bool = False      # waiting for seal point input
+        self.rogue_waiting_trap: bool = False
+        self.rogue_trap_point: tuple[int, int] | None = None
+        self.rogue_trap_sprung: bool = False
         self.rogue_skip_ai: bool = False           # twin star: skip next AI turn
         self.rogue_puppet_target: tuple[int, int] | None = None
         self.ai_rogue_enabled: bool = False
@@ -56,6 +59,12 @@ class GoGame:
         self.rogue_corner_helper_done: set[int] = set()
         self.rogue_sanrensei_done: bool = False
         self.rogue_five_in_row_seen: set[tuple[tuple[int, int], ...]] = set()
+        self.rogue_five_in_row_triggers: dict[str, int] = {"B": 0, "W": 0}
+        self.rogue_erosion_triggers: dict[str, int] = {"B": 0, "W": 0}
+        self.rogue_foolish_triggers: dict[str, int] = {"B": 0, "W": 0}
+        self.rogue_opening_balance_checked: bool = False
+        self.rogue_komoku_opening: dict[str, dict | None] = {"B": None, "W": None}
+        self.rogue_komoku_done: dict[str, bool] = {"B": False, "W": False}
         self.rogue_last_stand_done: dict[str, bool] = {"B": False, "W": False}
         self.rogue_capture_foul_progress: dict[str, int] = {"B": 0, "W": 0}
         self.rogue_defense_first_triggers: dict[str, int] = {"B": 0, "W": 0}
@@ -315,6 +324,10 @@ class GoGame:
             "rogue_card": self.rogue_card,
             "rogue_uses": self.rogue_uses,
             "rogue_seal_points": [[x, y] for x, y in self.rogue_seal_points],
+            "rogue_waiting_seal": self.rogue_waiting_seal,
+            "rogue_waiting_trap": self.rogue_waiting_trap,
+            "rogue_trap_point": list(self.rogue_trap_point) if self.rogue_trap_point else None,
+            "rogue_trap_sprung": self.rogue_trap_sprung,
             "rogue_puppet_target": list(self.rogue_puppet_target) if self.rogue_puppet_target else None,
             "ai_rogue_enabled": self.ai_rogue_enabled,
             "ai_rogue_card": self.ai_rogue_card,

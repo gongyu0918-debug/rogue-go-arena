@@ -12,19 +12,20 @@ from app.domain.event_text import CORNER_IDS, event_text
 from app.gameplay.effect_utils import (
     adjacent8_points,
     adjacent_points,
+    apply_magic_points,
     clear_random_enemy_stones,
     diamond_points,
-    find_corner_with_min_stones,
-    find_exact_five_lines,
+    find_five_or_more_lines,
     find_new_fool_shapes,
     get_blackhole_points,
-    get_corner_helper_spawn_points,
+    get_box_4x4_points,
     get_golden_corner_points,
     get_sansan_points,
     get_square_points,
     get_star_points,
     is_safe_bonus_point,
-    line_endpoints,
+    komoku_shimari_candidates,
+    line_five_windows,
     pick_joseki_targets,
     player_non_pass_coords,
     random_hidden_center,
@@ -33,7 +34,6 @@ from app.gameplay.effect_utils import (
     spawn_bonus_points,
     spawn_random_owned_stones,
 )
-from app.gameplay.quickthink_window import arm_quickthink_window
 from app.gameplay.turn_modifiers import get_player_bonus_forbidden_points
 
 ShufflePointsFn = Callable[[list[tuple[int, int]]], None]
@@ -79,6 +79,9 @@ def reset_rogue_effect_state(
     if reset_uses:
         game.rogue_uses = {}
     game.rogue_waiting_seal = False
+    game.rogue_waiting_trap = False
+    game.rogue_trap_point = None
+    game.rogue_trap_sprung = False
     game.rogue_skip_ai = False
     game.rogue_joseki_targets = []
     game.rogue_joseki_hits = 0
@@ -91,6 +94,12 @@ def reset_rogue_effect_state(
     game.rogue_sanrensei_done = False
     game.rogue_puppet_target = None
     game.rogue_five_in_row_seen = set()
+    game.rogue_five_in_row_triggers = {"B": 0, "W": 0}
+    game.rogue_erosion_triggers = {"B": 0, "W": 0}
+    game.rogue_foolish_triggers = {"B": 0, "W": 0}
+    game.rogue_opening_balance_checked = False
+    game.rogue_komoku_opening = {"B": None, "W": None}
+    game.rogue_komoku_done = {"B": False, "W": False}
     game.rogue_last_stand_done = {"B": False, "W": False}
     game.rogue_capture_foul_progress = {"B": 0, "W": 0}
     game.rogue_defense_first_triggers = {"B": 0, "W": 0}
@@ -144,14 +153,12 @@ def apply_rogue_card_activation(
 
     messages: list[str] = []
     sync_komi = False
-    if card_id == "komi_relief":
-        if game.player_color == "B":
-            game.komi = game.komi - 7.0
-        else:
-            game.komi = game.komi + 7.0
-        sync_komi = True
-    elif card_id == "seal":
+    if card_id == "seal":
         game.rogue_waiting_seal = True
+    elif card_id == "lethal_trap":
+        game.rogue_waiting_trap = True
+        game.rogue_trap_point = None
+        game.rogue_trap_sprung = False
     elif card_id == "blackhole":
         game.rogue_seal_points = get_blackhole_points_fn(game.size)
         messages.append(event_text("card.blackhole.sealed", "黑洞已锁定中央区域，整局都会限制 AI 进入", card="blackhole"))
@@ -206,16 +213,6 @@ def apply_rogue_card_activation(
             game.rogue_godhand_center[1],
             gameplay_config.ROGUE_GODHAND_RADIUS,
             game.size,
-        )
-    elif card_id == "quickthink" and game.current_player == game.player_color:
-        arm_quickthink_window(game)
-    elif card_id == "methodical" and game.current_player == game.player_color:
-        game.rogue_methodical_turns[game.player_color] += 1
-        turn_count = game.rogue_methodical_turns[game.player_color]
-        game.rogue_methodical_remaining = (
-            gameplay_config.ROGUE_METHODICAL_BONUS_PLAYS
-            if turn_count % gameplay_config.ROGUE_METHODICAL_BONUS_INTERVAL == 0
-            else gameplay_config.ROGUE_METHODICAL_BASE_PLAYS
         )
     elif card_id == "coach_mode":
         game.rogue_uses.setdefault("coach_mode", 1)
@@ -293,13 +290,12 @@ def apply_challenge_rogue_loadout(
         use_bonus = active_use_bonus_fn(game, card_id)
         apply_rogue_card_uses(game, card_id, card_def, bonus=use_bonus)
 
-        if card_id == "komi_relief":
-            if game.player_color == "B":
-                game.komi = game.komi - 7.0
-            else:
-                game.komi = game.komi + 7.0
-        elif card_id == "seal":
+        if card_id == "seal":
             game.rogue_waiting_seal = True
+        elif card_id == "lethal_trap":
+            game.rogue_waiting_trap = True
+            game.rogue_trap_point = None
+            game.rogue_trap_sprung = False
         elif card_id == "blackhole":
             game.rogue_seal_points.extend(
                 challenge_zone_points_fn(game, get_blackhole_points_fn(game.size))
@@ -323,8 +319,6 @@ def apply_challenge_rogue_loadout(
                 gh_radius,
                 game.size,
             )
-        elif card_id == "quickthink" and game.current_player == game.player_color:
-            arm_quickthink_window(game)
         elif card_id == "coach_mode":
             game.rogue_uses.setdefault("coach_mode", 1 + use_bonus)
 
@@ -949,35 +943,29 @@ def apply_player_rogue_board_effects(
                 count=len(changed),
             ))
 
-    if rogue_has(game, "corner_helper"):
-        corner = find_corner_with_min_stones(
+    if rogue_has(game, "erosion") and captured > 0:
+        erosion_res = apply_rogue_erosion_capture(
             game,
-            color,
-            5,
-            gameplay_config.ROGUE_CORNER_HELPER_TRIGGER_STONES,
-            exclude=list(game.rogue_corner_helper_done),
+            x=x,
+            y=y,
+            color=color,
+            coord_to_gtp=coord_to_gtp,
         )
-        if corner is not None:
-            candidates = [
-                (px, py)
-                for px, py in get_corner_helper_spawn_points(game.size, corner, 5)
-                if game.board[py][px] == 0
-            ]
-            random.shuffle(candidates)
-            changed = spawn_bonus_points(
+        if erosion_res.modified:
+            modified = True
+        messages.extend(erosion_res.messages)
+
+    if rogue_has(game, "corner_enclosure"):
+        messages.extend(
+            record_komoku_opening_if_needed(
                 game,
-                candidates[:gameplay_config.ROGUE_CORNER_HELPER_STONES],
-                color,
+                x=x,
+                y=y,
+                color=color,
+                gtp_to_coord=gtp_to_coord,
+                coord_to_gtp=coord_to_gtp,
             )
-            if changed:
-                game.rogue_corner_helper_done.add(corner)
-                modified = True
-                messages.append(event_text(
-                    "card.corner_helper.reinforced",
-                    f"🏯 守角辅助补强了 {len(changed)} 颗角部援军",
-                    card="corner_helper",
-                    count=len(changed),
-                ))
+        )
 
     if rogue_has(game, "sanrensei") and not game.rogue_sanrensei_done:
         player_moves = player_non_pass_coords(
@@ -1024,8 +1012,6 @@ def apply_player_rogue_board_effects(
                 random.shuffle(extra_pool)
                 changed.extend(spawn_bonus_points(game, extra_pool[:1], color))
             game.rogue_sanrensei_done = True
-            # The opening payoff also starts the constellation cooldown.
-            game.rogue_constellation_last_move = len(player_non_pass_coords(game, color, gtp_to_coord))
             if changed:
                 modified = True
             messages.append(event_text(
@@ -1035,24 +1021,16 @@ def apply_player_rogue_board_effects(
                 count=len(changed),
             ))
 
-    if rogue_has(game, "sanrensei"):
-        result = _apply_constellation(
-            game,
-            x=x,
-            y=y,
-            color=color,
-            gtp_to_coord=gtp_to_coord,
-            coord_to_gtp=coord_to_gtp,
-        )
-        if result.modified:
-            modified = True
-        messages.extend(result.messages)
-
     if rogue_has(game, "foolish_wisdom"):
+        max_triggers = gameplay_config.ROGUE_FOOLISH_WISDOM_MAX_TRIGGERS
+        triggers_done = game.rogue_foolish_triggers.get(color, 0)
         new_shapes = find_new_fool_shapes(game, color, game.rogue_fool_shapes)
         changed = []
+        shapes_triggered = 0
         for shape in new_shapes:
             game.rogue_fool_shapes.add(shape)
+            if triggers_done >= max_triggers:
+                continue
             cx, cy = shape_center(shape)
             area = [
                 (px, py)
@@ -1060,11 +1038,11 @@ def apply_player_rogue_board_effects(
                 if game.board[py][px] == 0
             ]
             random.shuffle(area)
-            changed.extend(spawn_bonus_points(
+            spawned = spawn_bonus_points(
                 game,
                 area[:gameplay_config.ROGUE_FOOLISH_FILL_COUNT],
                 color,
-            ))
+            )
             if challenge_should_bonus_derivative(game):
                 extra_area = [
                     (px, py)
@@ -1072,16 +1050,23 @@ def apply_player_rogue_board_effects(
                     if game.board[py][px] == 0
                 ]
                 random.shuffle(extra_area)
-                changed.extend(spawn_bonus_points(game, extra_area[:1], color))
+                spawned.extend(spawn_bonus_points(game, extra_area[:1], color))
+            if spawned:
+                changed.extend(spawned)
+                shapes_triggered += 1
+                triggers_done += 1
+                game.rogue_foolish_triggers[color] = triggers_done
         if changed:
             modified = True
-        if new_shapes:
+        if shapes_triggered:
+            remaining = max(0, max_triggers - game.rogue_foolish_triggers.get(color, 0))
             messages.append(event_text(
                 "card.foolish_wisdom.bloom",
-                f"🪤 大智若愚发动，识别到 {len(new_shapes)} 个愚形，额外长出 {len(changed)} 颗己方棋子",
+                f"🪤 大智若愚发动，识别到 {shapes_triggered} 个愚形，额外长出 {len(changed)} 颗己方棋子（本局剩余 {remaining} 次）",
                 card="foolish_wisdom",
-                shapes=len(new_shapes),
+                shapes=shapes_triggered,
                 count=len(changed),
+                remaining=remaining,
             ))
 
     if rogue_has(game, "defense_first"):
@@ -1154,6 +1139,214 @@ def apply_player_rogue_board_effects(
     )
 
 
+def apply_rogue_erosion_capture(
+    game: Any,
+    *,
+    x: int,
+    y: int,
+    color: str,
+    coord_to_gtp: CoordFormatter,
+) -> RogueBoardEffectResult:
+    """Corrode 1 adjacent enemy stone near captured points (max triggers per game)."""
+    max_triggers = gameplay_config.ROGUE_EROSION_MAX_TRIGGERS
+    used = game.rogue_erosion_triggers.get(color, 0)
+    if used >= max_triggers:
+        return RogueBoardEffectResult(False, [], [])
+
+    enemy_val = _enemy_value(color)
+    own_val = _color_value(color)
+    captured_points = list(getattr(game, "last_captured_points", [])) or [(x, y)]
+    candidates: dict[tuple[int, int], tuple[int, int, float]] = {}
+    for cx, cy in captured_points:
+        for px, py in get_square_points(cx, cy, 1, game.size):
+            if game.board[py][px] != enemy_val:
+                continue
+            ortho_rank = 0 if abs(px - cx) + abs(py - cy) == 1 else 1
+            grp = game.get_group(px, py)
+            libs = len({
+                (lx, ly)
+                for sx, sy in grp
+                for lx, ly in game.neighbors(sx, sy)
+                if game.board[ly][lx] == 0
+            })
+            score = (ortho_rank, libs, random.random())
+            if (px, py) not in candidates or score < candidates[(px, py)]:
+                candidates[(px, py)] = score
+
+    if not candidates:
+        return RogueBoardEffectResult(False, [], [])
+
+    ex, ey = min(candidates.keys(), key=lambda pt: candidates[pt])
+    forbidden = get_player_bonus_forbidden_points(game, color)
+    converted = False
+    if (ex, ey) not in forbidden:
+        changed = apply_magic_points(game, [(ex, ey)], color, overwrite_enemy=True)
+        converted = bool(changed and game.board[ey][ex] == own_val)
+
+    if not converted:
+        game.board[ey][ex] = 0
+        game.ko_point = None
+
+    game.rogue_erosion_triggers[color] = used + 1
+    remaining = max(0, max_triggers - game.rogue_erosion_triggers[color])
+    pt_gtp = coord_to_gtp(ex, ey, game.size) or f"({ex}, {ey})"
+    if converted:
+        msg = event_text(
+            "card.erosion.corrode",
+            f"🌑 蚕食发动：同化了 {pt_gtp} 的敌子（剩余 {remaining} 次）",
+            card="erosion",
+            point=pt_gtp,
+            remaining=remaining,
+        )
+    else:
+        msg = event_text(
+            "card.erosion.dissolve",
+            f"🌑 蚕食发动：拔除了 {pt_gtp} 的敌子（剩余 {remaining} 次）",
+            card="erosion",
+            point=pt_gtp,
+            remaining=remaining,
+        )
+    return RogueBoardEffectResult(True, [msg], [])
+
+
+def record_komoku_opening_if_needed(
+    game: Any,
+    *,
+    x: int,
+    y: int,
+    color: str,
+    gtp_to_coord: CoordFormatter,
+    coord_to_gtp: CoordFormatter,
+) -> list[str]:
+    """Track whether *color*'s first stone opened on a 3-4 komoku point."""
+    if game.rogue_komoku_done.get(color, False) or game.rogue_komoku_opening.get(color) is not None:
+        return []
+    own_coords = player_non_pass_coords(game, color, gtp_to_coord, limit=2)
+    if len(own_coords) != 1:
+        game.rogue_komoku_done[color] = True
+        return []
+    if (x, y) not in komoku_shimari_candidates(game.size):
+        game.rogue_komoku_done[color] = True
+        return []
+    game.rogue_komoku_opening[color] = {"coord": [x, y], "move_index": len(game.moves)}
+    point = coord_to_gtp(x, y, game.size) or f"({x}, {y})"
+    return [
+        event_text(
+            "card.corner_enclosure.locked",
+            f"🏯 无忧角锁定小目 {point}：将在 {gameplay_config.ROGUE_CORNER_ENCLOSURE_DELAY_MOVES} 手后自动守角",
+            card="corner_enclosure",
+            point=point,
+            delay=gameplay_config.ROGUE_CORNER_ENCLOSURE_DELAY_MOVES,
+        )
+    ]
+
+
+def check_corner_enclosure_trigger(
+    game: Any,
+    coord_to_gtp: CoordFormatter,
+) -> RogueBoardEffectResult:
+    """After >=4 moves since a komoku opening, automatically form a knight's enclosure."""
+    if not rogue_has(game, "corner_enclosure"):
+        return RogueBoardEffectResult(False, [], [])
+    shimari_map = komoku_shimari_candidates(game.size)
+    if not shimari_map:
+        return RogueBoardEffectResult(False, [], [])
+
+    owners = ("B", "W") if game.two_player else (game.player_color,)
+    messages: list[str] = []
+    modified = False
+    delay = gameplay_config.ROGUE_CORNER_ENCLOSURE_DELAY_MOVES
+    for owner in owners:
+        if game.rogue_komoku_done.get(owner, False):
+            continue
+        opening = game.rogue_komoku_opening.get(owner)
+        if not opening:
+            continue
+        if len(game.moves) - int(opening.get("move_index", 0)) < delay:
+            continue
+        game.rogue_komoku_done[owner] = True
+        kx, ky = int(opening["coord"][0]), int(opening["coord"][1])
+        if game.board[ky][kx] != _color_value(owner):
+            continue
+        forbidden = get_player_bonus_forbidden_points(game, owner)
+        spawned: list[tuple[int, int]] = []
+        for cx, cy in shimari_map.get((kx, ky), []):
+            if is_safe_bonus_point(game, cx, cy, owner, forbidden):
+                spawned = spawn_bonus_points(game, [(cx, cy)], owner)
+                if spawned:
+                    break
+        if spawned:
+            modified = True
+            pt = coord_to_gtp(spawned[0][0], spawned[0][1], game.size) or f"{spawned[0]}"
+            messages.append(
+                event_text(
+                    "card.corner_enclosure.formed",
+                    f"🏯 无忧角成型：在 {pt} 自动小飞守角",
+                    card="corner_enclosure",
+                    point=pt,
+                )
+            )
+    return RogueBoardEffectResult(modified, messages, [])
+
+
+def check_lethal_trap_trigger(
+    game: Any,
+    *,
+    x: int,
+    y: int,
+    coord_to_gtp: CoordFormatter,
+    shuffle_points: ShufflePointsFn = random.shuffle,
+) -> RogueBoardEffectResult:
+    """If opponent plays on the armed trap point, spawn 2 friendly stones beside it."""
+    if game.two_player or not rogue_has(game, "lethal_trap") or game.rogue_trap_sprung:
+        return RogueBoardEffectResult(False, [], [])
+    if game.rogue_trap_point != (x, y):
+        return RogueBoardEffectResult(False, [], [])
+    if game.board[y][x] != _enemy_value(game.player_color):
+        return RogueBoardEffectResult(False, [], [])
+
+    game.rogue_trap_sprung = True
+    owner = game.player_color
+    forbidden = get_player_bonus_forbidden_points(game, owner)
+    ortho = [
+        (nx, ny)
+        for nx, ny in adjacent_points(x, y, game.size)
+        if is_safe_bonus_point(game, nx, ny, owner, forbidden)
+    ]
+    diag = [
+        (nx, ny)
+        for nx, ny in adjacent8_points(x, y, game.size)
+        if (nx, ny) not in ortho and is_safe_bonus_point(game, nx, ny, owner, forbidden)
+    ]
+    shuffle_points(ortho)
+    shuffle_points(diag)
+    target_count = gameplay_config.ROGUE_LETHAL_TRAP_STONES
+    spawned: list[tuple[int, int]] = []
+    for pt in ortho + diag:
+        if len(spawned) >= target_count:
+            break
+        added = spawn_bonus_points(game, [pt], owner)
+        spawned.extend(added)
+
+    if not spawned:
+        return RogueBoardEffectResult(False, [], [])
+
+    trap_pt = coord_to_gtp(x, y, game.size) or f"({x}, {y})"
+    return RogueBoardEffectResult(
+        True,
+        [
+            event_text(
+                "card.lethal_trap.sprung",
+                f"💀 致命陷阱触发！对方踏入 {trap_pt}，立刻在周围生出 {len(spawned)} 颗己方棋子",
+                card="lethal_trap",
+                point=trap_pt,
+                count=len(spawned),
+            )
+        ],
+        ["致命陷阱"],
+    )
+
+
 def apply_rogue_five_in_row(
     game: Any,
     color: str,
@@ -1164,46 +1357,82 @@ def apply_rogue_five_in_row(
 ) -> RogueBoardEffectResult:
     del should_bonus_derivative_fn, support_stones
 
-    current_lines = set(find_exact_five_lines(game, color))
-    game.rogue_five_in_row_seen.intersection_update(current_lines)
-    new_lines = [
-        line
-        for line in current_lines
-        if line not in game.rogue_five_in_row_seen
-    ]
+    max_triggers = gameplay_config.ROGUE_FIVE_IN_ROW_MAX_TRIGGERS
+    triggers_done = game.rogue_five_in_row_triggers.get(color, 0)
+    if triggers_done >= max_triggers:
+        return RogueBoardEffectResult(False, [], [])
+
+    current_lines = find_five_or_more_lines(game, color)
+    new_lines: list[tuple[tuple[int, int], ...]] = []
+    for line in current_lines:
+        windows = line_five_windows(line)
+        if any(win in game.rogue_five_in_row_seen for win in windows):
+            game.rogue_five_in_row_seen.update(windows)
+            continue
+        new_lines.append(line)
+
     if not new_lines:
         return RogueBoardEffectResult(False, [], [])
 
-    targets: list[tuple[int, int]] = []
-    planned: set[tuple[int, int]] = set()
+    forbidden = get_player_bonus_forbidden_points(game, color)
+    total_changed: list[tuple[int, int]] = []
     for line in new_lines:
-        game.rogue_five_in_row_seen.add(line)
-        sorted_line = sorted(line)
-        start, end = line_endpoints(line)
-        for point, anchor in ((start, sorted_line[0]), (end, sorted_line[-1])):
-            center = point if point and 0 <= point[0] < game.size and 0 <= point[1] < game.size else anchor
-            region = [
-                (px, py)
-                for px, py in get_square_points(center[0], center[1], 1, game.size)
-                if game.board[py][px] == 0 and (px, py) not in planned
+        if game.rogue_five_in_row_triggers.get(color, 0) >= max_triggers:
+            break
+        windows = line_five_windows(line)
+        game.rogue_five_in_row_seen.update(windows)
+        dx = line[1][0] - line[0][0]
+        dy = line[1][1] - line[0][1]
+        head_ext = (line[0][0] - dx, line[0][1] - dy)
+        tail_ext = (line[-1][0] + dx, line[-1][1] + dy)
+        head_anchor = head_ext if 0 <= head_ext[0] < game.size and 0 <= head_ext[1] < game.size else line[0]
+        tail_anchor = tail_ext if 0 <= tail_ext[0] < game.size and 0 <= tail_ext[1] < game.size else line[-1]
+
+        planned: set[tuple[int, int]] = set()
+        box_pools: list[list[tuple[int, int]]] = []
+        for anchor, box_dx, box_dy in ((head_anchor, -dx, -dy), (tail_anchor, dx, dy)):
+            pts = [
+                pt
+                for pt in get_box_4x4_points(anchor, box_dx, box_dy, game.size)
+                if is_safe_bonus_point(game, pt[0], pt[1], color, forbidden)
             ]
-            shuffle_points(region)
-            if region:
-                targets.append(region[0])
-                planned.add(region[0])
+            shuffle_points(pts)
+            box_pools.append(pts)
 
-    changed = spawn_bonus_points(game, targets, color)
+        picked: list[tuple[int, int]] = []
+        for pool in box_pools:
+            for pt in pool:
+                if pt not in planned:
+                    picked.append(pt)
+                    planned.add(pt)
+                    break
+        if len(picked) < 2:
+            for pool in box_pools:
+                for pt in pool:
+                    if pt not in planned:
+                        picked.append(pt)
+                        planned.add(pt)
+                        break
+                if len(picked) >= 2:
+                    break
 
-    if not changed:
+        changed = spawn_bonus_points(game, picked, color)
+        if changed:
+            total_changed.extend(changed)
+            game.rogue_five_in_row_triggers[color] = game.rogue_five_in_row_triggers.get(color, 0) + 1
+
+    if not total_changed:
         return RogueBoardEffectResult(False, [], [])
 
+    remaining = max(0, max_triggers - game.rogue_five_in_row_triggers.get(color, 0))
     return RogueBoardEffectResult(
         True,
         [event_text(
             "card.five_in_row.burst",
-            f"🎯 五子连珠发动，正好连成 5 子，在首尾 3×3 区域补下 {len(changed)} 颗己方棋子",
+            f"🎯 五子连珠发动，在首尾 4×4 格内补下 {len(total_changed)} 颗己方棋子（本局剩余 {remaining} 次）",
             card="five_in_row",
-            count=len(changed),
+            count=len(total_changed),
+            remaining=remaining,
         )],
         [],
     )

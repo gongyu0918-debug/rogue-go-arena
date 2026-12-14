@@ -15,7 +15,7 @@ RandomFloatFn = Callable[[], float]
 WeakenRankFn = Callable[[str], str]
 
 # Trap bonus sources arrive as Chinese card names; keyed messages send card ids.
-TRAP_SOURCE_CARD_IDS = {"三三陷阱": "sansan_trap", "神之一手": "god_hand"}
+TRAP_SOURCE_CARD_IDS = {"三三陷阱": "sansan_trap", "神之一手": "god_hand", "致命陷阱": "lethal_trap"}
 
 CHALLENGE_SET_LABELS = {
     "derivative": "衍生",

@@ -378,7 +378,9 @@
     "中": "Medium",
     "高": "High",
     "连击": "Combo",
-    "构筑": "Build"
+    "构筑": "Build",
+    "侵蚀": "Corrosion",
+    "限制": "Restriction"
   },
   "wikiModes": [
     {
@@ -416,8 +418,8 @@
       },
       "erosion": {
         "name": "Erosion",
-        "desc": "Every capture shifts komi by 4 points in the captor's favor.",
-        "summary": "Every capture moves komi 4 points toward the capturer."
+        "desc": "Each time you capture, corrode 1 nearby enemy stone beside the captured point — converting it into your stone when legal, or dissolving it away (up to 5 times per game).",
+        "summary": "Captures convert or dissolve 1 adjacent enemy stone (up to 5x)."
       },
       "puppet": {
         "name": "Puppet",
@@ -531,13 +533,13 @@
       },
       "corner_helper": {
         "name": "Corner Guard",
-        "desc": "Each corner can trigger once. If any corner's 5×5 area has 4 of your stones, that corner gains 1 reinforcement.",
-        "summary": "4 of your stones in a corner earn that corner 1 free stone."
+        "desc": "Each corner triggers once: when any corner's 5x5 area has 4 of your stones, reinforce that corner on the highest-value point inside the area.",
+        "summary": "4 stones in a corner add 1 reinforcement at its best local point."
       },
       "sanrensei": {
         "name": "Three Stars",
-        "desc": "If your first 3 moves are all on star points, 2 additional empty star points receive your stones. All game long: when three of your stones line up evenly spaced with empty points between them (like one-space jumps), the constellation lights up and adds 1 stone on that line (at most every 6 moves, 3 times per game).",
-        "summary": "Open on 3 star points for 2 free stones; evenly spaced lines of 3 add more."
+        "desc": "Opening-only (does not evolve): if your first 3 moves are all placed on star points, automatically gain 2 more empty star points.",
+        "summary": "Open with 3 star points for 2 bonus star points (opening-only)."
       },
       "no_regret": {
         "name": "No Regrets",
@@ -551,13 +553,13 @@
       },
       "foolish_wisdom": {
         "name": "Wise Fool",
-        "desc": "Form an ugly shape to sprout 1 bonus stone in the nearby 5x5 area.",
-        "summary": "Make an ugly shape and a free stone grows nearby."
+        "desc": "Form an ugly empty-triangle shape to sprout 1 bonus stone in the nearby 5x5 area (up to 3 times per game).",
+        "summary": "Make an ugly shape for a free nearby stone (up to 3x)."
       },
       "five_in_row": {
         "name": "Five in a Row",
-        "desc": "When you form exactly 5 in a row, spawn 1 friendly stone in each 3x3 area at the two ends.",
-        "summary": "Make exactly 5 in a row to get 1 free stone at each end."
+        "desc": "When you form 5 or more friendly stones in a row, spawn 2 friendly stones inside the head and tail 4x4 zones (once per line, up to 3 times per game).",
+        "summary": "5+ in a row spawns 2 stones in head/tail 4x4 zones (max 3x)."
       },
       "coach_mode": {
         "name": "Coach Login",
@@ -603,6 +605,26 @@
         "name": "Capture Chain",
         "desc": "Capture 2+ stones in one move OR capture on back-to-back turns to drop up to 2 extra friendly stones nearby (up to 5 times per game).",
         "summary": "Capture 2+ stones or chain captures for 2 bonus stones."
+      },
+      "territory_focus": {
+        "name": "Territory Focus",
+        "desc": "On move 20, if your solid territory exceeds the opponent's (before komi), drop 2 isolated friendly stones on the 3rd line or lower (not adjacent to any stones).",
+        "summary": "Lead in territory at move 20 for 2 isolated low-line stones."
+      },
+      "influence_focus": {
+        "name": "Influence Focus",
+        "desc": "On move 20, if your solid territory trails the opponent's (before komi), drop 2 isolated friendly stones on the 5th line or higher (not adjacent to any stones).",
+        "summary": "Trail in territory at move 20 for 2 isolated high-line stones."
+      },
+      "corner_enclosure": {
+        "name": "Carefree Corner",
+        "desc": "If your first move opens on a 3-4 komoku point, automatically add the matching knight's-move enclosure 4 moves later.",
+        "summary": "Open on komoku to complete a knight's enclosure 4 moves later."
+      },
+      "lethal_trap": {
+        "name": "Lethal Trap",
+        "desc": "Before move 1, choose 1 hidden ambush point; the moment the opponent plays there, 2 friendly stones immediately sprout beside it (once per game).",
+        "summary": "Plant 1 ambush point: when opponent plays there, spawn 2 stones beside it."
       }
     }
   },
@@ -635,7 +657,7 @@
     "card.coach_mode.played": "🎓 {card|card}: the stronger AI played this move for you. {left} to go.",
     "card.coach_mode.start": "🎓 {card|card}: the stronger AI takes your next {count} {count|pl:move:moves}.",
     "card.coach_mode.used_up": "{card|card} is used up.",
-    "card.corner_helper.reinforced": "🏯 {card|card}: {count} reinforcement {count|pl:stone arrives:stones arrive} in the corner.",
+    "card.corner_helper.reinforced": "🏯 {card|card} reinforced the corner best point {point} (+{count})",
     "card.defense_first.gift": "🛡 {card|card}: a free stone at {point}. {remaining} left this game.",
     "card.dice.pass": "🎲 {card|card}: snake eyes – the AI has to pass this turn.",
     "card.erosion.ai_capture": "🐛 {card|card}! The AI captured {count} {count|pl:stone:stones} – komi is now {komi}.",
@@ -649,10 +671,10 @@
     "card.exchange.moved": "🔄 {card|card}: the enemy stone on {from_point} now sits on {to_point}.",
     "card.exchange.pick": "Pick an enemy stone, then an empty point to move it to.",
     "card.exchange.used_up": "{card|card} is used up.",
-    "card.five_in_row.burst": "🎯 {card|card}! Exactly five in a row – {count} bonus {count|pl:stone lands:stones land} at the two ends.",
+    "card.five_in_row.burst": "🎯 {card|card} spawned {count} stone(s) inside the 4x4 end zones ({remaining} left)",
     "card.fog.linger": "🌫 The {card|card} lingers: {count} random {count|pl:point is:points are} off-limits to the AI this turn.",
     "card.fog.refresh": "🌫 {card|card} shifts: a 3×3 area is off-limits to the AI this turn.",
-    "card.foolish_wisdom.bloom": "🪤 {card|card}: {shapes} ugly {shapes|pl:shape:shapes} spotted, {count} bonus {count|pl:stone grows:stones grow}.",
+    "card.foolish_wisdom.bloom": "🪤 {card|card} recognized {shapes} shape(s) and sprouted {count} stone(s) ({remaining} left)",
     "card.god_hand.burst": "✨ {card|card}! {count} {count|pl:stone bursts:stones burst} out around the hidden point.",
     "card.golden_corner.sealed": "{card|card}: the {size}×{size} area in the {corner|corner} is off-limits to the AI for the whole game.",
     "card.gravity.pull": "{card|card}: the AI is pulled onto the star points.",
@@ -775,6 +797,19 @@
     "ultimate.wall.column": "🧱 {card|ucard}! {count} {count|pl:stone rises:stones rise} along column {column}.",
     "ultimate.wall.failed": "🧱 {card|ucard} failed to rise this time.",
     "ultimate.wall.row": "🧱 {card|ucard}! {count} {count|pl:stone rises:stones rise} along row {row}.",
-    "ultimate.wildgrow.grow": "🌿 {card|ucard}! {count} of your stones {count|pl:puts:put} out new shoots."
+    "ultimate.wildgrow.grow": "🌿 {card|ucard}! {count} of your stones {count|pl:puts:put} out new shoots.",
+    "card.erosion.corrode": "🌑 {card|card} corroded and converted the enemy stone at {point} ({remaining} left)",
+    "card.erosion.dissolve": "🌑 {card|card} corroded and dissolved the enemy stone at {point} ({remaining} left)",
+    "card.territory_focus.triggered": "🏜️ {card|card} triggered at move {move}! Dropped isolated low-line stones at {points|list}",
+    "card.territory_focus.missed": "🏜️ {card|card} did not trigger at move {move} (territory B {black} : W {white})",
+    "card.influence_focus.triggered": "🌌 {card|card} triggered at move {move}! Dropped isolated center stones at {points|list}",
+    "card.influence_focus.missed": "🌌 {card|card} did not trigger at move {move} (territory B {black} : W {white})",
+    "card.corner_enclosure.locked": "🏯 {card|card} locked komoku {point}: corner enclosure in {delay} moves",
+    "card.corner_enclosure.formed": "🏯 {card|card} completed a knight's-move enclosure at {point}",
+    "card.lethal_trap.armed": "💀 {card|card} armed at {point} — waiting for the opponent to step on it",
+    "card.lethal_trap.sprung": "💀 {card|card} sprung! Opponent played on {point}, spawning {count} friendly stones beside it",
+    "error.card.waiting_target": "Finish selecting your card target first",
+    "error.trap.sealed_point": "That intersection is sealed — pick another empty point for your trap",
+    "error.ws.invalid_json": "Invalid message format: expected a JSON object"
   }
 }

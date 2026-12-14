@@ -378,7 +378,9 @@
     "中": "Moyen",
     "高": "Élevé",
     "连击": "Combo",
-    "构筑": "Construction"
+    "构筑": "Construction",
+    "侵蚀": "Érosion",
+    "限制": "Restriction"
   },
   "wikiModes": [
     {
@@ -416,8 +418,8 @@
       },
       "erosion": {
         "name": "Érosion",
-        "desc": "Chaque capture déplace le komi de 4 points en faveur du preneur.",
-        "summary": "Chaque capture déplace le komi de 4 points vers celui qui capture."
+        "desc": "Chaque capture corrode 1 pierre ennemie adjacente à la prise : elle se convertit en votre pierre si légal, sinon disparaît (5 fois max par partie).",
+        "summary": "Vos captures convertissent ou dissolvent 1 pierre voisine (max 5x)."
       },
       "puppet": {
         "name": "Marionnette",
@@ -531,13 +533,13 @@
       },
       "corner_helper": {
         "name": "Garde du coin",
-        "desc": "Chaque coin peut déclencher une fois. Si la zone 5x5 d'un coin contient 4 de vos pierres, ce coin reçoit 1 renfort.",
-        "summary": "4 de vos pierres dans un coin vous y rapportent 1 pierre gratuite."
+        "desc": "Chaque coin déclenche 1 fois : dès qu'une zone 5x5 de coin contient 4 de vos pierres, ajoute un renfort au meilleur coup local.",
+        "summary": "4 pierres dans un coin ajoutent 1 pierre au meilleur point local."
       },
       "sanrensei": {
         "name": "Sanrensei",
-        "desc": "Si vos 3 premiers coups sont tous sur des hoshi, 2 autres hoshi vides reçoivent vos pierres. Toute la partie : quand trois de vos pierres s'alignent à intervalles égaux avec des points vides entre elles (comme des sauts d'un point), la constellation s'allume et ajoute 1 pierre sur cette ligne (au plus tous les 6 coups, 3 fois par partie).",
-        "summary": "Ouvrez sur 3 hoshi pour 2 pierres gratuites ; 3 pierres à égale distance en rapportent d'autres."
+        "desc": "Ouverture uniquement (sans évolution) : si vos 3 premiers coups sont sur des hoshi, gagnez aussitôt 2 autres hoshi libres.",
+        "summary": "Ouvrez sur 3 hoshi pour 2 hoshi bonus (ouverture uniquement)."
       },
       "no_regret": {
         "name": "Sans regret",
@@ -551,13 +553,13 @@
       },
       "foolish_wisdom": {
         "name": "Sagesse lourde",
-        "desc": "Formez une mauvaise forme pour faire pousser 1 pierre bonus dans la zone 5x5 voisine.",
-        "summary": "Faites une mauvaise forme et une pierre gratuite pousse à côté."
+        "desc": "Formez un triangle vide pour faire pousser 1 pierre bonus dans la zone 5x5 voisine (3 fois max par partie).",
+        "summary": "Formez un triangle vide pour 1 pierre proche (max 3x)."
       },
       "five_in_row": {
         "name": "Cinq d'affilée",
-        "desc": "Quand vous formez exactement 5 pierres d'affilée, ajoutez 1 pierre amie dans chaque zone 3x3 aux deux extrémités.",
-        "summary": "Alignez exactement 5 pierres pour en gagner 1 à chaque bout."
+        "desc": "Alignez 5+ pierres pour générer 2 pierres alliées dans les zones 4x4 aux extrémités (1 fois par ligne, 3 fois max par partie).",
+        "summary": "5+ alignées : 2 pierres dans les zones 4x4 aux bouts (max 3x)."
       },
       "coach_mode": {
         "name": "Connexion coach",
@@ -603,6 +605,26 @@
         "name": "Chaîne de captures",
         "desc": "Capturez 2+ pierres d'un coup ou enchaînez les captures pour poser jusqu'à 2 pierres bonus autour (5 fois max).",
         "summary": "Capturez 2+ pierres ou enchaînez pour 2 pierres bonus."
+      },
+      "territory_focus": {
+        "name": "Priorité au territoire",
+        "desc": "Au 20e coup, si votre territoire pur dépasse celui de l'adversaire (hors komi), place 2 pierres alliées isolées sur la 3e ligne ou plus bas.",
+        "summary": "En tête en territoire au coup 20 : 2 pierres isolées en basse ligne."
+      },
+      "influence_focus": {
+        "name": "Priorité à l'influence",
+        "desc": "Au 20e coup, si votre territoire pur est inférieur à celui de l'adversaire (hors komi), place 2 pierres alliées isolées sur la 5e ligne ou plus haut.",
+        "summary": "En retard en territoire au coup 20 : 2 pierres isolées au centre."
+      },
+      "corner_enclosure": {
+        "name": "Coin sans souci",
+        "desc": "Si votre premier coup est un komoku (3-4), ajoute automatiquement la fermeture en cavalier correspondante 4 coups plus tard.",
+        "summary": "Ouvrez au komoku pour fermer le coin en cavalier 4 coups plus tard."
+      },
+      "lethal_trap": {
+        "name": "Piège mortel",
+        "desc": "Avant le 1er coup, choisissez 1 intersection piège ; dès que l'adversaire y joue, 2 pierres alliées apparaissent juste à côté (1 fois par partie).",
+        "summary": "Posez 1 piège : s'il y joue, 2 pierres alliées surgissent à côté."
       }
     }
   },
@@ -635,7 +657,7 @@
     "card.coach_mode.played": "🎓 {card|card} : l'IA renforcée a joué ce coup pour vous. Encore {left}.",
     "card.coach_mode.start": "🎓 {card|card} : l'IA renforcée joue vos {count} {count|pl:prochain coup:prochains coups}.",
     "card.coach_mode.used_up": "Plus aucune utilisation de {card|card}.",
-    "card.corner_helper.reinforced": "🏯 {card|card} : {count} {count|pl:pierre de renfort arrive:pierres de renfort arrivent} dans le coin.",
+    "card.corner_helper.reinforced": "🏯 {card|card} renforce le meilleur coup local en {point} (+{count})",
     "card.defense_first.gift": "🛡 {card|card} : une pierre offerte en {point}. Encore {remaining} cette partie.",
     "card.dice.pass": "🎲 {card|card} : mauvais tirage, l'IA doit passer ce tour.",
     "card.erosion.ai_capture": "🐛 {card|card} ! L'IA capture {count} {count|pl:pierre:pierres}, le komi passe à {komi}.",
@@ -649,10 +671,10 @@
     "card.exchange.moved": "🔄 {card|card} : la pierre adverse en {from_point} se retrouve en {to_point}.",
     "card.exchange.pick": "Choisissez une pierre adverse, puis un point vide où la déplacer.",
     "card.exchange.used_up": "Plus aucune utilisation de {card|card}.",
-    "card.five_in_row.burst": "🎯 {card|card} ! Pile cinq alignées : {count} {count|pl:pierre bonus se pose:pierres bonus se posent} aux deux extrémités.",
+    "card.five_in_row.burst": "🎯 {card|card} : +{count} pierre(s) dans les zones 4x4 ({remaining} restant)",
     "card.fog.linger": "🌫 {card|card} : le brouillard persiste, {count} {count|pl:point aléatoire est interdit:points aléatoires sont interdits} à l'IA pour ce tour.",
     "card.fog.refresh": "🌫 {card|card} : le brouillard se déplace, une zone 3×3 est interdite à l'IA pour ce tour.",
-    "card.foolish_wisdom.bloom": "🪤 {card|card} : {shapes} {shapes|pl:forme lourde repérée:formes lourdes repérées}, {count} {count|pl:pierre bonus pousse:pierres bonus poussent}.",
+    "card.foolish_wisdom.bloom": "🪤 {card|card} : {shapes} forme(s), +{count} pierre(s) ({remaining} restant)",
     "card.god_hand.burst": "✨ {card|card} ! {count} {count|pl:pierre jaillit:pierres jaillissent} autour du point caché.",
     "card.golden_corner.sealed": "{card|card} : la zone {size}×{size} du {corner|corner} est interdite à l'IA pour toute la partie.",
     "card.gravity.pull": "{card|card} : l'IA est attirée vers les hoshi.",
@@ -775,6 +797,19 @@
     "ultimate.wall.column": "🧱 {card|ucard} ! {count} {count|pl:pierre s'élève:pierres s'élèvent} sur la colonne {column}.",
     "ultimate.wall.failed": "🧱 {card|ucard} : pas de muraille cette fois.",
     "ultimate.wall.row": "🧱 {card|ucard} ! {count} {count|pl:pierre s'élève:pierres s'élèvent} sur la rangée {row}.",
-    "ultimate.wildgrow.grow": "🌿 {card|ucard} ! {count} de vos pierres {count|pl:fait:font} pousser de nouvelles pierres."
+    "ultimate.wildgrow.grow": "🌿 {card|ucard} ! {count} de vos pierres {count|pl:fait:font} pousser de nouvelles pierres.",
+    "card.erosion.corrode": "🌑 {card|card} convertit la pierre ennemie en {point} ({remaining} restant)",
+    "card.erosion.dissolve": "🌑 {card|card} dissout la pierre ennemie en {point} ({remaining} restant)",
+    "card.territory_focus.triggered": "🏜️ {card|card} déclenché au coup {move} ! Pierres isolées posées en {points|list}",
+    "card.territory_focus.missed": "🏜️ {card|card} non déclenché au coup {move} (territoire N {black} : B {white})",
+    "card.influence_focus.triggered": "🌌 {card|card} déclenché au coup {move} ! Pierres isolées posées en {points|list}",
+    "card.influence_focus.missed": "🌌 {card|card} non déclenché au coup {move} (territoire N {black} : B {white})",
+    "card.corner_enclosure.locked": "🏯 {card|card} verrouille le komoku {point} : fermeture dans {delay} coups",
+    "card.corner_enclosure.formed": "🏯 {card|card} ferme le coin en cavalier en {point}",
+    "card.lethal_trap.armed": "💀 {card|card} armé en {point} — en attente de l'adversaire",
+    "card.lethal_trap.sprung": "💀 {card|card} déclenché ! L'adversaire a joué en {point}, +{count} pierres alliées à côté",
+    "error.card.waiting_target": "Terminez d'abord le ciblage de la carte en cours",
+    "error.trap.sealed_point": "Cette intersection est scellée ; choisissez un autre point libre",
+    "error.ws.invalid_json": "Format de message invalide : objet JSON attendu"
   }
 }

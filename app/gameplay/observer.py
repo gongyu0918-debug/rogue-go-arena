@@ -27,23 +27,27 @@ async def run_ai_observer_loop(
             visits = compute_game_visits(level, len(game.moves), cpu_mode=engine.cpu_only)
             time_limit = 4.0 if len(game.moves) < gameplay_config.OPENING_MOVE_THRESHOLD else 8.0
 
-            gtp_move = await engine.choose_move(
-                game,
-                color,
-                visits=visits,
-                time_limit=time_limit,
-                style=style,
-                level=level,
-            )
-            if is_suspicious_ai_pass(game, gtp_move, color):
+            await send_fn({"type": "ai_thinking", "active": True, "color": color, "phase": "ai_move"})
+            try:
                 gtp_move = await engine.choose_move(
                     game,
                     color,
                     visits=visits,
                     time_limit=time_limit,
+                    style=style,
                     level=level,
-                    forbid_pass_early=True,
                 )
+                if is_suspicious_ai_pass(game, gtp_move, color):
+                    gtp_move = await engine.choose_move(
+                        game,
+                        color,
+                        visits=visits,
+                        time_limit=time_limit,
+                        level=level,
+                        forbid_pass_early=True,
+                    )
+            finally:
+                await send_fn({"type": "ai_thinking", "active": False, "color": color, "phase": "ai_move"})
 
             if gtp_move.upper() == "RESIGN":
                 winner = "W" if color == "B" else "B"
@@ -74,7 +78,11 @@ async def run_ai_observer_loop(
                 await send_fn({"type": "analysis", **analysis})
 
             if game.passed["B"] and game.passed["W"]:
-                score_str = await engine.final_score(game)
+                await send_fn({"type": "ai_thinking", "active": True, "color": game.current_player, "phase": "scoring"})
+                try:
+                    score_str = await engine.final_score(game)
+                finally:
+                    await send_fn({"type": "ai_thinking", "active": False, "color": game.current_player, "phase": "scoring"})
                 winner = "B" if score_str.startswith("B") else "W" if score_str.startswith("W") else "draw"
                 game.game_over = True
                 game.winner = winner

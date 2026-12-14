@@ -5,7 +5,7 @@
 <h1 align="center">Rogue Go Arena · 肉鸽围棋竞技场</h1>
 
 <p align="center">
-  <strong>真·围棋 × 40 张肉鸽神卡 × 会自己建城造港的王国领地海图。</strong><br>
+  <strong>真·围棋 × 26 张肉鸽神卡 × 会自己建城造港的王国领地海图。</strong><br>
   认真下围棋，顺便整点活，把 KataGo 逼疯。
 </p>
 
@@ -18,7 +18,7 @@
   ·
   <a href="docs/README.ko.md">한국어</a>
   ·
-  <a href="LICENSE">AGPL-3.0（闭源商用需授权）</a>
+  <a href="LICENSE">MIT License</a>
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@
 - **自动修路架桥**：同阵营城池自动寻路相连、遇河架桥；前线染上金红蔚蓝国界线，并配 **7 国语言地名**。
 - **半透棋子 + 5 套棋盘皮肤**：王国模式下棋子温柔半透，可随时切换**王国海图 / 榧木 / 桧木 / 胡桃 / 曜石**或传统点阵热力图。
 
-## 🃏 40 张肉鸽神卡，局局反转
+## 🃏 26 张肉鸽神卡，局局反转
 
 <p align="center">
   <img src="docs/assets/card-draft.png" alt="开局三选一抽卡界面">
@@ -59,9 +59,9 @@
 ## 🎮 玩法与上手
 
 - **全模式 + 手机局域网直连**：支持**肉鸽对战 AI / 5 关闯关 / 标准围棋（`9×9` `13×13` `19×19`）/ AI 观战 / 双人肉鸽**；在设置里复制局域网地址，手机浏览器免安装即可直接触控下棋，完整支持 **7 种语言**、清脆陶瓷落子音与 SGF 复盘。
-- **立刻开玩**：前往 [**GitHub Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest) 下载 **Windows** 安装包（`Rogue-Go-Arena-0.2.2-Windows-x64-Setup.exe` / 绿色版 `.zip`）或 **macOS (Apple Silicon)** 压缩包（`Rogue-Go-Arena-0.2.2-macOS-arm64.zip`）开箱即玩；也可源码运行 `npm ci --prefix frontend && npm run build --prefix frontend && python launcher.py`。
+- **立刻开玩**：前往 [**GitHub Releases**](https://github.com/gongyu0918-debug/rogue-go-arena/releases/latest) 下载 **Windows** 安装包（`Rogue-Go-Arena-0.2.3-Windows-x64-Setup.exe` / 绿色版 `.zip`）或 **macOS (Apple Silicon)** 压缩包（`Rogue-Go-Arena-0.2.3-macOS-arm64.zip`）开箱即玩；也可源码运行 `npm ci --prefix frontend && npm run build --prefix frontend && python launcher.py`。
 
 ## 📜 开源协议与致谢
 
-- 本项目采用 **[GNU AGPL-3.0](LICENSE) + 商业双授权**：按 AGPL-3.0 协议开源免费使用、修改与部署（衍生作品及在线服务须按 AGPL-3.0 同步开源）；**如需闭源商用，请联系作者获取商业授权**。
+- 本项目采用 **[MIT License](LICENSE)** 开源授权。
 - 引擎基于 [KataGo](https://github.com/lightvector/KataGo) 与 [katagotraining.org](https://katagotraining.org/) 神经网络权重（非 KataGo 官方项目），详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

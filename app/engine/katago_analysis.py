@@ -28,6 +28,7 @@ from app.engine.paths import (
 )
 from app.engine.windows_job import attach_kill_on_close_job, close_kill_on_close_job
 from app.gameplay.ai_planning import choose_ai_style_move, choose_ranked_move, rank_sampling_profile
+from app.gameplay.run_curve import board_scale, handicap_points
 
 _CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 _QUERY_SEQ = itertools.count(1)
@@ -54,6 +55,18 @@ def _unique_gtp_points(
     return gtp_moves
 
 
+def fair_evaluation_komi(game: Any) -> float:
+    """Return balanced on-board komi free of card, stage, and difficulty shifts."""
+    size = int(getattr(game, "size", 19) or 19)
+    rules = getattr(game, "rules", "chinese")
+    handicap = max(0, int(getattr(game, "handicap", 0) or 0))
+    if handicap >= 2:
+        return round((0.5 + handicap_points(handicap) * board_scale(size)) * 2) / 2
+    if rules == "japanese":
+        return 6.5
+    return 7.0
+
+
 def build_analysis_query(
     game: Any,
     *,
@@ -64,6 +77,7 @@ def build_analysis_query(
     include_policy: bool = False,
     allow_points: Iterable[tuple[int, int]] | None = None,
     avoid_points: Iterable[tuple[int, int]] | None = None,
+    komi_override: float | None = None,
     query_id: str | None = None,
 ) -> dict[str, Any]:
     """Translate ``GoGame`` into a stateless ``katago analysis`` JSON query."""
@@ -124,7 +138,7 @@ def build_analysis_query(
         "initialPlayer": initial_player,
         "moves": moves_history,
         "rules": "japanese" if getattr(game, "rules", "chinese") == "japanese" else "chinese",
-        "komi": float(getattr(game, "komi", 7.5)),
+        "komi": float(getattr(game, "komi", 7.5)) if komi_override is None else float(komi_override),
         "boardXSize": size,
         "boardYSize": size,
         "maxVisits": max(1, int(visits)),
@@ -610,10 +624,13 @@ class EngineManager:
         include_ownership: bool = True,
         allow_points: Iterable[tuple[int, int]] | None = None,
         avoid_points: Iterable[tuple[int, int]] | None = None,
+        komi_override: float | None = None,
+        update_last_analysis: bool = True,
     ) -> dict[str, Any]:
         if not self.ready:
             result = empty_analysis_result()
-            game.last_analysis = dict(result)
+            if update_last_analysis:
+                game.last_analysis = dict(result)
             return result
         to_move = color or game.current_player
         payload = build_analysis_query(
@@ -624,6 +641,7 @@ class EngineManager:
             include_ownership=include_ownership,
             allow_points=allow_points,
             avoid_points=avoid_points,
+            komi_override=komi_override,
         )
         timeout = max(30.0, (time_limit or 8.0) + 20.0)
         try:
@@ -631,7 +649,8 @@ class EngineManager:
             parsed = parse_analysis_response(resp, int(game.size))
         except Exception:
             parsed = empty_analysis_result()
-        game.last_analysis = dict(parsed)
+        if update_last_analysis:
+            game.last_analysis = dict(parsed)
         return parsed
 
     async def choose_move(
@@ -788,7 +807,115 @@ class EngineManager:
                 return coord
         return None
 
-    async def estimate_side_winrate(self, game: Any, color: str) -> float:
+    async def pick_best_point_in_area(
+        self,
+        game: Any,
+        color: str,
+        allowed_points: list[tuple[int, int]],
+        *,
+        visits: int = 160,
+    ) -> tuple[int, int] | None:
+        legal_allowed = [
+            (x, y)
+            for x, y in allowed_points
+            if 0 <= x < game.size
+            and 0 <= y < game.size
+            and game.board[y][x] == 0
+            and not game.is_ko(x, y, color)
+            and game.is_legal_move(x, y, color)
+        ]
+        if not legal_allowed or not self.ready:
+            return None
+        analysis = await self.analyze_position(
+            game,
+            color=color,
+            visits=max(60, min(int(visits), 800)),
+            time_limit=1.5,
+            include_ownership=False,
+            allow_points=legal_allowed,
+        )
+        allowed_set = set(legal_allowed)
+        for cand in analysis.get("top_moves", []):
+            mv = str(cand.get("move") or "")
+            if not mv or mv.lower() == "pass":
+                continue
+            coord = gtp_to_coord(mv, game.size)
+            if coord and coord in allowed_set and game.board[coord[1]][coord[0]] == 0 and not game.is_ko(coord[0], coord[1], color):
+                return coord
+        return legal_allowed[0]
+
+    @staticmethod
+    def _estimate_solid_territory_offline(game: Any) -> tuple[float, float]:
+        size = int(game.size)
+        black = float(game.captures.get("B", 0))
+        white = float(game.captures.get("W", 0))
+        b_stones = [(x, y) for y in range(size) for x in range(size) if game.board[y][x] == 1]
+        w_stones = [(x, y) for y in range(size) for x in range(size) if game.board[y][x] == 2]
+        black += len(b_stones) * 0.6
+        white += len(w_stones) * 0.6
+        for y in range(size):
+            for x in range(size):
+                if game.board[y][x] != 0:
+                    continue
+                edge_dist = min(x, y, size - 1 - x, size - 1 - y)
+                weight = 1.2 if edge_dist <= 3 else 0.7
+                min_b = min((abs(x - sx) + abs(y - sy) for sx, sy in b_stones), default=99)
+                min_w = min((abs(x - sx) + abs(y - sy) for sx, sy in w_stones), default=99)
+                if min_b <= 4 and min_b + 1 < min_w:
+                    black += weight
+                elif min_w <= 4 and min_w + 1 < min_b:
+                    white += weight
+        return black, white
+
+    async def estimate_solid_territory(
+        self,
+        game: Any,
+        *,
+        visits: int = 80,
+        color: str | None = None,
+    ) -> tuple[float, float]:
+        """Estimate komi-free solid territory for (Black, White)."""
+        if self.ready:
+            analysis = await self.analyze_position(
+                game,
+                color=color or game.current_player,
+                visits=max(40, min(int(visits), 400)),
+                time_limit=1.5,
+                include_ownership=True,
+                komi_override=fair_evaluation_komi(game),
+                update_last_analysis=False,
+            )
+            ownership = analysis.get("ownership") or []
+            if ownership:
+                is_japanese = getattr(game, "rules", "chinese") == "japanese"
+                black_solid = float(game.captures.get("B", 0)) if is_japanese else 0.0
+                white_solid = float(game.captures.get("W", 0)) if is_japanese else 0.0
+                black_all = black_solid
+                white_all = white_solid
+                for y, row in enumerate(ownership):
+                    for x, val in enumerate(row):
+                        if is_japanese and game.board[y][x] != 0:
+                            continue
+                        if val >= 0.45:
+                            black_solid += float(val)
+                        elif val <= -0.45:
+                            white_solid += float(-val)
+                        if val > 0:
+                            black_all += float(val)
+                        elif val < 0:
+                            white_all += float(-val)
+                if abs(black_solid - white_solid) < 0.05:
+                    return black_solid + black_all * 0.05, white_solid + white_all * 0.05
+                return black_solid, white_solid
+        return self._estimate_solid_territory_offline(game)
+
+    async def estimate_side_winrate(
+        self,
+        game: Any,
+        color: str,
+        *,
+        use_fair_komi: bool = True,
+    ) -> float:
         if not self.ready:
             return 0.5
         analysis = await self.analyze_position(
@@ -797,6 +924,8 @@ class EngineManager:
             visits=100,
             time_limit=1.0,
             include_ownership=False,
+            komi_override=fair_evaluation_komi(game) if use_fair_komi else None,
+            update_last_analysis=False,
         )
         black_wr = float(analysis.get("winrate", 0.5))
         return max(0.0, min(1.0, black_wr if color == "B" else 1.0 - black_wr))

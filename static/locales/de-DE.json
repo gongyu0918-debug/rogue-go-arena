@@ -378,7 +378,9 @@
     "中": "Mittel",
     "高": "Hoch",
     "连击": "Kombo",
-    "构筑": "Aufbau"
+    "构筑": "Aufbau",
+    "侵蚀": "Erosion",
+    "限制": "Einschränkung"
   },
   "wikiModes": [
     {
@@ -416,8 +418,8 @@
       },
       "erosion": {
         "name": "Erosion",
-        "desc": "Jede Gefangennahme verschiebt das Komi um 4 Punkte zugunsten des Fängers.",
-        "summary": "Jeder Fang verschiebt das Komi um 4 Punkte zum Fänger hin."
+        "desc": "Jeder Fang zerfrisst 1 nahen gegnerischen Stein daneben: Er wird legal zu deinem Stein bekehrt oder aufgelöst (max. 5-mal pro Partie).",
+        "summary": "Fänge bekehren oder lösen 1 Nachbarstein auf (max. 5x)."
       },
       "puppet": {
         "name": "Marionette",
@@ -531,13 +533,13 @@
       },
       "corner_helper": {
         "name": "Eckwache",
-        "desc": "Jede Ecke kann einmal auslösen. Hat eine 5x5-Eckzone 4 deiner Steine, erhält die Ecke 1 Verstärkung.",
-        "summary": "4 deiner Steine in einer Ecke bringen dort 1 Gratisstein."
+        "desc": "Jede Ecke 1x: Hat eine 5x5-Ecke 4 deiner Steine, verstärkt sie sich automatisch auf dem besten lokalen Feld.",
+        "summary": "4 Steine in einer Ecke ergänzen den besten lokalen Zug."
       },
       "sanrensei": {
         "name": "Sanrensei",
-        "desc": "Wenn deine ersten 3 Züge alle auf Hoshi liegen, erhalten 2 weitere leere Hoshi deine Steine. Die ganze Partie: Stehen drei deiner Steine gleichmäßig verteilt in einer Linie mit freien Punkten dazwischen (wie Ein-Punkt-Sprünge), leuchtet das Sternbild auf und setzt 1 Stein auf diese Linie (höchstens alle 6 Züge, 3-mal pro Partie).",
-        "summary": "Eröffne auf 3 Sternpunkten für 2 Gratissteine; gleichmäßige Dreierlinien bringen mehr."
+        "desc": "Nur Eröffnung (ohne Entwicklung): Liegen deine ersten 3 Züge auf Sternpunkten, erhältst du sofort 2 weitere freie Sternpunkte.",
+        "summary": "3 Sternpunkte zu Beginn bringen 2 weitere (nur Eröffnung)."
       },
       "no_regret": {
         "name": "Keine Reue",
@@ -551,13 +553,13 @@
       },
       "foolish_wisdom": {
         "name": "Schwere Weisheit",
-        "desc": "Bilde eine schlechte Form, damit 1 Bonusstein in der nahen 5x5-Zone entsteht.",
-        "summary": "Bau eine hässliche Form und in der Nähe wächst ein Gratisstein."
+        "desc": "Bilde ein leeres Dreieck für 1 Bonusstein in der nahen 5x5-Zone (max. 3-mal pro Partie).",
+        "summary": "Leeres Dreieck bringt 1 Gratisstein (max. 3x)."
       },
       "five_in_row": {
         "name": "Fünf in Folge",
-        "desc": "Wenn du exakt 5 Steine in Folge bildest, entsteht je 1 freundlicher Stein in den 3x3-Zonen an beiden Enden.",
-        "summary": "Bilde genau 5 in einer Reihe für je 1 Gratisstein an beiden Enden."
+        "desc": "Bilde 5+ Steine in Folge für 2 eigene Steine in den 4x4-Endzonen (1x pro Linie, max. 3x pro Partie).",
+        "summary": "5+ in Folge: 2 Steine in den 4x4-Endzonen (max. 3x)."
       },
       "coach_mode": {
         "name": "Coach-Login",
@@ -603,6 +605,26 @@
         "name": "Schlagkette",
         "desc": "Schlage 2+ Steine auf einmal oder in Folge, um bis zu 2 Bonussteine dort zu setzen (max. 5-mal).",
         "summary": "Schlage 2+ Steine oder in Serie für 2 Bonussteine."
+      },
+      "territory_focus": {
+        "name": "Gebietsfokus",
+        "desc": "Liegt dein reines Gebiet nach Zug 20 vor dem Gegner (ohne Komi), erscheinen 2 isolierte eigene Steine auf der 3. Linie oder tiefer.",
+        "summary": "Bei Gebietsvorsprung nach Zug 20: 2 isolierte Steine unten."
+      },
+      "influence_focus": {
+        "name": "Einflussfokus",
+        "desc": "Liegt dein reines Gebiet nach Zug 20 hinter dem Gegner (ohne Komi), erscheinen 2 isolierte eigene Steine ab der 5. Linie aufwärts.",
+        "summary": "Bei Gebietsrückstand nach Zug 20: 2 isolierte Zentrumsteine."
+      },
+      "corner_enclosure": {
+        "name": "Sorglose Ecke",
+        "desc": "Eröffnet dein erster Zug auf einem 3-4-Komoku, wird 4 Züge später automatisch der passende Rösselsprung-Eckabschluss gesetzt.",
+        "summary": "Komoku als 1. Zug vollendet 4 Züge später den Eckabschluss."
+      },
+      "lethal_trap": {
+        "name": "Tödliche Falle",
+        "desc": "Wähle vor Zug 1 einen Hinterhaltspunkt; spielt der Gegner darauf, erscheinen sofort 2 eigene Steine daneben (einmal pro Partie).",
+        "summary": "Lege 1 Hinterhalt: spielt der Gegner dort, entstehen daneben 2 Steine."
       }
     }
   },
@@ -635,7 +657,7 @@
     "card.coach_mode.played": "🎓 {card|card}: Die stärkere KI hat diesen Zug für dich gespielt. Noch {left}.",
     "card.coach_mode.start": "🎓 {card|card}: Die stärkere KI übernimmt deine nächsten {count} {count|pl:Zug:Züge}.",
     "card.coach_mode.used_up": "{card|card} ist aufgebraucht.",
-    "card.corner_helper.reinforced": "🏯 {card|card}: {count} {count|pl:Verstärkungsstein trifft:Verstärkungssteine treffen} in der Ecke ein.",
+    "card.corner_helper.reinforced": "🏯 {card|card} verstärkt den besten Eckpunkt {point} (+{count})",
     "card.defense_first.gift": "🛡 {card|card}: ein Stein geschenkt auf {point}. Noch {remaining}× in dieser Partie.",
     "card.dice.pass": "🎲 {card|card}: Pech gewürfelt – die KI muss diesen Zug passen.",
     "card.erosion.ai_capture": "🐛 {card|card}! Die KI schlägt {count} {count|pl:Stein:Steine} – das Komi beträgt jetzt {komi}.",
@@ -649,10 +671,10 @@
     "card.exchange.moved": "🔄 {card|card}: Der gegnerische Stein auf {from_point} steht jetzt auf {to_point}.",
     "card.exchange.pick": "Wähle einen gegnerischen Stein und dann einen freien Zielpunkt.",
     "card.exchange.used_up": "{card|card} ist aufgebraucht.",
-    "card.five_in_row.burst": "🎯 {card|card}! Genau fünf in einer Reihe – {count} {count|pl:Bonusstein landet:Bonussteine landen} an beiden Enden.",
+    "card.five_in_row.burst": "🎯 {card|card}: +{count} Stein(e) in den 4x4-Endzonen ({remaining} übrig)",
     "card.fog.linger": "🌫 {card|card}: Der Nebel bleibt – {count} {count|pl:zufälliger Punkt ist:zufällige Punkte sind} für die KI in diesem Zug gesperrt.",
     "card.fog.refresh": "🌫 {card|card}: Der Nebel zieht weiter – ein 3×3-Gebiet ist für die KI in diesem Zug gesperrt.",
-    "card.foolish_wisdom.bloom": "🪤 {card|card}: {shapes} schlechte {shapes|pl:Form:Formen} erkannt, {count} {count|pl:Bonusstein wächst:Bonussteine wachsen}.",
+    "card.foolish_wisdom.bloom": "🪤 {card|card}: {shapes} Form(en), +{count} Stein(e) ({remaining} übrig)",
     "card.god_hand.burst": "✨ {card|card}! {count} {count|pl:Stein bricht:Steine brechen} rund um den verborgenen Punkt hervor.",
     "card.golden_corner.sealed": "{card|card}: Das {size}×{size}-Gebiet in der {corner|corner} ist für die KI die ganze Partie gesperrt.",
     "card.gravity.pull": "{card|card}: Die KI wird auf die Hoshi gezogen.",
@@ -775,6 +797,19 @@
     "ultimate.wall.column": "🧱 {card|ucard}! {count} {count|pl:Stein erhebt:Steine erheben} sich in Spalte {column}.",
     "ultimate.wall.failed": "🧱 {card|ucard} kam diesmal nicht zustande.",
     "ultimate.wall.row": "🧱 {card|ucard}! {count} {count|pl:Stein erhebt:Steine erheben} sich in Reihe {row}.",
-    "ultimate.wildgrow.grow": "🌿 {card|ucard}! {count} deiner Steine {count|pl:treibt:treiben} neue Steine aus."
+    "ultimate.wildgrow.grow": "🌿 {card|ucard}! {count} deiner Steine {count|pl:treibt:treiben} neue Steine aus.",
+    "card.erosion.corrode": "🌑 {card|card} bekehrt den gegnerischen Stein auf {point} ({remaining} übrig)",
+    "card.erosion.dissolve": "🌑 {card|card} löst den gegnerischen Stein auf {point} auf ({remaining} übrig)",
+    "card.territory_focus.triggered": "🏜️ {card|card} bei Zug {move} ausgelöst! Isolierte Steine auf {points|list}",
+    "card.territory_focus.missed": "🏜️ {card|card} bei Zug {move} verfehlt (Gebiet S {black} : W {white})",
+    "card.influence_focus.triggered": "🌌 {card|card} bei Zug {move} ausgelöst! Isolierte Steine auf {points|list}",
+    "card.influence_focus.missed": "🌌 {card|card} bei Zug {move} verfehlt (Gebiet S {black} : W {white})",
+    "card.corner_enclosure.locked": "🏯 {card|card} erfasst Komoku {point}: Eckabschluss in {delay} Zügen",
+    "card.corner_enclosure.formed": "🏯 {card|card} schließt die Ecke per Rösselsprung auf {point}",
+    "card.lethal_trap.armed": "💀 {card|card} auf {point} gelegt — wartet auf den Gegner",
+    "card.lethal_trap.sprung": "💀 {card|card} zugeschnappt! Gegner spielte {point}, +{count} eigene Steine daneben",
+    "error.card.waiting_target": "Schließe zuerst die Zielwahl der aktuellen Karte ab",
+    "error.trap.sealed_point": "Dieser Punkt ist versiegelt — wähle ein anderes freies Feld",
+    "error.ws.invalid_json": "Ungültiges Nachrichtenformat: JSON-Objekt erwartet"
   }
 }

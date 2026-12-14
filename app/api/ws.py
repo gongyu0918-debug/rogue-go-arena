@@ -244,6 +244,7 @@ class GameSession:
             "rogue_select_card": self.handle_rogue_select_card,
             "challenge_refresh_offer": self.handle_challenge_refresh_offer,
             "rogue_seal_point": self.handle_rogue_seal_point,
+            "rogue_trap_point": self.handle_rogue_trap_point,
             "rogue_use_puppet": self.handle_rogue_use_puppet,
             "rogue_use_twin": self.handle_rogue_use_twin,
             "rogue_use_exchange": self.handle_rogue_use_exchange,
@@ -432,7 +433,7 @@ class GameSession:
                     }
                 )
             else:
-                if not game.rogue_waiting_seal:
+                if not game.rogue_waiting_seal and not game.rogue_waiting_trap:
                     await self._start_opening_turn(game)
         else:
             await self._start_opening_turn(game)
@@ -457,6 +458,9 @@ class GameSession:
             return
         if game.ai_observer:
             await self.send_error(event_text("error.study.no_moves", "AI 学习模式不接受人工落子"))
+            return
+        if game.rogue_waiting_seal or game.rogue_waiting_trap:
+            await self.send_error(event_text("error.card.waiting_target", "请先完成当前卡牌的落点选择"))
             return
 
         if game.two_player:
@@ -684,11 +688,14 @@ class GameSession:
         await self.send({"type": "game_state", **game.to_state()})
 
         if game.passed["B"] and game.passed["W"]:
-            score_str = (
-                await self.engine.final_score(game)
-                if self.engine.ready
-                else _simple_area_score(game)
-            )
+            if self.engine.ready:
+                await self.send({"type": "ai_thinking", "active": True, "color": game.current_player, "phase": "scoring"})
+                try:
+                    score_str = await self.engine.final_score(game)
+                finally:
+                    await self.send({"type": "ai_thinking", "active": False, "color": game.current_player, "phase": "scoring"})
+            else:
+                score_str = _simple_area_score(game)
             winner = "B" if score_str.startswith("B") else "W" if score_str.startswith("W") else "draw"
             game.game_over = True
             game.winner = winner
@@ -749,7 +756,14 @@ class GameSession:
         else:
             if not game.two_player and not await self._ensure_engine(game, "score"):
                 return
-            score_str = await self.engine.final_score(game) if self.engine.ready else "?"
+            if self.engine.ready:
+                await self.send({"type": "ai_thinking", "active": True, "color": game.current_player, "phase": "scoring"})
+                try:
+                    score_str = await self.engine.final_score(game)
+                finally:
+                    await self.send({"type": "ai_thinking", "active": False, "color": game.current_player, "phase": "scoring"})
+            else:
+                score_str = "?"
         if score_str == "?" or score_str[:1] not in {"B", "W", "0"}:
             await self.send_error(event_text("error.engine.score_failed", f"AI 引擎数目失败：{score_str}", detail=score_str))
             return
@@ -886,6 +900,7 @@ class GameSession:
                     "name": card_def["name"],
                     "icon": card_def["icon"],
                     "waiting_seal": bool(game.rogue_waiting_seal),
+                    "waiting_trap": bool(game.rogue_waiting_trap),
                     "rogue_seal_required": gameplay_config.ROGUE_SEAL_POINT_COUNT if game.rogue_waiting_seal else 0,
                     **game.to_state(),
                 }
@@ -902,7 +917,7 @@ class GameSession:
             await activate_ai_rogue_card(game, self.send, ai_card_id)
 
         game.reset_history()
-        if not game.rogue_waiting_seal:
+        if not game.rogue_waiting_seal and not game.rogue_waiting_trap:
             if not game.two_player and not await self._ensure_engine(game, "rogue_select_card"):
                 return
             await self._start_opening_turn(game)
@@ -960,7 +975,49 @@ class GameSession:
             game.reset_history()
             await self.send({"type": "game_state", **game.to_state()})
             await self.send({"type": "rogue_seal_done"})
-            if not game.two_player and not await self._ensure_engine(game, "rogue_seal_done"):
+            if not game.rogue_waiting_trap:
+                if not game.two_player and not await self._ensure_engine(game, "rogue_seal_done"):
+                    return
+                await self._start_opening_turn(game)
+                self._schedule_bg_analysis(game)
+
+    async def handle_rogue_trap_point(self, data: dict[str, Any]) -> None:
+        game = self.restore_game()
+        if not game or not game.rogue_waiting_trap:
+            return
+        point = board_point_from_data(data, game.size)
+        if point is None:
+            await self.send_error(event_text("error.move.target_off_board", "目标点超出棋盘范围"))
+            return
+        x, y = point
+        if game.board[y][x] != 0:
+            gtp = coord_to_gtp(x, y, game.size) or "?"
+            await self.send_error(event_text("error.move.occupied_at", f"该位置已有棋子: {gtp}", point=gtp))
+            return
+        if point in game.rogue_seal_points:
+            await self.send_error(
+                event_text("error.trap.sealed_point", "该点已被封印禁入，请选择其他空点布置陷阱")
+            )
+            return
+        game.rogue_trap_point = point
+        game.rogue_waiting_trap = False
+        game.reset_history()
+        trap_gtp = coord_to_gtp(x, y, game.size) or f"({x}, {y})"
+        await self.send({"type": "game_state", **game.to_state()})
+        await self.send({"type": "rogue_trap_done", "point": [x, y]})
+        await self.send(
+            {
+                "type": "rogue_event",
+                "msg": event_text(
+                    "card.lethal_trap.armed",
+                    f"💀 致命陷阱已埋伏在 {trap_gtp}（对方踏入时将在周围生出 2 颗己子）",
+                    card="lethal_trap",
+                    point=trap_gtp,
+                ),
+            }
+        )
+        if not game.rogue_waiting_seal:
+            if not game.two_player and not await self._ensure_engine(game, "rogue_trap_done"):
                 return
             await self._start_opening_turn(game)
             self._schedule_bg_analysis(game)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import random
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 
@@ -254,6 +254,158 @@ def find_exact_five_lines(game: Any, color: str) -> list[tuple[tuple[int, int], 
                 seen.add(key)
                 lines.append(key)
     return lines
+
+
+def find_five_or_more_lines(game: Any, color: str) -> list[tuple[tuple[int, int], ...]]:
+    """Find contiguous straight lines of 5 or more same-color stones."""
+    cv = 1 if color == "B" else 2
+    lines: list[tuple[tuple[int, int], ...]] = []
+    seen: set[tuple[tuple[int, int], ...]] = set()
+    directions = [(1, 0), (0, 1), (1, 1), (1, -1)]
+    for y in range(game.size):
+        for x in range(game.size):
+            if game.board[y][x] != cv:
+                continue
+            for dx, dy in directions:
+                px, py = x - dx, y - dy
+                if 0 <= px < game.size and 0 <= py < game.size and game.board[py][px] == cv:
+                    continue
+                run: list[tuple[int, int]] = []
+                cx, cy = x, y
+                while 0 <= cx < game.size and 0 <= cy < game.size and game.board[cy][cx] == cv:
+                    run.append((cx, cy))
+                    cx += dx
+                    cy += dy
+                if len(run) < 5:
+                    continue
+                key = tuple(run)
+                if key not in seen:
+                    seen.add(key)
+                    lines.append(key)
+    return lines
+
+
+def line_five_windows(line: tuple[tuple[int, int], ...]) -> list[tuple[tuple[int, int], ...]]:
+    """Return every sorted 5-stone contiguous window inside *line*."""
+    if len(line) < 5:
+        return []
+    return [line_key(line[i : i + 5]) for i in range(len(line) - 4)]
+
+
+def get_box_4x4_points(anchor: tuple[int, int], dx: int, dy: int, size: int) -> list[tuple[int, int]]:
+    """Return valid board coordinates inside a 4x4 region anchored near *anchor* oriented along (dx, dy)."""
+    ax, ay = anchor
+    xs = range(ax - 1, ax + 3) if dx >= 0 else range(ax - 2, ax + 2)
+    ys = range(ay - 1, ay + 3) if dy >= 0 else range(ay - 2, ay + 2)
+    return [
+        (px, py)
+        for py in ys
+        for px in xs
+        if 0 <= px < size and 0 <= py < size
+    ]
+
+
+def komoku_shimari_candidates(size: int) -> dict[tuple[int, int], list[tuple[int, int]]]:
+    """Map every 3-4 komoku point on *size* boards to its preferred corner enclosure points."""
+    if size < 9:
+        return {}
+    mapping: dict[tuple[int, int], list[tuple[int, int]]] = {}
+    corners = (
+        (0, 0, 1, 1),
+        (size - 1, 0, -1, 1),
+        (0, size - 1, 1, -1),
+        (size - 1, size - 1, -1, -1),
+    )
+    for bx, by, sx, sy in corners:
+        # 3-4 horizontally oriented (4th from x-edge, 3rd from y-edge):
+        kx1, ky1 = bx + sx * 3, by + sy * 2
+        mapping[(kx1, ky1)] = [
+            (bx + sx * 2, by + sy * 4),  # primary knight's-move enclosure
+            (bx + sx * 2, by + sy * 5),  # large knight's-move fallback
+            (bx + sx * 3, by + sy * 4),  # high one-space fallback
+            (bx + sx * 2, by + sy * 3),  # close diagonal fallback
+        ]
+        # Symmetric 3-4 vertically oriented (3rd from x-edge, 4th from y-edge):
+        kx2, ky2 = bx + sx * 2, by + sy * 3
+        mapping[(kx2, ky2)] = [
+            (bx + sx * 4, by + sy * 2),
+            (bx + sx * 5, by + sy * 2),
+            (bx + sx * 4, by + sy * 3),
+            (bx + sx * 3, by + sy * 2),
+        ]
+    return mapping
+
+
+def is_isolated_from_all_stones(
+    game: Any,
+    x: int,
+    y: int,
+    extra_occupied: Iterable[tuple[int, int]] = (),
+) -> bool:
+    """Return True if (x, y) is empty and no stone exists in its 3x3 neighborhood."""
+    if not (0 <= x < game.size and 0 <= y < game.size):
+        return False
+    if game.board[y][x] != 0:
+        return False
+    extra = list(extra_occupied)
+    for ex, ey in extra:
+        if abs(ex - x) <= 1 and abs(ey - y) <= 1:
+            return False
+    for py in range(max(0, y - 1), min(game.size, y + 2)):
+        for px in range(max(0, x - 1), min(game.size, x + 2)):
+            if game.board[py][px] != 0:
+                return False
+    return True
+
+
+def pick_isolated_zone_points(
+    game: Any,
+    color: str,
+    *,
+    mode: str,
+    count: int,
+    forbidden: set[tuple[int, int]],
+    rng: random.Random,
+) -> list[tuple[int, int]]:
+    """Pick up to *count* isolated empty points in territory (<=3rd line) or influence (>=5th line)."""
+    size = int(game.size)
+    primary_pts: list[tuple[int, int]] = []
+    fallback_pts: list[tuple[int, int]] = []
+    for y in range(size):
+        for x in range(size):
+            edge_dist = min(x, y, size - 1 - x, size - 1 - y)
+            if mode == "territory":
+                if 1 <= edge_dist <= 2:
+                    primary_pts.append((x, y))
+                elif edge_dist == 0:
+                    fallback_pts.append((x, y))
+            else:
+                if edge_dist >= 4:
+                    primary_pts.append((x, y))
+                elif edge_dist == 3:
+                    fallback_pts.append((x, y))
+
+    chosen: list[tuple[int, int]] = []
+    # Prefer strict 3x3 isolation first, then orthogonal-neighbor isolation on crowded boards.
+    for strict_3x3 in (True, False):
+        for pool in (primary_pts, fallback_pts):
+            shuffled = list(pool)
+            rng.shuffle(shuffled)
+            for px, py in shuffled:
+                if len(chosen) >= count:
+                    return chosen
+                if (px, py) in chosen or not is_safe_bonus_point(game, px, py, color, forbidden):
+                    continue
+                if strict_3x3:
+                    if not is_isolated_from_all_stones(game, px, py, chosen):
+                        continue
+                else:
+                    if any(abs(ex - px) + abs(ey - py) <= 1 for ex, ey in chosen):
+                        continue
+                    if any(game.board[ny][nx] != 0 for nx, ny in adjacent_points(px, py, size)):
+                        continue
+                chosen.append((px, py))
+    return chosen
 
 
 def line_endpoints(

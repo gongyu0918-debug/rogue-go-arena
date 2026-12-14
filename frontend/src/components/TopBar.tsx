@@ -12,6 +12,8 @@ export function TopBar() {
     displayedCaptures,
     displayedMovesList,
     reviewIndex,
+    waitingForOpponent,
+    waitingPhase,
     setNewGameOpen,
     setSettingsOpen,
     setWikiOpen,
@@ -40,6 +42,14 @@ export function TopBar() {
       ? "dot-ready"
       : "dot-busy";
 
+  const showThinkingTurn = Boolean(game && !game.game_over && reviewIndex === null && waitingForOpponent);
+  const thinkingTurnLabel =
+    waitingPhase === "scoring"
+      ? uiLabel(settings.locale, "scoringInProgress")
+      : waitingPhase === "coach_move"
+        ? uiLabel(settings.locale, "coachThinking")
+        : uiLabel(settings.locale, "aiThinking");
+
   return (
     <header className="topbar">
       <div className="topbar-left">
@@ -55,18 +65,33 @@ export function TopBar() {
         </div>
 
         {game && (
-          <div className="match-pill" data-testid="topbar-match-pill">
-            <span className={`stone-badge ${displayedTurn === "B" ? "stone-b" : "stone-w"}`} />
+          <div className={`match-pill${showThinkingTurn ? " is-thinking" : ""}`} data-testid="topbar-match-pill">
+            <span
+              className={`stone-badge ${displayedTurn === "B" ? "stone-b" : "stone-w"}${showThinkingTurn ? " is-pulsing" : ""}`}
+            />
             <span className="match-turn">
-              {game.game_over && reviewIndex === null
-                ? game.winner === "B"
-                  ? uiLabel(settings.locale, "blackWinShort")
-                  : game.winner === "W"
-                    ? uiLabel(settings.locale, "whiteWinShort")
-                    : uiLabel(settings.locale, "drawShort")
-                : displayedTurn === "B"
-                  ? uiLabel(settings.locale, "blackTurn")
-                  : uiLabel(settings.locale, "whiteTurn")}
+              {game.game_over && reviewIndex === null ? (
+                game.winner === "B" ? (
+                  uiLabel(settings.locale, "blackWinShort")
+                ) : game.winner === "W" ? (
+                  uiLabel(settings.locale, "whiteWinShort")
+                ) : (
+                  uiLabel(settings.locale, "drawShort")
+                )
+              ) : showThinkingTurn ? (
+                <span className="match-turn-thinking">
+                  <span>{thinkingTurnLabel}</span>
+                  <span aria-hidden="true" className="thinking-dots">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </span>
+              ) : displayedTurn === "B" ? (
+                uiLabel(settings.locale, "blackTurn")
+              ) : (
+                uiLabel(settings.locale, "whiteTurn")
+              )}
             </span>
             <span className="sep">·</span>
             <span className="tabular">{uiLabel(settings.locale, "moveCount", { n: displayedMoveNum })}</span>
@@ -91,7 +116,7 @@ export function TopBar() {
         </button>
 
         <select
-          aria-label="Language"
+          aria-label={uiLabel(settings.locale, "languageLabel")}
           className="lang-select desktop-only"
           onChange={(e) => updateSettings({ locale: e.target.value as LocaleCode })}
           value={settings.locale}
@@ -115,7 +140,7 @@ export function TopBar() {
         <a
           className="top-btn desktop-only"
           data-testid="topbar-editor-link"
-          href="/card-editor"
+          href={`/card-editor?lang=${settings.locale}`}
           rel="noopener noreferrer"
           target="_blank"
         >

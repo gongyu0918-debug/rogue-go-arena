@@ -29,6 +29,11 @@ export function App() {
     targetingMode,
     exchangeFrom,
     pendingPoint,
+    awaitingServerMove,
+    aiThinking,
+    waitingForOpponent,
+    waitingPhase,
+    recentStoneFx,
     quickthinkLeft,
     reviewIndex,
     reviewSize,
@@ -44,12 +49,13 @@ export function App() {
       reviewIndex === null &&
       !game.game_over &&
       !game.ai_observer &&
+      !awaitingServerMove &&
       (targetingMode !== "none" || game.two_player || game.current_player === game.player_color)
   );
 
   const activeCardId = game?.rogue_card ?? null;
   const activeCardText = activeCardId
-    ? getCardText(localePack, activeCardId, catalogCards[activeCardId])
+    ? getCardText(localePack, activeCardId, catalogCards[activeCardId], undefined, settings.locale)
     : null;
   const rogueZoneKind = resolveZoneKind([...(game?.challenge_cards ?? []), game?.rogue_card]);
   const aiRogueZoneKind = resolveZoneKind([game?.ai_rogue_card]);
@@ -89,7 +95,20 @@ export function App() {
           )}
         </div>
         <div className="mobile-strip-right tabular">
-          {quickthinkLeft !== null ? (
+          {reviewIndex === null && waitingForOpponent ? (
+            <span className="mobile-thinking-pill">
+              <span
+                className={`stone-badge ${(aiThinking.color ?? game?.current_player ?? "W") === "B" ? "stone-b" : "stone-w"} is-pulsing`}
+              />
+              <span>
+                {waitingPhase === "scoring"
+                  ? uiLabel(settings.locale, "scoringInProgress")
+                  : waitingPhase === "coach_move"
+                    ? uiLabel(settings.locale, "coachThinking")
+                    : uiLabel(settings.locale, "aiThinking")}
+              </span>
+            </span>
+          ) : quickthinkLeft !== null ? (
             <span className="qt-pill">⚡ {quickthinkLeft.toFixed(1)}s</span>
           ) : analysis?.analysis_ready ? (
             <span>{uiLabel(settings.locale, "blackWinrate", { n: Math.round(analysis.winrate * 100) })}</span>
@@ -108,6 +127,10 @@ export function App() {
             boardSize={reviewIndex !== null ? reviewSize : game?.size ?? 19}
             exchangeSource={exchangeFrom}
             interactive={interactive}
+            recentStoneFx={reviewIndex === null ? recentStoneFx : null}
+            waitingColor={aiThinking.color ?? game?.current_player ?? "W"}
+            waitingForOpponent={Boolean(reviewIndex === null && waitingForOpponent)}
+            waitingPhase={waitingPhase}
             josekiDone={Boolean(game?.rogue_joseki_done)}
             josekiTargets={reviewIndex === null ? game?.rogue_joseki_targets ?? [] : []}
             koPoint={reviewIndex === null ? game?.ko_point ?? null : null}
@@ -118,6 +141,9 @@ export function App() {
             ownership={reviewIndex === null ? analysis?.ownership ?? [] : reviewAnalysis?.ownership ?? []}
             pendingPoint={pendingPoint}
             puppetTarget={reviewIndex === null ? game?.rogue_puppet_target ?? null : null}
+            rogueTrapPoint={
+              reviewIndex === null && !game?.rogue_trap_sprung ? game?.rogue_trap_point ?? null : null
+            }
             rogueSealPoints={reviewIndex === null ? game?.rogue_seal_points ?? [] : []}
             rogueZoneKind={rogueZoneKind}
             targetingMode={targetingMode}

@@ -36,9 +36,11 @@ export function SidePanel() {
     events,
     quickthinkLeft,
     lastImpact,
-    initialKomi,
     komiShiftFx,
     reviewIndex,
+    aiThinking,
+    waitingForOpponent,
+    waitingPhase,
     setReviewStep,
     setNewGameOpen,
     setWikiOpen,
@@ -67,20 +69,13 @@ export function SidePanel() {
   };
 
   const activeCardId = game?.rogue_card ?? null;
-  const activeCardText = activeCardId ? getCardText(localePack, activeCardId, catalogCards[activeCardId]) : null;
-  const hasErosion = Boolean(
-    activeCardId === "erosion" || (game?.challenge_cards ?? []).includes("erosion")
-  );
+  const activeCardText = activeCardId
+    ? getCardText(localePack, activeCardId, catalogCards[activeCardId], undefined, settings.locale)
+    : null;
   const currentKomi = game?.komi ?? 7.5;
-  const baselineKomi = initialKomi ?? currentKomi;
-  const netKomiDelta = Number((currentKomi - baselineKomi).toFixed(1));
-  const netDeltaLabel = netKomiDelta > 0 ? `+${netKomiDelta}` : `${netKomiDelta}`;
-  const advantageShift =
-    game && !game.two_player && game.player_color === "B" ? -netKomiDelta : netKomiDelta;
-  const erosionFillPct = Math.min(50, (Math.abs(advantageShift) / 16) * 50);
-  const usableSkills = listUsableSkills(game, localePack, catalogCards);
+  const usableSkills = listUsableSkills(game, localePack, catalogCards, settings.locale);
   const challengeNames = (game?.challenge_cards ?? [])
-    .map((cid) => getCardText(localePack, cid, catalogCards[cid]).name)
+    .map((cid) => getCardText(localePack, cid, catalogCards[cid], undefined, settings.locale).name)
     .join(" · ");
 
   const evo = game?.rogue_evolution;
@@ -99,33 +94,71 @@ export function SidePanel() {
   );
   const hintBlocked =
     !game || game.game_over || isObserver || coachBusy || quickthinkBlocked || Boolean(status?.no_katago);
+  const thinkingColor =
+    !game || game.game_over || reviewIndex !== null || !waitingForOpponent
+      ? null
+      : aiThinking.active && aiThinking.color
+        ? aiThinking.color
+        : coachBusy
+          ? game.player_color
+          : !game.two_player && !isObserver
+            ? game.ai_color
+            : game.current_player;
 
   return (
     <aside className="side-panel" data-testid="side-panel">
       {/* Players HUD */}
       <section className="panel-card players-hud">
-        <div className={`player-box ${game?.current_player === "B" ? "is-turn" : ""}`}>
-          <span className="stone-badge stone-b" />
+        <div
+          className={`player-box ${game?.current_player === "B" ? "is-turn" : ""}${thinkingColor === "B" ? " is-thinking" : ""}`.trim()}
+        >
+          <span className={`stone-badge stone-b${thinkingColor === "B" ? " is-pulsing" : ""}`} />
           <div className="player-meta">
             <div className="player-name">
-              {game?.two_player
-                ? uiLabel(settings.locale, "playerBlack")
-                : game?.player_color === "B"
-                  ? uiLabel(settings.locale, "youBlack")
-                  : uiLabel(settings.locale, "aiBlack")}
+              <span>
+                {game?.two_player
+                  ? uiLabel(settings.locale, "playerBlack")
+                  : game?.player_color === "B"
+                    ? uiLabel(settings.locale, "youBlack")
+                    : uiLabel(settings.locale, "aiBlack")}
+              </span>
+              {thinkingColor === "B" && (
+                <span className="player-thinking-tag">
+                  <span>{uiLabel(settings.locale, "thinkingBadge")}</span>
+                  <span aria-hidden="true" className="thinking-dots">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </span>
+              )}
             </div>
             <div className="player-sub tabular">{uiLabel(settings.locale, "capShort", { n: displayedCaptures.B })}</div>
           </div>
         </div>
-        <div className={`player-box ${game?.current_player === "W" ? "is-turn" : ""}`}>
-          <span className="stone-badge stone-w" />
+        <div
+          className={`player-box ${game?.current_player === "W" ? "is-turn" : ""}${thinkingColor === "W" ? " is-thinking" : ""}`.trim()}
+        >
+          <span className={`stone-badge stone-w${thinkingColor === "W" ? " is-pulsing" : ""}`} />
           <div className="player-meta">
             <div className="player-name">
-              {game?.two_player
-                ? uiLabel(settings.locale, "playerWhite")
-                : game?.player_color === "W"
-                  ? uiLabel(settings.locale, "youWhite")
-                  : uiLabel(settings.locale, "aiWhite")}
+              <span>
+                {game?.two_player
+                  ? uiLabel(settings.locale, "playerWhite")
+                  : game?.player_color === "W"
+                    ? uiLabel(settings.locale, "youWhite")
+                    : uiLabel(settings.locale, "aiWhite")}
+              </span>
+              {thinkingColor === "W" && (
+                <span className="player-thinking-tag">
+                  <span>{uiLabel(settings.locale, "thinkingBadge")}</span>
+                  <span aria-hidden="true" className="thinking-dots">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </span>
+              )}
             </div>
             <div className="player-sub tabular">
               {uiLabel(settings.locale, "capShort", { n: displayedCaptures.W })} ·{" "}
@@ -215,32 +248,6 @@ export function SidePanel() {
               </button>
             ))}
 
-            {hasErosion && (
-              <div className="erosion-strip" data-testid="erosion-strip">
-                <div className="erosion-strip-head tabular">
-                  <span>
-                    {uiLabel(settings.locale, "erosionShiftLine", {
-                      komi: currentKomi,
-                      delta: netDeltaLabel
-                    })}
-                  </span>
-                </div>
-                <div aria-hidden="true" className="erosion-bar">
-                  <span className="erosion-bar-center" />
-                  {erosionFillPct > 0 && (
-                    <span
-                      className={`erosion-bar-fill ${advantageShift >= 0 ? "is-gain" : "is-loss"}`}
-                      style={
-                        advantageShift >= 0
-                          ? { left: "50%", width: `${erosionFillPct.toFixed(1)}%` }
-                          : { left: `${(50 - erosionFillPct).toFixed(1)}%`, width: `${erosionFillPct.toFixed(1)}%` }
-                      }
-                    />
-                  )}
-                </div>
-              </div>
-            )}
-
             {lastImpact && (
               <div className="impact-strip tabular">
                 {uiLabel(settings.locale, "lastTrigger", {
@@ -284,7 +291,7 @@ export function SidePanel() {
           <div className="ai-card-strip">
             <span>
               {uiLabel(settings.locale, "aiCardLine", {
-                name: getCardText(localePack, game.ai_rogue_card, catalogCards[game.ai_rogue_card]).name
+                name: getCardText(localePack, game.ai_rogue_card, catalogCards[game.ai_rogue_card], undefined, settings.locale).name
               })}
             </span>
           </div>
@@ -364,7 +371,7 @@ export function SidePanel() {
         <button
           className="act-btn"
           data-testid="side-score-btn"
-          disabled={!game || game.game_over || isObserver || coachBusy}
+          disabled={!game || game.game_over || isObserver || coachBusy || waitingPhase === "scoring"}
           onClick={scoreGame}
           type="button"
         >

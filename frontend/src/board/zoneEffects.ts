@@ -861,6 +861,41 @@ export function drawRogueZoneOverStones(
   ctx.restore();
 }
 
+export function drawLethalTrapMarker(
+  ctx: CanvasRenderingContext2D,
+  metrics: BoardMetrics,
+  point: [number, number]
+): void {
+  const { pad, cell } = metrics;
+  const cx = pad + point[0] * cell;
+  const cy = pad + point[1] * cell;
+  const r = cell * 0.34;
+
+  ctx.save();
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.4);
+  glow.addColorStop(0, "rgba(239, 68, 68, 0.28)");
+  glow.addColorStop(1, "rgba(239, 68, 68, 0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 1.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.setLineDash([Math.max(3, cell * 0.13), Math.max(2, cell * 0.09)]);
+  ctx.strokeStyle = "rgba(248, 113, 113, 0.92)";
+  ctx.lineWidth = Math.max(1.5, cell * 0.055);
+  drawDiamondPip(ctx, cx, cy, r);
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+  ctx.strokeStyle = "rgba(251, 191, 36, 0.88)";
+  ctx.lineWidth = Math.max(1.2, cell * 0.045);
+  ctx.beginPath();
+  ctx.arc(cx, cy, cell * 0.12, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+
 export function drawTargetingPreview(
   ctx: CanvasRenderingContext2D,
   metrics: BoardMetrics,
@@ -887,6 +922,21 @@ export function drawTargetingPreview(
     ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(cx, cy, cell * 0.17, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (targetingMode === "trap") {
+    const r = cell * 0.36;
+    ctx.globalAlpha = alreadySealed ? 0.32 : 0.94;
+    ctx.setLineDash([Math.max(3, cell * 0.13), Math.max(2, cell * 0.09)]);
+    ctx.strokeStyle = "#f87171";
+    ctx.lineWidth = 1.9;
+    drawDiamondPip(ctx, cx, cy, r);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, cell * 0.14, 0, Math.PI * 2);
     ctx.stroke();
   } else if (targetingMode === "puppet") {
     const r = cell * 0.38;

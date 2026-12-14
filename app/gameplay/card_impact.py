@@ -20,8 +20,9 @@ SendFn = Callable[[dict[str, Any]], Awaitable[None]]
 # Charges needed to reach level 2 and level 3.
 EVOLUTION_THRESHOLDS = (3, 6)
 MAX_EVOLUTION_LEVEL = len(EVOLUTION_THRESHOLDS) + 1
-# Komi-only cards (Erosion, Komi Cut) echo this much extra komi per level above 1.
+# Komi-only cards echo this much extra komi per level above 1.
 ECHO_KOMI_PER_LEVEL = 1.0
+NON_EVOLVING_CARDS = frozenset({"sanrensei"})
 
 RawEval = tuple[float, float]  # (white win probability, white score lead)
 MeasureFn = Callable[[Any, Any], Awaitable[tuple[RawEval, RawEval] | None]]
@@ -89,7 +90,13 @@ def new_friendly_points(before: list[list[int]], after: list[list[int]], color: 
     ]
 
 
-def evolution_state(game: Any) -> dict[str, Any]:
+def evolution_state(game: Any) -> dict[str, Any] | None:
+    active_cards = [c for c in list(getattr(game, "challenge_cards", []) or []) if c]
+    rogue_card = getattr(game, "rogue_card", None)
+    if rogue_card and rogue_card not in active_cards:
+        active_cards.append(rogue_card)
+    if active_cards and all(c in NON_EVOLVING_CARDS for c in active_cards):
+        return None
     level = int(getattr(game, "rogue_evolution_level", 1))
     charge = int(getattr(game, "rogue_evolution_charge", 0))
     next_at = EVOLUTION_THRESHOLDS[level - 1] if level < MAX_EVOLUTION_LEVEL else None
@@ -190,10 +197,11 @@ async def resolve_card_impact(
         return None
     rng = rng or random.Random()
 
+    can_evolve = evolution_state(game) is not None
     level = int(getattr(game, "rogue_evolution_level", 1))
     echo_points: list[tuple[int, int]] = []
     echo_komi = 0.0
-    if level > 1:
+    if can_evolve and level > 1:
         anchors = new_friendly_points(before.board, game.board, color)
         if anchors:
             echo_points = place_echo_stones(game, color, anchors, level - 1, forbidden, rng)
@@ -201,7 +209,7 @@ async def resolve_card_impact(
             echo_komi = ECHO_KOMI_PER_LEVEL * (level - 1)
             game.komi += -echo_komi if color == "B" else echo_komi
 
-    leveled_up = add_evolution_charge(game)
+    leveled_up = add_evolution_charge(game) if can_evolve else False
     evals = await measure(game, before) if measure is not None else None
     payload = impact_payload(
         card_id=card_id,

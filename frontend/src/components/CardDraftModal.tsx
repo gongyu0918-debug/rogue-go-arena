@@ -107,7 +107,7 @@ export function CardDraftModal() {
 
         <div className="draft-grid">
           {pendingOffer.cards.map((card, index) => {
-            const loc = getCardText(localePack, card.id, catalogCards[card.id], card);
+            const loc = getCardText(localePack, card.id, catalogCards[card.id], card, settings.locale);
             const aura = resolveCardAura(catalogCards[card.id], card);
             const stateClass =
               pickedId === card.id ? "is-picked" : pickedId !== null ? "is-dismissed" : "";

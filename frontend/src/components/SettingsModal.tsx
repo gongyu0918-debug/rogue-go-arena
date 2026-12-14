@@ -183,7 +183,7 @@ export function SettingsModal() {
             )}
             <div className="engine-actions">
               <select
-                aria-label="Idle timeout"
+                aria-label={uiLabel(settings.locale, "idleTimeoutLabel")}
                 onChange={(e) => void updateIdleTimeout(Number(e.target.value))}
                 value={String(status?.engine_idle_timeout_seconds ?? 300)}
               >
@@ -220,7 +220,7 @@ export function SettingsModal() {
           )}
 
           <div className="setting-footer-links">
-            <a className="top-btn" href="/card-editor" rel="noopener noreferrer" target="_blank">
+            <a className="top-btn" href={`/card-editor?lang=${settings.locale}`} rel="noopener noreferrer" target="_blank">
               {uiLabel(settings.locale, "cardEditor")} ↗
             </a>
           </div>

@@ -22,7 +22,7 @@ export function MobileDock() {
     !game || game.game_over || isObserver || coachBusy || quickthinkBlocked || Boolean(status?.no_katago);
 
   return (
-    <nav aria-label="Mobile controls" className="mobile-dock" data-testid="mobile-dock">
+    <nav aria-label={uiLabel(settings.locale, "mobileControlsLabel")} className="mobile-dock" data-testid="mobile-dock">
       <button
         className="dock-btn"
         data-testid="dock-new-game-btn"

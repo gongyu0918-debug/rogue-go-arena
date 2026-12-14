@@ -20,6 +20,7 @@ from app.gameplay.ai_planning import (
     tengen_followup_points,
 )
 from app.gameplay.ai_rally import plan_ai_rally, try_apply_ai_rally
+from app.gameplay.card_impact import resolve_card_impact, snapshot_game, take_snapshot
 from app.gameplay.challenge_effects import apply_challenge_trap_bonus
 from app.gameplay.effect_utils import (
     adjacent8_points,
@@ -29,10 +30,20 @@ from app.gameplay.effect_utils import (
     spawn_bonus_points,
 )
 from app.gameplay.move_placement import place_auxiliary_ai_move_on_board
-from app.gameplay.rogue_effects import challenge_zone_points, rogue_card_ids, rogue_has
-from app.gameplay.rogue_service import apply_player_move_effects, handle_capture_foul
+from app.gameplay.rogue_effects import (
+    challenge_zone_points,
+    check_lethal_trap_trigger,
+    rogue_card_ids,
+    rogue_has,
+)
+from app.gameplay.rogue_service import (
+    apply_player_move_effects,
+    apply_shared_post_move_cards,
+    handle_capture_foul,
+)
 from app.gameplay.turn_modifiers import (
     get_ai_rogue_forbidden_points,
+    get_player_bonus_forbidden_points,
     pick_fog_mask,
     pick_fog_point,
     prepare_player_turn_modifiers,
@@ -222,6 +233,19 @@ async def _commit_ai_move(
             if trap_msg:
                 await send_fn({"type": "rogue_event", "msg": trap_msg})
 
+    trap_impact_snap = take_snapshot(game) if not game.two_player and rogue_card_ids(game) else None
+    triggered_ai_step_card: str | None = None
+    if coord is not None and not game.two_player:
+        lethal_res = check_lethal_trap_trigger(game, x=coord[0], y=coord[1], coord_to_gtp=coord_to_gtp)
+        for msg in lethal_res.messages:
+            await send_fn({"type": "rogue_event", "msg": msg})
+        for source_name in lethal_res.trap_bonus_sources:
+            trap_msg = apply_challenge_trap_bonus(game, source_name, roll_random=random.random)
+            if trap_msg:
+                await send_fn({"type": "rogue_event", "msg": trap_msg})
+        if lethal_res.modified:
+            triggered_ai_step_card = "lethal_trap"
+
     if (
         not game.game_over
         and rogue_has(game, "no_regret")
@@ -256,23 +280,37 @@ async def _commit_ai_move(
 
     await handle_capture_foul(game, send_fn, engine, color, captured)
 
-    if rogue_has(game, "erosion") and captured > 0:
-        shift = gameplay_config.ROGUE_EROSION_SHIFT * captured
-        game.komi = game.komi + shift if game.ai_color == "W" else game.komi - shift
-        await send_fn(
-            {
-                "type": "rogue_event",
-                "msg": event_text(
-                    "card.erosion.ai_capture",
-                    f"🐛 蚕食！AI 提 {captured} 子，贴目变为 {game.komi}",
-                    card="erosion",
-                    count=captured,
-                    komi=game.komi,
-                ),
-            }
+    game.current_player = game.player_color
+
+    if not game.game_over:
+        shared_card = await apply_shared_post_move_cards(game, send_fn, engine)
+        if shared_card and triggered_ai_step_card is None:
+            triggered_ai_step_card = shared_card
+
+    if (
+        trap_impact_snap is not None
+        and not game.two_player
+        and (game.board != trap_impact_snap.board or float(game.komi) != trap_impact_snap.komi)
+    ):
+        async def _measure_ai_step(cur_game: Any, snap: Any):
+            if not engine or not engine.ready:
+                return None
+            eval_before = await engine.raw_eval(snapshot_game(cur_game, snap))
+            eval_after = await engine.raw_eval(cur_game)
+            if eval_before is None or eval_after is None:
+                return None
+            return eval_before, eval_after
+
+        await resolve_card_impact(
+            game,
+            send_fn,
+            trap_impact_snap,
+            game.player_color,
+            card_id=triggered_ai_step_card or game.rogue_card,
+            forbidden=get_player_bonus_forbidden_points(game, game.player_color),
+            measure=_measure_ai_step if (engine and engine.ready) else None,
         )
 
-    game.current_player = game.player_color
     prepare_player_turn_modifiers(game)
     game.push_history()
     await send_fn({"type": "game_state", **game.to_state()})
@@ -307,6 +345,15 @@ async def run_ai_turn(game: Any, send_fn: SendFn, engine: Any) -> None:
     if game.game_over or not engine or not engine.ready:
         return
 
+    color = game.ai_color
+    await send_fn({"type": "ai_thinking", "active": True, "color": color, "phase": "ai_move"})
+    try:
+        await _run_ai_turn_body(game, send_fn, engine)
+    finally:
+        await send_fn({"type": "ai_thinking", "active": False, "color": color, "phase": "ai_move"})
+
+
+async def _run_ai_turn_body(game: Any, send_fn: SendFn, engine: Any) -> None:
     color = game.ai_color
     card = game.rogue_card
     rogue_cards = set(rogue_card_ids(game))
@@ -504,93 +551,101 @@ async def run_coach_turn_if_needed(game: Any, send_fn: SendFn, engine: Any) -> N
         return
 
     color = game.player_color
-    forbidden = get_ai_rogue_forbidden_points(game) or None
-    visits = max(
-        gameplay_config.ROGUE_COACH_VISITS,
-        compute_game_visits(game.level, len(game.moves), mode="rogue", cpu_mode=engine.cpu_only),
-    )
-    time_limit = min(gameplay_config.MAX_MOVE_TIME, 8.0)
-    gtp_move = await engine.choose_move(
-        game,
-        color,
-        visits=visits,
-        time_limit=time_limit,
-        avoid_points=forbidden,
-        style=game.ai_style,
-    )
-    if gtp_move.upper() == "RESIGN":
-        gtp_move = "pass"
-    coord = gtp_to_coord(gtp_move, game.size)
-    if coord and game.is_ko(coord[0], coord[1], color):
+    await send_fn({"type": "ai_thinking", "active": True, "color": color, "phase": "coach_move"})
+    chain_ai_turn = False
+    try:
+        forbidden = get_ai_rogue_forbidden_points(game) or None
+        visits = max(
+            gameplay_config.ROGUE_COACH_VISITS,
+            compute_game_visits(game.level, len(game.moves), mode="rogue", cpu_mode=engine.cpu_only),
+        )
+        time_limit = min(gameplay_config.MAX_MOVE_TIME, 8.0)
         gtp_move = await engine.choose_move(
             game,
             color,
             visits=visits,
-            time_limit=3.0,
+            time_limit=time_limit,
             avoid_points=forbidden,
+            style=game.ai_style,
         )
+        if gtp_move.upper() == "RESIGN":
+            gtp_move = "pass"
         coord = gtp_to_coord(gtp_move, game.size)
+        if coord and game.is_ko(coord[0], coord[1], color):
+            gtp_move = await engine.choose_move(
+                game,
+                color,
+                visits=visits,
+                time_limit=3.0,
+                avoid_points=forbidden,
+            )
+            coord = gtp_to_coord(gtp_move, game.size)
 
-    placement = place_auxiliary_ai_move_on_board(game, color, gtp_move, coord)
-    coord = placement.coord
-    captured = placement.captured
-    game.current_player = game.ai_color
-    game.rogue_coach_moves_left = max(0, game.rogue_coach_moves_left - 1)
+        placement = place_auxiliary_ai_move_on_board(game, color, gtp_move, coord)
+        coord = placement.coord
+        captured = placement.captured
+        game.current_player = game.ai_color
+        game.rogue_coach_moves_left = max(0, game.rogue_coach_moves_left - 1)
 
-    await handle_capture_foul(game, send_fn, engine, color, captured)
-    if coord:
-        await apply_player_move_effects(
-            game, send_fn, engine, x=coord[0], y=coord[1], color=color, captured=captured
-        )
-
-    game.push_history()
-    await send_fn(
-        {
-            "type": "ai_move",
-            "gtp": gtp_move,
-            "color": color,
-            "x": coord[0] if coord else None,
-            "y": coord[1] if coord else None,
-        }
-    )
-    await send_fn(
-        {
-            "type": "rogue_event",
-            "msg": event_text(
-                "card.coach_mode.played",
-                f"🎓 代练上号：强化 AI 接管了一手，剩余 {game.rogue_coach_moves_left} 手",
-                card="coach_mode",
-                left=game.rogue_coach_moves_left,
-            ),
-        }
-    )
-    await send_fn({"type": "game_state", **game.to_state()})
-
-    if game.passed["B"] and game.passed["W"]:
-        score_str = await engine.final_score(game)
-        winner = "B" if score_str.startswith("B") else "W" if score_str.startswith("W") else "draw"
-        game.game_over = True
-        game.winner = winner
-        await send_fn(
-            {"type": "game_over", "winner": winner, "score": score_str, "reason": "double_pass"}
-        )
-        return
-
-    if game.rogue_coach_moves_left == 0 and not game.rogue_coach_bonus_checked:
-        game.rogue_coach_bonus_checked = True
-        if await engine.estimate_side_winrate(game, color) < gameplay_config.ROGUE_COACH_BONUS_THRESHOLD:
-            game.rogue_coach_moves_left += gameplay_config.ROGUE_COACH_BONUS_TURNS
-            await send_fn(
-                {
-                    "type": "rogue_event",
-                    "msg": event_text(
-                        "card.coach_mode.overtime",
-                        f"🎓 代练上号追加触发：胜率仍低于 50%，额外再代打 {gameplay_config.ROGUE_COACH_BONUS_TURNS} 手",
-                        card="coach_mode",
-                        count=gameplay_config.ROGUE_COACH_BONUS_TURNS,
-                    ),
-                }
+        await handle_capture_foul(game, send_fn, engine, color, captured)
+        if coord:
+            await apply_player_move_effects(
+                game, send_fn, engine, x=coord[0], y=coord[1], color=color, captured=captured
             )
 
-    if not game.game_over and engine.ready and game.current_player == game.ai_color:
+        game.push_history()
+        await send_fn(
+            {
+                "type": "ai_move",
+                "gtp": gtp_move,
+                "color": color,
+                "x": coord[0] if coord else None,
+                "y": coord[1] if coord else None,
+            }
+        )
+        await send_fn(
+            {
+                "type": "rogue_event",
+                "msg": event_text(
+                    "card.coach_mode.played",
+                    f"🎓 代练上号：强化 AI 接管了一手，剩余 {game.rogue_coach_moves_left} 手",
+                    card="coach_mode",
+                    left=game.rogue_coach_moves_left,
+                ),
+            }
+        )
+        await send_fn({"type": "game_state", **game.to_state()})
+
+        if game.passed["B"] and game.passed["W"]:
+            score_str = await engine.final_score(game)
+            winner = "B" if score_str.startswith("B") else "W" if score_str.startswith("W") else "draw"
+            game.game_over = True
+            game.winner = winner
+            await send_fn(
+                {"type": "game_over", "winner": winner, "score": score_str, "reason": "double_pass"}
+            )
+            return
+
+        if game.rogue_coach_moves_left == 0 and not game.rogue_coach_bonus_checked:
+            game.rogue_coach_bonus_checked = True
+            if await engine.estimate_side_winrate(game, color) < gameplay_config.ROGUE_COACH_BONUS_THRESHOLD:
+                game.rogue_coach_moves_left += gameplay_config.ROGUE_COACH_BONUS_TURNS
+                await send_fn(
+                    {
+                        "type": "rogue_event",
+                        "msg": event_text(
+                            "card.coach_mode.overtime",
+                            f"🎓 代练上号追加触发：胜率仍低于 50%，额外再代打 {gameplay_config.ROGUE_COACH_BONUS_TURNS} 手",
+                            card="coach_mode",
+                            count=gameplay_config.ROGUE_COACH_BONUS_TURNS,
+                        ),
+                    }
+                )
+
+        chain_ai_turn = not game.game_over and engine.ready and game.current_player == game.ai_color
+    finally:
+        if not chain_ai_turn:
+            await send_fn({"type": "ai_thinking", "active": False, "color": color, "phase": "coach_move"})
+
+    if chain_ai_turn:
         await run_ai_turn(game, send_fn, engine)

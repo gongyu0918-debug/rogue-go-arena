@@ -47,7 +47,7 @@ export function WikiModal() {
     const q = query.trim().toLowerCase();
     return activeCards
       .map(([id, raw]) => {
-        const text = getCardText(localePack, id, raw);
+        const text = getCardText(localePack, id, raw, undefined, settings.locale);
         const category = raw.meta?.type || raw.challenge_category || "";
         return { id, raw, category, ...text };
       })

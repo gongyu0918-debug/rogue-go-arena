@@ -23,6 +23,7 @@ import {
 } from "./kingdomMap";
 import type { BoardMetrics } from "./metrics";
 import {
+  drawLethalTrapMarker,
   drawRogueZoneOverStones,
   drawRogueZoneUnderStones,
   drawTargetingPreview,
@@ -55,8 +56,10 @@ export interface BoardRenderState {
   josekiTargets: [number, number][];
   josekiDone: boolean;
   puppetTarget: [number, number] | null;
+  rogueTrapPoint: [number, number] | null;
   exchangeSource: [number, number] | null;
   previewPoint: { x: number; y: number; confirmPending?: boolean } | null;
+  landingRipple?: { x: number; y: number; color: StoneColor; progress: number } | null;
 }
 
 const _textureCache = new Map<string, HTMLImageElement | null>();
@@ -391,6 +394,10 @@ export function renderGoBoard(
     ctx.stroke();
   }
 
+  if (state.rogueTrapPoint && state.board[state.rogueTrapPoint[1]]?.[state.rogueTrapPoint[0]] === 0) {
+    drawLethalTrapMarker(ctx, metrics, state.rogueTrapPoint);
+  }
+
   // Build move number lookup if toggled
   const moveNums = new Map<string, number>();
   if (state.showMoveNumbers) {
@@ -514,6 +521,32 @@ export function renderGoBoard(
     }
   }
 
+  // Smooth landing ripple on the latest placed stone
+  if (
+    state.landingRipple &&
+    state.landingRipple.progress >= 0 &&
+    state.landingRipple.progress < 1
+  ) {
+    const { x: rx, y: ry, color: rColor, progress } = state.landingRipple;
+    if (rx >= 0 && ry >= 0 && rx < boardSize && ry < boardSize && state.board[ry]?.[rx] !== 0) {
+      const ease = 1 - Math.pow(1 - progress, 3);
+      const cx = pad + rx * cell;
+      const cy = pad + ry * cell;
+      const ringR = stoneRadius * (1.02 + ease * 1.18);
+      const alpha = (1 - progress) * 0.68;
+      ctx.save();
+      ctx.strokeStyle =
+        rColor === "B"
+          ? `rgba(245, 194, 107, ${alpha.toFixed(3)})`
+          : `rgba(226, 240, 255, ${(alpha * 0.95).toFixed(3)})`;
+      ctx.lineWidth = Math.max(1.4, stoneRadius * 0.16 * (1 - progress * 0.45));
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   // Subtle rim halo over occupied seal points
   drawRogueZoneOverStones(ctx, metrics, state.rogueSealPoints, state.rogueZoneKind, {
     board: state.board,
@@ -578,6 +611,7 @@ export function renderGoBoard(
     const { x, y, confirmPending } = state.previewPoint;
     if (
       state.targetingMode === "seal" ||
+      state.targetingMode === "trap" ||
       state.targetingMode === "puppet" ||
       state.targetingMode === "exchange_to"
     ) {

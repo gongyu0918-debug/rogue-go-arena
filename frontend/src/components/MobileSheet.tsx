@@ -30,10 +30,12 @@ export function MobileSheet() {
   if (!mobileSheetOpen) return null;
 
   const activeCardId = game?.rogue_card ?? null;
-  const activeCard = activeCardId ? getCardText(localePack, activeCardId, catalogCards[activeCardId]) : null;
-  const usableSkills = listUsableSkills(game, localePack, catalogCards);
+  const activeCard = activeCardId
+    ? getCardText(localePack, activeCardId, catalogCards[activeCardId], undefined, settings.locale)
+    : null;
+  const usableSkills = listUsableSkills(game, localePack, catalogCards, settings.locale);
   const challengeNames = (game?.challenge_cards ?? [])
-    .map((cid) => getCardText(localePack, cid, catalogCards[cid]).name)
+    .map((cid) => getCardText(localePack, cid, catalogCards[cid], undefined, settings.locale).name)
     .join(" · ");
   const isObserver = Boolean(game?.ai_observer);
   const coachBusy = !game?.two_player && (game?.rogue_coach_moves_left ?? 0) > 0;
@@ -190,7 +192,7 @@ export function MobileSheet() {
             >
               {uiLabel(settings.locale, "settings")}
             </button>
-            <a className="act-btn" href="/card-editor" rel="noopener noreferrer" target="_blank">
+            <a className="act-btn" href={`/card-editor?lang=${settings.locale}`} rel="noopener noreferrer" target="_blank">
               {uiLabel(settings.locale, "cardEditor")}
             </a>
           </div>
