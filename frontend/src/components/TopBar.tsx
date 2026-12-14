@@ -13,7 +13,6 @@ export function TopBar() {
     displayedMovesList,
     reviewIndex,
     waitingForOpponent,
-    waitingPhase,
     setNewGameOpen,
     setSettingsOpen,
     setWikiOpen,
@@ -43,12 +42,6 @@ export function TopBar() {
       : "dot-busy";
 
   const showThinkingTurn = Boolean(game && !game.game_over && reviewIndex === null && waitingForOpponent);
-  const thinkingTurnLabel =
-    waitingPhase === "scoring"
-      ? uiLabel(settings.locale, "scoringInProgress")
-      : waitingPhase === "coach_move"
-        ? uiLabel(settings.locale, "coachThinking")
-        : uiLabel(settings.locale, "aiThinking");
 
   return (
     <header className="topbar">
@@ -70,28 +63,15 @@ export function TopBar() {
               className={`stone-badge ${displayedTurn === "B" ? "stone-b" : "stone-w"}${showThinkingTurn ? " is-pulsing" : ""}`}
             />
             <span className="match-turn">
-              {game.game_over && reviewIndex === null ? (
-                game.winner === "B" ? (
-                  uiLabel(settings.locale, "blackWinShort")
-                ) : game.winner === "W" ? (
-                  uiLabel(settings.locale, "whiteWinShort")
-                ) : (
-                  uiLabel(settings.locale, "drawShort")
-                )
-              ) : showThinkingTurn ? (
-                <span className="match-turn-thinking">
-                  <span>{thinkingTurnLabel}</span>
-                  <span aria-hidden="true" className="thinking-dots">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                </span>
-              ) : displayedTurn === "B" ? (
-                uiLabel(settings.locale, "blackTurn")
-              ) : (
-                uiLabel(settings.locale, "whiteTurn")
-              )}
+              {game.game_over && reviewIndex === null
+                ? game.winner === "B"
+                  ? uiLabel(settings.locale, "blackWinShort")
+                  : game.winner === "W"
+                    ? uiLabel(settings.locale, "whiteWinShort")
+                    : uiLabel(settings.locale, "drawShort")
+                : displayedTurn === "B"
+                  ? uiLabel(settings.locale, "blackTurn")
+                  : uiLabel(settings.locale, "whiteTurn")}
             </span>
             <span className="sep">·</span>
             <span className="tabular">{uiLabel(settings.locale, "moveCount", { n: displayedMoveNum })}</span>

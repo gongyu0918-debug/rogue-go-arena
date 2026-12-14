@@ -3,21 +3,23 @@ import { formatSkillButtonText, getCardText, listUsableSkills, uiLabel } from ".
 import { resolveEventText, useGame } from "../state/gameStore";
 
 function WinrateSparkline({ history }: { history: number[] }) {
-  if (history.length < 2) return null;
   const w = 280;
   const h = 44;
-  const pts = history
-    .map((wr, idx) => {
-      const x = (idx / Math.max(1, history.length - 1)) * w;
-      const y = h - Math.max(0.02, Math.min(0.98, wr)) * h;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
+  const pts =
+    history.length >= 2
+      ? history
+          .map((wr, idx) => {
+            const x = (idx / Math.max(1, history.length - 1)) * w;
+            const y = h - Math.max(0.02, Math.min(0.98, wr)) * h;
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+          })
+          .join(" ")
+      : null;
 
   return (
     <svg aria-hidden="true" className="sparkline" viewBox={`0 0 ${w} ${h}`}>
       <line stroke="rgba(255,255,255,0.12)" strokeDasharray="3 3" x1="0" x2={w} y1={h / 2} y2={h / 2} />
-      <polyline fill="none" points={pts} stroke="#d4af37" strokeWidth="2" />
+      {pts && <polyline fill="none" points={pts} stroke="#d4af37" strokeWidth="2" />}
     </svg>
   );
 }
@@ -115,23 +117,11 @@ export function SidePanel() {
           <span className={`stone-badge stone-b${thinkingColor === "B" ? " is-pulsing" : ""}`} />
           <div className="player-meta">
             <div className="player-name">
-              <span>
-                {game?.two_player
-                  ? uiLabel(settings.locale, "playerBlack")
-                  : game?.player_color === "B"
-                    ? uiLabel(settings.locale, "youBlack")
-                    : uiLabel(settings.locale, "aiBlack")}
-              </span>
-              {thinkingColor === "B" && (
-                <span className="player-thinking-tag">
-                  <span>{uiLabel(settings.locale, "thinkingBadge")}</span>
-                  <span aria-hidden="true" className="thinking-dots">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                </span>
-              )}
+              {game?.two_player
+                ? uiLabel(settings.locale, "playerBlack")
+                : game?.player_color === "B"
+                  ? uiLabel(settings.locale, "youBlack")
+                  : uiLabel(settings.locale, "aiBlack")}
             </div>
             <div className="player-sub tabular">{uiLabel(settings.locale, "capShort", { n: displayedCaptures.B })}</div>
           </div>
@@ -142,23 +132,11 @@ export function SidePanel() {
           <span className={`stone-badge stone-w${thinkingColor === "W" ? " is-pulsing" : ""}`} />
           <div className="player-meta">
             <div className="player-name">
-              <span>
-                {game?.two_player
-                  ? uiLabel(settings.locale, "playerWhite")
-                  : game?.player_color === "W"
-                    ? uiLabel(settings.locale, "youWhite")
-                    : uiLabel(settings.locale, "aiWhite")}
-              </span>
-              {thinkingColor === "W" && (
-                <span className="player-thinking-tag">
-                  <span>{uiLabel(settings.locale, "thinkingBadge")}</span>
-                  <span aria-hidden="true" className="thinking-dots">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                </span>
-              )}
+              {game?.two_player
+                ? uiLabel(settings.locale, "playerWhite")
+                : game?.player_color === "W"
+                  ? uiLabel(settings.locale, "youWhite")
+                  : uiLabel(settings.locale, "aiWhite")}
             </div>
             <div className="player-sub tabular">
               {uiLabel(settings.locale, "capShort", { n: displayedCaptures.W })} ·{" "}

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
-  AiThinkingPhase,
   BoardTheme,
   LocaleCode,
   OwnershipStyle,
@@ -9,7 +8,6 @@ import type {
   TargetingMode,
   TopMove
 } from "../contracts/protocol";
-import { uiLabel } from "../i18n/locale";
 import { gtpToCoord } from "./coordinates";
 import { nearestPoint, type BoardHit } from "./input";
 import { getBoardCssSize, getMetrics } from "./metrics";
@@ -47,8 +45,6 @@ interface BoardCanvasProps {
   pendingPoint: { x: number; y: number } | null;
   recentStoneFx?: RecentStoneFx | null;
   waitingForOpponent?: boolean;
-  waitingPhase?: AiThinkingPhase | null;
-  waitingColor?: StoneColor;
   interactive: boolean;
   onSelectPoint: (hit: BoardHit, isTouch: boolean) => void;
 }
@@ -84,8 +80,6 @@ export function BoardCanvas({
   pendingPoint,
   recentStoneFx,
   waitingForOpponent = false,
-  waitingPhase = null,
-  waitingColor = "W",
   interactive,
   onSelectPoint
 }: BoardCanvasProps) {
@@ -295,13 +289,6 @@ export function BoardCanvas({
     setHover(null);
   }, []);
 
-  const waitText =
-    waitingPhase === "scoring"
-      ? uiLabel(locale, "scoringInProgress")
-      : waitingPhase === "coach_move"
-        ? uiLabel(locale, "coachThinking")
-        : uiLabel(locale, "aiThinking");
-
   return (
     <div className="board-stage" ref={stageRef}>
       <div
@@ -319,19 +306,6 @@ export function BoardCanvas({
           onPointerUp={handlePointerUp}
           ref={canvasRef}
         />
-      </div>
-      <div
-        aria-live="polite"
-        className={`turn-wait-pill${waitingForOpponent ? " is-visible" : ""}`}
-        data-testid="turn-wait-pill"
-      >
-        <span className={`stone-badge ${waitingColor === "B" ? "stone-b" : "stone-w"} is-pulsing`} />
-        <span>{waitText}</span>
-        <span aria-hidden="true" className="thinking-dots">
-          <i />
-          <i />
-          <i />
-        </span>
       </div>
     </div>
   );

@@ -30,9 +30,7 @@ export function App() {
     exchangeFrom,
     pendingPoint,
     awaitingServerMove,
-    aiThinking,
     waitingForOpponent,
-    waitingPhase,
     recentStoneFx,
     quickthinkLeft,
     reviewIndex,
@@ -95,20 +93,7 @@ export function App() {
           )}
         </div>
         <div className="mobile-strip-right tabular">
-          {reviewIndex === null && waitingForOpponent ? (
-            <span className="mobile-thinking-pill">
-              <span
-                className={`stone-badge ${(aiThinking.color ?? game?.current_player ?? "W") === "B" ? "stone-b" : "stone-w"} is-pulsing`}
-              />
-              <span>
-                {waitingPhase === "scoring"
-                  ? uiLabel(settings.locale, "scoringInProgress")
-                  : waitingPhase === "coach_move"
-                    ? uiLabel(settings.locale, "coachThinking")
-                    : uiLabel(settings.locale, "aiThinking")}
-              </span>
-            </span>
-          ) : quickthinkLeft !== null ? (
+          {quickthinkLeft !== null ? (
             <span className="qt-pill">⚡ {quickthinkLeft.toFixed(1)}s</span>
           ) : analysis?.analysis_ready ? (
             <span>{uiLabel(settings.locale, "blackWinrate", { n: Math.round(analysis.winrate * 100) })}</span>
@@ -128,9 +113,7 @@ export function App() {
             exchangeSource={exchangeFrom}
             interactive={interactive}
             recentStoneFx={reviewIndex === null ? recentStoneFx : null}
-            waitingColor={aiThinking.color ?? game?.current_player ?? "W"}
             waitingForOpponent={Boolean(reviewIndex === null && waitingForOpponent)}
-            waitingPhase={waitingPhase}
             josekiDone={Boolean(game?.rogue_joseki_done)}
             josekiTargets={reviewIndex === null ? game?.rogue_joseki_targets ?? [] : []}
             koPoint={reviewIndex === null ? game?.ko_point ?? null : null}
