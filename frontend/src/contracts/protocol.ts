@@ -7,6 +7,70 @@ export type LocaleCode = "zh-CN" | "zh-TW" | "en-US" | "ja-JP" | "ko-KR" | "fr-F
 export type TouchConfirmMode = "auto" | "always" | "off";
 export type TargetingMode = "none" | "seal" | "trap" | "puppet" | "exchange_from" | "exchange_to";
 export type AiThinkingPhase = "ai_move" | "coach_move" | "scoring";
+export type RankTierId =
+  | "bronze"
+  | "silver"
+  | "gold"
+  | "platinum"
+  | "emerald"
+  | "diamond"
+  | "master"
+  | "challenger";
+
+export interface CardProgress {
+  card_id: string;
+  level: number;
+  xp: number;
+  next_xp: number | null;
+  total_xp: number;
+  max_level: number;
+  total_triggers: number;
+  xp_gained?: number;
+  leveled_up?: boolean;
+  previous_level?: number;
+  match_start_level?: number;
+  match_xp_gained?: number;
+}
+
+export interface RankedState {
+  tier_id: RankTierId;
+  tier_index: number;
+  division: number;
+  division_roman: string;
+  linear_index: number;
+  ai_level: string;
+  extra_komi: number;
+  ai_rogue: boolean;
+  loss_lp: number;
+  phase: number;
+  lp: number;
+  next_lp: number | null;
+  wins: number;
+  losses: number;
+  draws: number;
+  win_streak: number;
+  peak_linear_index: number;
+  peak_tier_id: RankTierId;
+  peak_division_roman: string;
+}
+
+export interface RankUpdate {
+  outcome: "win" | "loss" | "draw";
+  before: RankedState;
+  after: RankedState;
+  lp_delta: number;
+  promoted: boolean;
+  demoted: boolean;
+  win_streak: number;
+}
+
+export interface PlayerProfile {
+  schema_version: number;
+  rank: RankedState;
+  cards: Record<string, CardProgress>;
+  recent_matches: unknown[];
+  profile_path?: string;
+}
 
 export interface RecentStoneFx {
   x: number;
@@ -68,6 +132,7 @@ export interface GameState {
   rogue_card: string | null;
   rogue_uses: Record<string, number>;
   rogue_seal_points: [number, number][];
+  rogue_seal_required?: number;
   rogue_waiting_seal?: boolean;
   rogue_waiting_trap?: boolean;
   rogue_trap_point?: [number, number] | null;
@@ -83,6 +148,12 @@ export interface GameState {
   rogue_quickthink_stage: number;
   rogue_methodical_remaining: number;
   rogue_evolution: CardEvolution | null;
+  rogue_card_levels?: Record<string, number>;
+  rogue_card_progress?: CardProgress | null;
+  ranked_rogue?: boolean;
+  ranked_tier_index?: number;
+  ranked_division?: number;
+  ranked_extra_komi?: number;
   rogue_streaks: Record<string, number>;
   rogue_quickthink_seconds: number;
   rogue_handicap_active: boolean;
@@ -133,6 +204,11 @@ export interface CardOfferItem {
     challenge_category?: string;
   };
   i18n?: Record<string, { name?: string; desc?: string }>;
+  level?: number;
+  xp?: number;
+  next_xp?: number | null;
+  max_level?: number;
+  total_triggers?: number;
 }
 
 export interface CatalogCardConfig {
@@ -182,6 +258,7 @@ export interface CardImpactPayload {
   lead_before?: number;
   lead_after?: number;
   lead_delta?: number;
+  card_progress?: CardProgress;
 }
 
 export interface AccessUrls {
@@ -256,6 +333,7 @@ export interface NewGameOptions {
   handicap: number;
   rules: "chinese" | "japanese";
   ai_rogue: boolean;
+  ranked?: boolean;
   twoPlayerRogue?: boolean;
   ai_style: string;
   ai_level_black: string;
@@ -276,7 +354,14 @@ export type WsIncomingMessage =
   | ({ type: "analysis" } & AnalysisResult)
   | { type: "ai_thinking"; active: boolean; color?: StoneColor; phase?: AiThinkingPhase }
   | { type: "ai_move"; gtp: string; color: StoneColor; x: number | null; y: number | null }
-  | { type: "game_over"; winner: StoneColor | "draw"; score?: string | null; reason?: string }
+  | {
+      type: "game_over";
+      winner: StoneColor | "draw";
+      score?: string | null;
+      reason?: string;
+      rank_update?: RankUpdate;
+      card_progress?: CardProgress;
+    }
   | { type: "error"; message: string; key?: string; params?: Record<string, unknown> }
   | {
       type: "engine_not_ready";

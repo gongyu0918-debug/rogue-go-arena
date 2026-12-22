@@ -413,28 +413,28 @@
       },
       "dice": {
         "name": "Jet de dé",
-        "desc": "Chaque coup de l'IA a 6 % de chances de devenir une passe.",
-        "summary": "Chaque coup de l'IA a 6 % de chances de devenir une passe."
+        "desc": "5 % de chances que l'IA passe son tour (évolue : 5→8→11→15→20 %).",
+        "summary": "Chance que l'IA passe (5→20 %)."
       },
       "erosion": {
         "name": "Érosion",
-        "desc": "Chaque capture corrode 1 pierre ennemie adjacente à la prise : elle se convertit en votre pierre si légal, sinon disparaît (5 fois max par partie).",
-        "summary": "Vos captures convertissent ou dissolvent 1 pierre voisine (max 5x)."
+        "desc": "Après chaque capture, corrode 1 pierre ennemie voisine : conversion si légal, sinon dissolution (2→6 fois par partie).",
+        "summary": "Capture : convertit/dissout 1 voisine (2→6x)."
       },
       "puppet": {
         "name": "Marionnette",
-        "desc": "Marquez d'abord le prochain point forcé de l'IA. Vous jouez votre coup, puis l'IA doit répondre là (2 fois par partie).",
-        "summary": "2 fois : choisissez un point, l'IA devra y jouer ensuite."
+        "desc": "Actif : imposez le prochain coup de l'IA après votre jeu (évolue 1→3 fois).",
+        "summary": "Force le prochain coup IA (1→3 fois)."
       },
       "seal": {
         "name": "Sceau",
-        "desc": "Marquez 4 points interdits que l'IA ne pourra jamais jouer pendant la partie.",
-        "summary": "Scellez 4 points où l'IA ne pourra jamais jouer."
+        "desc": "Marquez des points interdits à l'IA (évolue : 3→4→5→6→8 points).",
+        "summary": "Points interdits à l'IA (3→8)."
       },
       "twin": {
         "name": "Combo",
-        "desc": "Jouez deux pierres dans le même tour, une fois par partie, pour un suivi local.",
-        "summary": "Une fois : jouez deux coups d'affilée."
+        "desc": "Actif : jouez deux coups d'affilée ce tour (évolue 1→3 fois).",
+        "summary": "Deux coups d'affilée (1→3 fois)."
       },
       "nerf": {
         "name": "Nerf",
@@ -463,28 +463,28 @@
       },
       "mirror": {
         "name": "Miroir",
-        "desc": "16 % de chances que l'IA copie votre dernier coup par symétrie sur le goban.",
-        "summary": "16 % de chances que l'IA copie votre dernier coup en miroir."
+        "desc": "12 % de chances que l'IA copie votre dernier coup par symétrie (évolue : 12→18→24→30→38 %).",
+        "summary": "Chance que l'IA vous copie en miroir (12→38 %)."
       },
       "slip": {
         "name": "Main glissante",
-        "desc": "L'IA a 12 % de chances de glisser vers un point adjacent.",
-        "summary": "Chaque coup de l'IA a 12 % de chances de glisser sur un point voisin."
+        "desc": "10 % de chances que l'IA glisse vers un point voisin (évolue : 10→15→20→26→32 %).",
+        "summary": "Chance que l'IA glisse à côté (10→32 %)."
       },
       "blackhole": {
         "name": "Trou noir",
-        "desc": "La zone centrale de trou noir est interdite à l'IA pendant toute la partie.",
-        "summary": "L'IA ne peut jamais jouer dans la zone du trou noir, au centre."
+        "desc": "Zone centrale interdite à l'IA (évolue : 9→13→17→21→25 pts ; max 13 sur 9x9).",
+        "summary": "Zone centrale interdite (9→25 pts)."
       },
       "exchange": {
         "name": "Déplacement de pierre",
-        "desc": "Actif, 2 fois par partie : déplacez une pierre adverse vers un point vide de votre choix sans consommer votre coup.",
-        "summary": "2 fois : déplacez une pierre ennemie sur un point vide, gratuitement."
+        "desc": "Actif : déplacez une pierre adverse vers un point vide gratuitement (1→3 fois).",
+        "summary": "Déplace 1 pierre adverse (1→3 fois)."
       },
       "fog": {
         "name": "Brouillard de guerre",
-        "desc": "Pendant les 11 premiers coups de l'IA, renouvelle une zone interdite 3x3. Ensuite, bloque 1 point par tour (50 % le meilleur coup de l'IA, sinon dans le diamant 3x3 autour de son coup précédent).",
-        "summary": "Des zones interdites mouvantes gênent l'IA, surtout en ouverture."
+        "desc": "Zone mouvante en début de partie, puis points bloqués chaque tour (8→20 coups, 5x5 dès niv. 4, 1→5 points).",
+        "summary": "Brouillard mouvant (1→5 pts / 5x5)."
       },
       "gravity": {
         "name": "Puits de gravité",
@@ -493,8 +493,8 @@
       },
       "golden_corner": {
         "name": "Coin doré",
-        "desc": "Verrouille au hasard une zone de coin 4x4 ; l'IA ne peut plus y jouer de toute la partie.",
-        "summary": "Un coin au hasard est interdit à l'IA toute la partie."
+        "desc": "Un coin au hasard interdit à l'IA (évolue : 9→16→20→25→30 pts ; max 16 sur 9x9).",
+        "summary": "Coin bloqué à l'IA (9→30 pts)."
       },
       "sansan": {
         "name": "Ruée san-san",
@@ -503,18 +503,18 @@
       },
       "shadow": {
         "name": "Ombre",
-        "desc": "Pendant toute la partie, chaque coup de l'IA a 18 % de chances de coller à sa pierre précédente.",
-        "summary": "Chaque coup de l'IA a 18 % de chances de devoir coller à son coup précédent."
+        "desc": "14 % de chances que l'IA reste collée à son dernier coup (évolue : 14→20→26→34→42 %).",
+        "summary": "Chance de coller au dernier coup (14→42 %)."
       },
       "sprout": {
         "name": "Pousse",
-        "desc": "Après chacune de vos captures, fait naître 1 pierre amie au hasard dans une zone 3x3 autour du point capturé.",
-        "summary": "Chaque capture fait pousser 1 pierre gratuite juste à côté."
+        "desc": "Après chaque capture, place 1 pierre sur le meilleur point local KataGo (2→5 fois max).",
+        "summary": "Capture : 1 pierre locale optimale (2→5x)."
       },
       "joseki_ocd": {
         "name": "Joseki compulsif",
-        "desc": "7 points cibles apparaissent. Touchez-en 4 pour remplir automatiquement les 3 restants avec vos pierres.",
-        "summary": "Jouez 4 des 7 points marqués et les 3 autres se remplissent pour vous."
+        "desc": "Affiche des points cibles (4/3 au niv. 1 → 7/4 au niv. 5) ; les réussir remplit les restants.",
+        "summary": "Cibles réussies : remplit le reste (3/4→4/7)."
       },
       "handicap_quest": {
         "name": "Quête de handicap",
@@ -523,23 +523,23 @@
       },
       "god_hand": {
         "name": "Main de Dieu",
-        "desc": "Touchez le diamant caché pour faire apparaître 3 de vos pierres dans la zone 5x5 autour, sur des points vides.",
-        "summary": "Trouvez le point caché pour gagner 3 pierres gratuites autour."
+        "desc": "Touchez le diamant caché pour poser 1→3 pierres conseillées (rayon et nombre évolutifs).",
+        "summary": "Point caché : 1→3 pierres conseillées."
       },
       "sansan_trap": {
         "name": "Piège san-san",
-        "desc": "Quand l'IA joue un des quatre points 3-3, 1 de vos pierres apparaît sur un point adjacent sans consommer votre coup.",
-        "summary": "Chaque fois que l'IA joue un san-san, vous gagnez une pierre à côté."
+        "desc": "Si l'IA joue san-san, place 1→2 pierres conseillées proches (2→4 fois ; 2 pierres niv. 5).",
+        "summary": "San-san IA : riposte conseillée (2→4x)."
       },
       "corner_helper": {
         "name": "Garde du coin",
-        "desc": "Chaque coin déclenche 1 fois : dès qu'une zone 5x5 de coin contient 4 de vos pierres, ajoute un renfort au meilleur coup local.",
-        "summary": "4 pierres dans un coin ajoutent 1 pierre au meilleur point local."
+        "desc": "Avec 4→3 pierres dans un coin 5x5, ajoute 1 pierre optimale (2→4 coins ; niv. 5 : +1 globale la 1re fois).",
+        "summary": "4→3 pierres en coin : +1 opt. (2→4c)."
       },
       "sanrensei": {
         "name": "Sanrensei",
-        "desc": "Ouverture uniquement (sans évolution) : si vos 3 premiers coups sont sur des hoshi, gagnez aussitôt 2 autres hoshi libres.",
-        "summary": "Ouvrez sur 3 hoshi pour 2 hoshi bonus (ouverture uniquement)."
+        "desc": "Ouvrez sur 3 hoshi pour ajouter 1→3 pierres sur les hoshi conseillés (niv. 3 : +1 pierre au coup 12).",
+        "summary": "3 hoshi : bonus hoshi conseillés (1→3)."
       },
       "no_regret": {
         "name": "Sans regret",
@@ -553,28 +553,28 @@
       },
       "foolish_wisdom": {
         "name": "Sagesse lourde",
-        "desc": "Formez un triangle vide pour faire pousser 1 pierre bonus dans la zone 5x5 voisine (3 fois max par partie).",
-        "summary": "Formez un triangle vide pour 1 pierre proche (max 3x)."
+        "desc": "Une forme lourde place 1 pierre sur un point conseillé proche (2→5 fois).",
+        "summary": "Forme lourde : +1 conseillée (2→5x)."
       },
       "five_in_row": {
         "name": "Cinq d'affilée",
-        "desc": "Alignez 5+ pierres pour générer 2 pierres alliées dans les zones 4x4 aux extrémités (1 fois par ligne, 3 fois max par partie).",
-        "summary": "5+ alignées : 2 pierres dans les zones 4x4 aux bouts (max 3x)."
+        "desc": "Aligner 5+ pierres place 1 pierre conseillée aux extrémités (2→5 fois).",
+        "summary": "5 alignées : +1 conseillée (2→5x)."
       },
       "coach_mode": {
         "name": "Connexion coach",
-        "desc": "Actif : une IA plus forte joue les 8 prochains tours pour vous. Sous 50 % ensuite, elle joue 4 tours de plus.",
-        "summary": "Actif : une IA plus forte joue vos 8 prochains coups."
+        "desc": "Actif : une IA plus forte joue 6→14 coups, +3→6 si sous 50 % (évolue).",
+        "summary": "Coach joue 6+3 → 14+6 coups."
       },
       "capture_foul": {
         "name": "Faute de capture",
-        "desc": "Quand l'adversaire capture 4 pierres en un coup ou au cumul, offre 1 pierre amie sur votre prochain point recommandé, puis remet le compteur à zéro.",
-        "summary": "Toutes les 4 pierres capturées par l'IA, vous gagnez une pierre sur un bon point."
+        "desc": "Tous les 5→3 capturées par l'IA, recevez 1 pierre conseillée (évolue).",
+        "summary": "5→3 prises IA : +1 conseillée."
       },
       "last_stand": {
         "name": "Baroud final",
-        "desc": "Une fois par partie, si votre winrate passe sous 26 %, retire 1 pierre ennemie et ajoute 1 pierre amie dans le 3x3 du dernier coup, hors points interdits.",
-        "summary": "Une fois, si vos chances tombent sous 26 % : retire 1 pierre ennemie près du dernier coup et ajoute 1 des vôtres."
+        "desc": "Après le coup 20 (adapté aux petits gobans), s'active une fois si réellement mené à komi équitable : retire des pierres ennemies et renforce sur les meilleurs points.",
+        "summary": "Retournement réel après le coup 20 à komi juste."
       },
       "defense_first": {
         "name": "Défense d'abord",
@@ -593,38 +593,53 @@
       },
       "momentum": {
         "name": "Élan",
-        "desc": "Chaque coup au contact des pierres adverses (ou qui capture) prolonge la série. Toutes les 3 attaques d'affilée, une de vos pierres s'ajoute contre l'adversaire. Un coup sans contact remet la série à zéro. 5 fois max par partie.",
-        "summary": "Attaquez sans relâche : chaque 3e coup au contact d'affilée ajoute une pierre."
+        "desc": "Enchaînez 4→3 contacts/captures pour poser 1 pierre conseillée (2→5 fois).",
+        "summary": "4→3 attaques : +1 conseillée (2→5x)."
       },
       "iron_wall": {
         "name": "Mur de fer",
-        "desc": "Chaque coup qui se connecte à vos pierres sans toucher l'adversaire prolonge la série. Toutes les 3 défenses d'affilée, une pierre renforce une liberté de votre groupe le plus faible. Toucher l'adversaire ou jouer isolé remet à zéro. 5 fois max par partie.",
-        "summary": "Connectez solidement : chaque 3e coup d'affilée renforce votre groupe le plus faible."
+        "desc": "Enchaînez 4→3 connexions calmes pour renforcer votre groupe faible (2→5 fois).",
+        "summary": "4→3 défenses : renfort faible (2→5x)."
       },
       "capture_chain": {
         "name": "Chaîne de captures",
-        "desc": "Capturez 2+ pierres d'un coup ou enchaînez les captures pour poser jusqu'à 2 pierres bonus autour (5 fois max).",
-        "summary": "Capturez 2+ pierres ou enchaînez pour 2 pierres bonus."
+        "desc": "Capturez 2+ pierres ou enchaînez les captures : +1 pierre conseillée (2→5 fois).",
+        "summary": "Captures en série : +1 conseillée (2→5x)."
       },
       "territory_focus": {
         "name": "Priorité au territoire",
-        "desc": "Au 20e coup, si votre territoire pur dépasse celui de l'adversaire (hors komi), place 2 pierres alliées isolées sur la 3e ligne ou plus bas.",
-        "summary": "En tête en territoire au coup 20 : 2 pierres isolées en basse ligne."
+        "desc": "Au coup de contrôle (20→12), si vous menez en territoire pur (sans komi), place 1→3 pierres sur les meilleurs points en lignes 1–3.",
+        "summary": "Avance territoriale : 1→3 pierres conseillées au bord."
       },
       "influence_focus": {
         "name": "Priorité à l'influence",
-        "desc": "Au 20e coup, si votre territoire pur est inférieur à celui de l'adversaire (hors komi), place 2 pierres alliées isolées sur la 5e ligne ou plus haut.",
-        "summary": "En retard en territoire au coup 20 : 2 pierres isolées au centre."
+        "desc": "Au coup de contrôle (20→12), si vous êtes mené en territoire pur (sans komi), place 1→3 pierres sur les meilleurs points centraux (ligne 5+).",
+        "summary": "Retard territorial : 1→3 pierres au centre."
       },
       "corner_enclosure": {
         "name": "Coin sans souci",
-        "desc": "Si votre premier coup est un komoku (3-4), ajoute automatiquement la fermeture en cavalier correspondante 4 coups plus tard.",
-        "summary": "Ouvrez au komoku pour fermer le coin en cavalier 4 coups plus tard."
+        "desc": "Un komoku dans vos 3 premiers coups déclenche un shimari automatique (4→2 coups). Jusqu'à 1→3 coins avec renfort.",
+        "summary": "Komoku auto-protégé (1→3 coins)."
       },
       "lethal_trap": {
         "name": "Piège mortel",
-        "desc": "Avant le 1er coup, choisissez 1 intersection piège ; dès que l'adversaire y joue, 2 pierres alliées apparaissent juste à côté (1 fois par partie).",
-        "summary": "Posez 1 piège : s'il y joue, 2 pierres alliées surgissent à côté."
+        "desc": "Posez un piège caché. Si l'IA entre dans la zone (1x1 niv. 1–3, 3x3 niv. 4–5), place 1→3 pierres sur les meilleurs points proches.",
+        "summary": "Piège : 1→3 pierres conseillées proches."
+      },
+      "opening_vanguard": {
+        "name": "Avant-garde",
+        "desc": "Au 5e coup, place 1 pierre bonus sur un meilleur point global KataGo. Évolue du niv. 1 au niv. 5 (1 → 1+1 → 2 → 2+1 → 3 pierres).",
+        "summary": "Coup 5 : pierres bonus globales (évolue 1→3)."
+      },
+      "grand_opening": {
+        "name": "Grande ouverture",
+        "desc": "Au 6e coup, place 1 pierre bonus sur un grand point global ; aux niv. 2/4, ajoute 1 pierre au 20e coup (1 → 1+1 → 2 → 2+1 → 3).",
+        "summary": "Coup 6 : grand point global (évolue 1→3)."
+      },
+      "master_resonance": {
+        "name": "Résonance de maître",
+        "desc": "Chaque série dans le top 3 de KataGo (4 coups niv. 1, 3 dès niv. 3) place 1 pierre sur le meilleur point local 5x5 (2→5 fois max).",
+        "summary": "Enchaînez le top 3 pour poser 1 pierre locale optimale."
       }
     }
   },
@@ -672,8 +687,8 @@
     "card.exchange.pick": "Choisissez une pierre adverse, puis un point vide où la déplacer.",
     "card.exchange.used_up": "Plus aucune utilisation de {card|card}.",
     "card.five_in_row.burst": "🎯 {card|card} : +{count} pierre(s) dans les zones 4x4 ({remaining} restant)",
-    "card.fog.linger": "🌫 {card|card} : le brouillard persiste, {count} {count|pl:point aléatoire est interdit:points aléatoires sont interdits} à l'IA pour ce tour.",
-    "card.fog.refresh": "🌫 {card|card} : le brouillard se déplace, une zone 3×3 est interdite à l'IA pour ce tour.",
+    "card.fog.linger": "🌫 Brouillard persistant : {count} point(s) bloqué(s) pour l'IA",
+    "card.fog.refresh": "🌫 Brouillard renouvelé : zone {size}x{size} bloquée pour l'IA",
     "card.foolish_wisdom.bloom": "🪤 {card|card} : {shapes} forme(s), +{count} pierre(s) ({remaining} restant)",
     "card.god_hand.burst": "✨ {card|card} ! {count} {count|pl:pierre jaillit:pierres jaillissent} autour du point caché.",
     "card.golden_corner.sealed": "{card|card} : la zone {size}×{size} du {corner|corner} est interdite à l'IA pour toute la partie.",
@@ -806,10 +821,19 @@
     "card.influence_focus.missed": "🌌 {card|card} non déclenché au coup {move} (territoire N {black} : B {white})",
     "card.corner_enclosure.locked": "🏯 {card|card} verrouille le komoku {point} : fermeture dans {delay} coups",
     "card.corner_enclosure.formed": "🏯 {card|card} ferme le coin en cavalier en {point}",
-    "card.lethal_trap.armed": "💀 {card|card} armé en {point} — en attente de l'adversaire",
+    "card.lethal_trap.armed": "💀 Piège mortel posé en {point} (zone {area} → {count} pierre(s) proche(s))",
     "card.lethal_trap.sprung": "💀 {card|card} déclenché ! L'adversaire a joué en {point}, +{count} pierres alliées à côté",
     "error.card.waiting_target": "Terminez d'abord le ciblage de la carte en cours",
     "error.trap.sealed_point": "Cette intersection est scellée ; choisissez un autre point libre",
-    "error.ws.invalid_json": "Format de message invalide : objet JSON attendu"
+    "error.ws.invalid_json": "Format de message invalide : objet JSON attendu",
+    "card.opening_vanguard.opening": "🚀 Avant-garde ! Coup {move} : {count} pierre(s) posée(s) en {points}",
+    "card.opening_vanguard.midgame": "🚀 Suivi Avant-garde ! Coup {move} : {count} pierre(s) en {points}",
+    "card.grand_opening.opening": "🌐 Grande ouverture ! Coup {move} : {count} pierre(s) en {points}",
+    "card.grand_opening.midgame": "🌐 Suivi Grande ouverture ! Coup {move} : {count} pierre(s) en {points}",
+    "card.master_resonance.hit": "✨ Résonance de maître : top 3 réussi ({hits}/{required})",
+    "card.master_resonance.triggered": "✨ Résonance de maître ! 1 pierre posée en {point} ({remaining} restant)",
+    "card.sanrensei.delayed": "✦ Suivi Trois Étoiles : {count} pierre(s) en {points}",
+    "card.corner_helper.global_bonus": "🏯 Bonus max Garde-coin : 1 pierre en {point}",
+    "card.corner_enclosure.reinforced": "🏯 Coin sans souci renforcé en {point}"
   }
 }

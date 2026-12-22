@@ -413,28 +413,28 @@
       },
       "dice": {
         "name": "Dice Roll",
-        "desc": "Each AI move has a 6% chance of becoming a pass.",
-        "summary": "Each AI move has a 6% chance to become a pass."
+        "desc": "5% chance each AI move becomes a pass (scales with level: 5%→8%→11%→15%→20%).",
+        "summary": "AI chance to pass (scales 5%→20%)."
       },
       "erosion": {
         "name": "Erosion",
-        "desc": "Each time you capture, corrode 1 nearby enemy stone beside the captured point — converting it into your stone when legal, or dissolving it away (up to 5 times per game).",
-        "summary": "Captures convert or dissolve 1 adjacent enemy stone (up to 5x)."
+        "desc": "After each capture, corrode 1 adjacent enemy stone — convert it to yours when legal, or dissolve it (scales 2→6 times per game).",
+        "summary": "Captures convert/dissolve 1 neighbor (2→6x)."
       },
       "puppet": {
         "name": "Puppet",
-        "desc": "Mark the AI's next forced point first. You play your move, then the AI must answer there (2 uses per game).",
-        "summary": "2 uses: pick a point and the AI must play there next."
+        "desc": "Active skill: mark the AI's next forced point; play your move and the AI must answer there (scales 1→3 uses).",
+        "summary": "Force the AI's next point (1→3 uses)."
       },
       "seal": {
         "name": "Seal",
-        "desc": "Mark 4 forbidden points the AI cannot touch for the whole game.",
-        "summary": "Seal 4 points the AI can never play on."
+        "desc": "Mark forbidden points the AI can never touch (scales with level: 3→4→5→6→8 points).",
+        "summary": "Seal forbidden points (scales 3→8)."
       },
       "twin": {
         "name": "Combo",
-        "desc": "Play two moves in a single turn once per game for a local follow-up.",
-        "summary": "Once: play two moves in a row."
+        "desc": "Active skill: play two moves in a row on this turn (scales 1→3 uses).",
+        "summary": "Play two moves in a row (1→3 uses)."
       },
       "nerf": {
         "name": "Nerf",
@@ -463,28 +463,28 @@
       },
       "mirror": {
         "name": "Mirror",
-        "desc": "16% chance the AI mirrors your last move across the board.",
-        "summary": "16% chance the AI copies your last move, mirrored."
+        "desc": "12% chance the AI mirrors your last move across the board (scales with level: 12%→18%→24%→30%→38%).",
+        "summary": "AI chance to mirror your move (scales 12%→38%)."
       },
       "slip": {
         "name": "Butterfingers",
-        "desc": "The AI has a 12% chance to slip to an adjacent point.",
-        "summary": "12% chance each AI move slips to a neighboring point."
+        "desc": "10% chance the AI slips to an adjacent point (scales with level: 10%→15%→20%→26%→32%).",
+        "summary": "AI chance to slip to a neighbor (scales 10%→32%)."
       },
       "blackhole": {
         "name": "Black Hole",
-        "desc": "The central black-hole zone is forbidden to the AI for the whole game.",
-        "summary": "The AI can never play in the central black-hole zone."
+        "desc": "Central black-hole zone forbidden to the AI all game (scales with level: 9→13→17→21→25 pts; capped at 13 on 9x9).",
+        "summary": "Central no-go zone for AI (scales 9→25 pts)."
       },
       "exchange": {
         "name": "Stone Shift",
-        "desc": "Active, 2 uses per game: move one opponent stone to an empty point you choose without consuming your move.",
-        "summary": "2 uses: move one enemy stone to any empty point, for free."
+        "desc": "Active skill: move one enemy stone to any legal empty point without using your move (scales 1→3 uses).",
+        "summary": "Move an enemy stone for free (1→3 uses)."
       },
       "fog": {
         "name": "Fog of War",
-        "desc": "For the AI's first 11 moves, refresh a 3x3 no-go zone. After that, block 1 AI-forbidden point each turn (50% chance the AI's best point, otherwise inside the 3x3 diamond around the AI's previous move).",
-        "summary": "Shifting no-go zones block the AI, mostly in the opening."
+        "desc": "Refreshes a shifting no-go zone early, then locks AI points every turn (scales 8→20 moves, 5x5 zone at Lv.4+, 1→5 blocked points).",
+        "summary": "Shifting fog blocks AI (scales 1→5 pts / 5x5)."
       },
       "gravity": {
         "name": "Gravity Well",
@@ -493,8 +493,8 @@
       },
       "golden_corner": {
         "name": "Golden Corner",
-        "desc": "Randomly locks one 4x4 corner zone; the AI is forbidden from it for the whole game.",
-        "summary": "One random corner is off-limits to the AI all game."
+        "desc": "Random corner locked against the AI all game (scales with level: 9→16→20→25→30 pts; capped at 16 on 9x9).",
+        "summary": "Random corner blocked (scales 9→30 pts)."
       },
       "sansan": {
         "name": "3-3 Rush",
@@ -503,18 +503,18 @@
       },
       "shadow": {
         "name": "Shadow",
-        "desc": "Throughout the game, each AI move has an 18% chance to follow adjacent to its previous stone.",
-        "summary": "18% chance each AI move must stay next to its last one."
+        "desc": "14% chance each AI move stays next to its last stone (scales with level: 14%→20%→26%→34%→42%).",
+        "summary": "AI chance to stick near last stone (scales 14%→42%)."
       },
       "sprout": {
         "name": "Sprout",
-        "desc": "After each of your captures, spawn 1 friendly stone at random within a 3x3 area around the captured point.",
-        "summary": "Every capture grows 1 free stone next to it."
+        "desc": "After each capture, spawn 1 stone on the best local KataGo point near the capture (scales 2→5 triggers and wider radius).",
+        "summary": "Captures spawn a local best stone (2→5x)."
       },
       "joseki_ocd": {
         "name": "Joseki OCD",
-        "desc": "7 target points appear. Hit any 4 of them to auto-fill the remaining 3 with your stones.",
-        "summary": "Hit 4 of 7 marked points and the other 3 fill in for you."
+        "desc": "Highlights corner targets (4 targets/3 hits at Lv.1 → 7 targets/4 hits at Lv.5); completing them auto-fills the rest.",
+        "summary": "Hit targets to auto-fill rest (3/4→4/7)."
       },
       "handicap_quest": {
         "name": "Handicap Quest",
@@ -523,23 +523,23 @@
       },
       "god_hand": {
         "name": "Hand of God",
-        "desc": "Hit the hidden diamond to spawn 3 of your stones in the surrounding 5x5 area on empty points.",
-        "summary": "Find the hidden spot to get 3 free stones around it."
+        "desc": "Hit the hidden diamond to spawn 1→3 friendly stones on local recommended points (scales radius & stones with level).",
+        "summary": "Hidden spot spawns 1→3 top stones."
       },
       "sansan_trap": {
         "name": "3-3 Trap",
-        "desc": "Whenever the AI plays one of the four 3-3 points, 1 of your stones appears on an adjacent point without consuming your move.",
-        "summary": "Whenever the AI takes a 3-3 point, you get a free stone beside it."
+        "desc": "When the AI plays 3-3, spawn 1→2 stones on nearby recommended points (scales 2→4 triggers; 2 stones at Lv.5).",
+        "summary": "AI 3-3 spawns nearby counter (2→4x)."
       },
       "corner_helper": {
         "name": "Corner Guard",
-        "desc": "Each corner triggers once: when any corner's 5x5 area has 4 of your stones, reinforce that corner on the highest-value point inside the area.",
-        "summary": "4 stones in a corner add 1 reinforcement at its best local point."
+        "desc": "Reach 4→3 stones in a 5x5 corner to add 1 best local stone (up to 2→4 corners; Lv.5 adds a global stone on the first).",
+        "summary": "4→3 corner stones add 1 best (2→4c)."
       },
       "sanrensei": {
         "name": "Three Stars",
-        "desc": "Opening-only (does not evolve): if your first 3 moves are all placed on star points, automatically gain 2 more empty star points.",
-        "summary": "Open with 3 star points for 2 bonus star points (opening-only)."
+        "desc": "Open with 3 star points to spawn 1→3 bonus stones on recommended star points (Lv.3 adds a move-12 follow-up stone).",
+        "summary": "3-star opening adds recommended stars (1→3)."
       },
       "no_regret": {
         "name": "No Regrets",
@@ -553,28 +553,28 @@
       },
       "foolish_wisdom": {
         "name": "Wise Fool",
-        "desc": "Form an ugly empty-triangle shape to sprout 1 bonus stone in the nearby 5x5 area (up to 3 times per game).",
-        "summary": "Make an ugly shape for a free nearby stone (up to 3x)."
+        "desc": "Forming an empty-triangle/clump spawns 1 stone on a nearby recommended point (scales 2→5 triggers).",
+        "summary": "Heavy shape spawns 1 top stone (2→5x)."
       },
       "five_in_row": {
         "name": "Five in a Row",
-        "desc": "When you form 5 or more friendly stones in a row, spawn 2 friendly stones inside the head and tail 4x4 zones (once per line, up to 3 times per game).",
-        "summary": "5+ in a row spawns 2 stones in head/tail 4x4 zones (max 3x)."
+        "desc": "Connecting 5+ stones in a line spawns 1 stone on a recommended point near the ends (once per line, scales 2→5 triggers).",
+        "summary": "5 in a row adds 1 top stone (2→5x)."
       },
       "coach_mode": {
         "name": "Coach Login",
-        "desc": "Active: a stronger AI plays the next 8 turns for you. If your winrate stays below 50% afterward, it plays 4 extra turns.",
-        "summary": "Active: a stronger AI plays your next 8 moves."
+        "desc": "Active skill: a stronger AI plays your next 6→14 moves, adding 3→6 overtime moves if still below 50% WR (scales with level).",
+        "summary": "Coach plays 6+3 → 14+6 moves."
       },
       "capture_foul": {
         "name": "Capture Foul",
-        "desc": "When the opponent captures 4 stones in one move or cumulatively, gift 1 friendly stone on your next recommended point, then reset the counter.",
-        "summary": "Every 4 stones the AI captures earns you a free stone on a good point."
+        "desc": "Every time the AI captures 5→3 of your stones, gain 1 bonus stone on your global top recommendation (scales with level).",
+        "summary": "Every 5→3 AI caps: +1 top stone."
       },
       "last_stand": {
         "name": "Last Stand",
-        "desc": "Once per game, if your winrate drops below 26%, remove 1 enemy stone and add 1 friendly stone inside the last move's 3×3 area without landing on forbidden points.",
-        "summary": "Once, when your winrate drops below 26%: remove 1 enemy stone near the last move and add 1 of yours."
+        "desc": "After move 20 (scaled on smaller boards), triggers once if genuinely behind under fair komi: clears nearby enemy stones and spawns on recommended points (scales with level).",
+        "summary": "True comeback after move 20 under fair komi."
       },
       "defense_first": {
         "name": "Defense First",
@@ -593,38 +593,53 @@
       },
       "momentum": {
         "name": "Momentum",
-        "desc": "Each move in contact with enemy stones (or that captures) builds a streak. Every 3rd attack in a row adds 1 of your stones next to the enemy. A non-contact move resets the streak. Up to 5 times per game.",
-        "summary": "Keep attacking: every 3rd contact move in a row adds a free stone."
+        "desc": "Chain 4→3 consecutive contact/capture moves to spawn 1 stone on a nearby recommended point (scales 2→5 triggers).",
+        "summary": "4→3 attacks add 1 top stone (2→5x)."
       },
       "iron_wall": {
         "name": "Iron Wall",
-        "desc": "Each move that connects to your own stones without touching the enemy builds a streak. Every 3rd defence in a row adds 1 stone on a liberty of your weakest group. Touching the enemy or playing alone resets it. Up to 5 times per game.",
-        "summary": "Keep connecting solidly: every 3rd move in a row shores up your weakest group."
+        "desc": "Chain 4→3 peaceful connecting moves to reinforce your weakest group's best liberty (scales 2→5 triggers).",
+        "summary": "4→3 solid moves fortify weak group (2→5x)."
       },
       "capture_chain": {
         "name": "Capture Chain",
-        "desc": "Capture 2+ stones in one move OR capture on back-to-back turns to drop up to 2 extra friendly stones nearby (up to 5 times per game).",
-        "summary": "Capture 2+ stones or chain captures for 2 bonus stones."
+        "desc": "Capture 2+ stones at once or capture on consecutive turns to spawn 1 stone on a nearby recommended point (scales 2→5 triggers).",
+        "summary": "Multi/chain capture: +1 top stone (2→5x)."
       },
       "territory_focus": {
         "name": "Territory Focus",
-        "desc": "On move 20, if your solid territory exceeds the opponent's (before komi), drop 2 isolated friendly stones on the 3rd line or lower (not adjacent to any stones).",
-        "summary": "Lead in territory at move 20 for 2 isolated low-line stones."
+        "desc": "At the check move (move 20→12 by level), if ahead in solid territory (excluding komi), place 1→3 stones on top 1st–3rd-line recommendations.",
+        "summary": "Ahead in territory? Spawn 1→3 edge recommendations."
       },
       "influence_focus": {
         "name": "Influence Focus",
-        "desc": "On move 20, if your solid territory trails the opponent's (before komi), drop 2 isolated friendly stones on the 5th line or higher (not adjacent to any stones).",
-        "summary": "Trail in territory at move 20 for 2 isolated high-line stones."
+        "desc": "At the check move (move 20→12 by level), if behind in solid territory (excluding komi), place 1→3 stones on top central (line 5+) recommendations.",
+        "summary": "Behind in territory? Spawn 1→3 center recommendations."
       },
       "corner_enclosure": {
         "name": "Carefree Corner",
-        "desc": "If your first move opens on a 3-4 komoku point, automatically add the matching knight's-move enclosure 4 moves later.",
-        "summary": "Open on komoku to complete a knight's enclosure 4 moves later."
+        "desc": "Open on a 3-4 point within your first 3 moves to auto-form a knight's enclosure after a delay (4→2 moves). Scales to 1→3 corners plus local reinforcement.",
+        "summary": "Early 3-4 auto-encloses (scales 1→3 corners)."
       },
       "lethal_trap": {
         "name": "Lethal Trap",
-        "desc": "Before move 1, choose 1 hidden ambush point; the moment the opponent plays there, 2 friendly stones immediately sprout beside it (once per game).",
-        "summary": "Plant 1 ambush point: when opponent plays there, spawn 2 stones beside it."
+        "desc": "Arm a hidden trap before the game. When the AI enters its trigger zone (1x1 at Lv.1–3, 3x3 at Lv.4–5), spawn 1→3 stones on nearby recommended points.",
+        "summary": "Hidden trap spawns 1→3 nearby top stones."
+      },
+      "opening_vanguard": {
+        "name": "Opening Vanguard",
+        "desc": "On move 5, place 1 bonus stone on a KataGo global top recommendation. Scales with card level Lv.1→Lv.5 (1 → 1+1 → 2 → 2+1 → 3 stones) for a crisp, balanced opening lead.",
+        "summary": "Move 5: bonus stones on top global points (scales 1→3)."
+      },
+      "grand_opening": {
+        "name": "Grand Opening",
+        "desc": "On move 6, place 1 bonus stone on a global big-point recommendation; at Lv.2/4 also add 1 follow-up stone on move 20 (Lv.1→Lv.5: 1 → 1+1 → 2 → 2+1 → 3 stones).",
+        "summary": "Move 6: claim big global points (scales 1→3)."
+      },
+      "master_resonance": {
+        "name": "Master Resonance",
+        "desc": "Every time you hit KataGo's top 3 moves enough times (4 hits at Lv.1, 3 at Lv.3+), spawn 1 stone on the best local 5x5 point (max triggers scale 2→5).",
+        "summary": "Hit top-3 moves repeatedly to spawn a local best stone."
       }
     }
   },
@@ -672,8 +687,8 @@
     "card.exchange.pick": "Pick an enemy stone, then an empty point to move it to.",
     "card.exchange.used_up": "{card|card} is used up.",
     "card.five_in_row.burst": "🎯 {card|card} spawned {count} stone(s) inside the 4x4 end zones ({remaining} left)",
-    "card.fog.linger": "🌫 The {card|card} lingers: {count} random {count|pl:point is:points are} off-limits to the AI this turn.",
-    "card.fog.refresh": "🌫 {card|card} shifts: a 3×3 area is off-limits to the AI this turn.",
+    "card.fog.linger": "🌫 Fog of War lingers: blocking {count} AI point(s) this turn",
+    "card.fog.refresh": "🌫 Fog of War refreshed: {size}x{size} zone blocked for AI",
     "card.foolish_wisdom.bloom": "🪤 {card|card} recognized {shapes} shape(s) and sprouted {count} stone(s) ({remaining} left)",
     "card.god_hand.burst": "✨ {card|card}! {count} {count|pl:stone bursts:stones burst} out around the hidden point.",
     "card.golden_corner.sealed": "{card|card}: the {size}×{size} area in the {corner|corner} is off-limits to the AI for the whole game.",
@@ -806,10 +821,19 @@
     "card.influence_focus.missed": "🌌 {card|card} did not trigger at move {move} (territory B {black} : W {white})",
     "card.corner_enclosure.locked": "🏯 {card|card} locked komoku {point}: corner enclosure in {delay} moves",
     "card.corner_enclosure.formed": "🏯 {card|card} completed a knight's-move enclosure at {point}",
-    "card.lethal_trap.armed": "💀 {card|card} armed at {point} — waiting for the opponent to step on it",
+    "card.lethal_trap.armed": "💀 Lethal Trap armed at {point} ({area} trigger spawns {count} stone(s) nearby)",
     "card.lethal_trap.sprung": "💀 {card|card} sprung! Opponent played on {point}, spawning {count} friendly stones beside it",
     "error.card.waiting_target": "Finish selecting your card target first",
     "error.trap.sealed_point": "That intersection is sealed — pick another empty point for your trap",
-    "error.ws.invalid_json": "Invalid message format: expected a JSON object"
+    "error.ws.invalid_json": "Invalid message format: expected a JSON object",
+    "card.opening_vanguard.opening": "🚀 Opening Vanguard! Move {move}: placed {count} stone(s) at {points}",
+    "card.opening_vanguard.midgame": "🚀 Opening Vanguard follow-up! Move {move}: placed {count} stone(s) at {points}",
+    "card.grand_opening.opening": "🌐 Grand Opening! Move {move}: placed {count} stone(s) at {points}",
+    "card.grand_opening.midgame": "🌐 Grand Opening follow-up! Move {move}: placed {count} stone(s) at {points}",
+    "card.master_resonance.hit": "✨ Master Resonance matched top 3 ({hits}/{required})",
+    "card.master_resonance.triggered": "✨ Master Resonance! Spawned 1 stone at local best point {point} ({remaining} left)",
+    "card.sanrensei.delayed": "✦ Three Stars follow-up: spawned {count} stone(s) at {points}",
+    "card.corner_helper.global_bonus": "🏯 Corner Helper MAX bonus: spawned 1 stone at {point}",
+    "card.corner_enclosure.reinforced": "🏯 Carefree Corner upgrade: reinforced {point}"
   }
 }

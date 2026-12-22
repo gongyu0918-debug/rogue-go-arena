@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { BoardTheme, LocaleCode, TouchConfirmMode } from "../contracts/protocol";
-import { localizeEngineMessage, localizeGpuTier, SUPPORTED_LOCALES, uiLabel } from "../i18n/locale";
+import { formatTierName, localizeEngineMessage, localizeGpuTier, SUPPORTED_LOCALES, uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
 const THEMES: { id: BoardTheme; labelKey: string; swatch: string }[] = [
@@ -24,13 +24,33 @@ export function SettingsModal() {
     updateSettings,
     status,
     gpu,
+    profile,
+    resetPlayerProfile,
     restartKataGo,
     stopKataGo,
     updateIdleTimeout
   } = useGame();
 
   const [copiedUrl, setCopiedUrl] = useState("");
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
   if (!settingsOpen) return null;
+
+  const upgradedCount = profile
+    ? Object.values(profile.cards).filter((c) => c.level > 1 || c.total_xp > 0).length
+    : 0;
+
+  const handleResetSave = async () => {
+    if (!confirmReset) {
+      setConfirmReset(true);
+      setResetDone(false);
+      return;
+    }
+    await resetPlayerProfile();
+    setConfirmReset(false);
+    setResetDone(true);
+    window.setTimeout(() => setResetDone(false), 2400);
+  };
 
   const lanUrls = status?.access_urls?.lan ?? [];
   const copyUrl = async (url: string) => {
@@ -216,6 +236,35 @@ export function SettingsModal() {
                   </button>
                 </div>
               ))}
+            </div>
+          )}
+
+          {profile?.rank && (
+            <div className="setting-block profile-reset-box">
+              <div className="engine-info-top">
+                <strong>{uiLabel(settings.locale, "profileHeading")}</strong>
+                <span className={`tier-pill tier-${profile.rank.tier_id}`}>
+                  {formatTierName(settings.locale, profile.rank.tier_id, profile.rank.division_roman)} · {profile.rank.lp} {uiLabel(settings.locale, "rankedLpLabel")}
+                </span>
+              </div>
+              <div className="profile-reset-row">
+                <span className="engine-gpu-line tabular">
+                  {uiLabel(settings.locale, "rankedRecord", { w: profile.rank.wins, l: profile.rank.losses })} ·{" "}
+                  {uiLabel(settings.locale, "profileCardsUpgraded", { n: upgradedCount })}
+                </span>
+                <button
+                  className={`mini-btn ${confirmReset ? "is-danger-confirm" : ""}`}
+                  data-testid="reset-profile-btn"
+                  onClick={() => void handleResetSave()}
+                  type="button"
+                >
+                  {resetDone
+                    ? uiLabel(settings.locale, "profileResetDone")
+                    : confirmReset
+                      ? uiLabel(settings.locale, "profileResetConfirm")
+                      : uiLabel(settings.locale, "profileResetBtn")}
+                </button>
+              </div>
             </div>
           )}
 

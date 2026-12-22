@@ -89,6 +89,17 @@ def build_info_router(container: AppContainer) -> APIRouter:
             ranks.append({"id": rank_id, "value": rank_id, "label": label, "visits": visits})
         return {"ranks": ranks}
 
+    @router.get("/api/profile")
+    async def get_profile():
+        return container.player_profile_service.get_profile_payload()
+
+    @router.post("/api/profile/reset")
+    async def reset_profile(request: Request):
+        host = request.client.host if request.client else None
+        if not is_loopback_client(host):
+            raise HTTPException(status_code=403, detail="Profile reset is only available from localhost")
+        return container.player_profile_service.reset_profile()
+
     @router.get("/sgf/{game_id}")
     async def export_sgf(game_id: str):
         game = container.active_games.get(game_id, touch=True)

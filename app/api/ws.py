@@ -38,6 +38,7 @@ from app.gameplay.card_selection import (
     pick_challenge_beta_choices,
     pick_rogue_choices,
 )
+from app.gameplay.card_upgrades import card_level_stats
 from app.gameplay.difficulty import (
     difficulty_ai_level,
     difficulty_points,
@@ -46,6 +47,7 @@ from app.gameplay.difficulty import (
 )
 from app.gameplay.observer import run_ai_observer_loop
 from app.gameplay.quickthink_timer import arm_quickthink, quickthink_expired
+from app.gameplay.ranked_ladder import ranked_game_setup
 from app.gameplay.rogue_effects import (
     challenge_remaining,
     challenge_zone_points,
@@ -56,7 +58,9 @@ from app.gameplay.rogue_service import (
     activate_rogue_card,
     apply_challenge_loadout,
     apply_player_move_effects,
+    card_level_for,
     handle_capture_foul,
+    record_and_emit_card_trigger,
 )
 from app.gameplay.run_curve import board_scale, clamp_stage, run_stage_setup
 from app.gameplay.turn_modifiers import (
@@ -216,6 +220,62 @@ class GameSession:
         visits = max(80, min(compute_game_visits(game.level, len(game.moves), cpu_mode=self.engine.cpu_only) // 2, 1000))
         return await self.engine.analyze_position(game, visits=visits, time_limit=1.0, include_ownership=True)
 
+    def _on_card_trigger(self, card_id: str) -> dict[str, Any] | None:
+        return self.container.player_profile_service.record_card_trigger(card_id)
+
+    def _card_summary_with_progress(self, card_id: str) -> dict[str, Any]:
+        summary = dict(rogue_card_summary(card_id))
+        prog = self.container.player_profile_service.get_card_progress(card_id)
+        summary.update(
+            {
+                "level": prog["level"],
+                "xp": prog["xp"],
+                "next_xp": prog["next_xp"],
+                "max_level": prog["max_level"],
+                "total_triggers": prog["total_triggers"],
+            }
+        )
+        return summary
+
+    async def _finalize_game_over(
+        self,
+        game: GoGame,
+        winner: str,
+        score: str | None,
+        reason: str,
+    ) -> None:
+        game.game_over = True
+        game.winner = winner
+        payload: dict[str, Any] = {
+            "type": "game_over",
+            "winner": winner,
+            "score": score,
+            "reason": reason,
+        }
+        if getattr(game, "ranked_rogue", False) and not getattr(game, "ranked_settled", False):
+            game.ranked_settled = True
+            if winner == "draw":
+                outcome = "draw"
+            elif winner == game.player_color:
+                outcome = "win"
+            else:
+                outcome = "loss"
+            payload["rank_update"] = self.container.player_profile_service.record_ranked_match(
+                outcome,
+                card_id=game.rogue_card,
+                score=score,
+                reason=reason,
+                size=game.size,
+            )
+        if not game.two_player and game.rogue_card:
+            prog = self.container.player_profile_service.get_card_progress(game.rogue_card)
+            payload["card_progress"] = {
+                **prog,
+                "match_start_level": int(getattr(game, "rogue_match_start_level", prog["level"]) or 1),
+                "match_xp_gained": int(getattr(game, "rogue_match_xp_gained", 0) or 0),
+            }
+        await self.send(payload)
+
     def _schedule_bg_analysis(self, game: GoGame) -> None:
         if game.game_over or not self.engine.ready:
             return
@@ -285,8 +345,16 @@ class GameSession:
         if ai_observer:
             two_player = False
         rogue_enabled = bool(data.get("rogue", False))
+        ranked_requested = bool(data.get("ranked", False))
         ai_rogue_enabled = bool(data.get("ai_rogue", False)) and rogue_enabled and not two_player
         challenge_beta = bool(data.get("challenge_beta", False))
+        ranked_rogue = bool(
+            ranked_requested
+            and rogue_enabled
+            and not two_player
+            and not challenge_beta
+            and not ai_observer
+        )
         challenge_stage = payload_int(data.get("challenge_stage", 0) or 0, 0)
         raw_challenge_cards = data.get("challenge_cards", [])
         if not isinstance(raw_challenge_cards, (list, tuple)):
@@ -331,29 +399,49 @@ class GameSession:
             ai_style = "balanced"
 
         difficulty = normalize_difficulty(data.get("difficulty"))
-        if two_player or ai_observer:
+        if two_player or ai_observer or ranked_rogue:
             difficulty = None
 
-        manual_level = level != gameplay_config.STANDARD_AI_LEVEL
-        if not two_player and not ai_observer and not manual_level:
-            base_rank = difficulty_ai_level(difficulty) if difficulty else gameplay_config.STANDARD_AI_LEVEL
-            if challenge_beta and base_rank != gameplay_config.STANDARD_AI_LEVEL:
-                level = strengthen_rank(base_rank, max(0, challenge_stage - 1) * 2)
-            else:
-                level = base_rank
-
+        ranked_tier_index = 0
+        ranked_division = 4
+        ranked_extra_komi = 0.0
         stage_points = chosen_points = 0.0
-        if challenge_beta:
-            run = run_stage_setup(challenge_stage, difficulty_points(difficulty) if difficulty else 0.0, size=size)
-            handicap, komi, player_color = run.handicap, run.komi, "W"
-            stage_points, chosen_points = run.stage_points, run.difficulty_points
-        elif rogue_enabled and not two_player and difficulty:
-            custom_setup = manual_level or handicap > 0 or abs(komi - 7.5) > 1e-6
-            if not custom_setup:
-                ai_color = "W" if player_color == "B" else "B"
-                chosen_points = round(difficulty_points(difficulty) * board_scale(size) * 2) / 2
-                komi = komi_for_ai_points(chosen_points, ai_color)
-                handicap = 0
+        if ranked_rogue:
+            cur_rank = self.container.player_profile_service.get_profile_payload()["rank"]
+            ranked_tier_index = int(cur_rank["tier_index"])
+            ranked_division = int(cur_rank["division"])
+            rsetup = ranked_game_setup(
+                ranked_tier_index,
+                ranked_division,
+                player_color=player_color,
+                size=size,
+                rules=rules,
+            )
+            level = str(rsetup["ai_level"])
+            komi = float(rsetup["komi"])
+            handicap = 0
+            ranked_extra_komi = float(rsetup["extra_komi_points"])
+            ai_rogue_enabled = bool(rsetup["ai_rogue_enabled"])
+        else:
+            manual_level = level != gameplay_config.STANDARD_AI_LEVEL
+            if not two_player and not ai_observer and not manual_level:
+                base_rank = difficulty_ai_level(difficulty) if difficulty else gameplay_config.STANDARD_AI_LEVEL
+                if challenge_beta and base_rank != gameplay_config.STANDARD_AI_LEVEL:
+                    level = strengthen_rank(base_rank, max(0, challenge_stage - 1) * 2)
+                else:
+                    level = base_rank
+
+            if challenge_beta:
+                run = run_stage_setup(challenge_stage, difficulty_points(difficulty) if difficulty else 0.0, size=size)
+                handicap, komi, player_color = run.handicap, run.komi, "W"
+                stage_points, chosen_points = run.stage_points, run.difficulty_points
+            elif rogue_enabled and not two_player and difficulty:
+                custom_setup = manual_level or handicap > 0 or abs(komi - 7.5) > 1e-6
+                if not custom_setup:
+                    ai_color = "W" if player_color == "B" else "B"
+                    chosen_points = round(difficulty_points(difficulty) * board_scale(size) * 2) / 2
+                    komi = komi_for_ai_points(chosen_points, ai_color)
+                    handicap = 0
 
         ai_level_black = str(data.get("ai_level_black", level))
         if ai_level_black not in gameplay_config.RANK_VISITS and ai_level_black != gameplay_config.STANDARD_AI_LEVEL:
@@ -381,6 +469,11 @@ class GameSession:
         game.ai_style_white = ai_style_white
         game.rogue_enabled = rogue_enabled
         game.ai_rogue_enabled = ai_rogue_enabled
+        game.ranked_rogue = ranked_rogue
+        game.ranked_tier_index = ranked_tier_index
+        game.ranked_division = ranked_division
+        game.ranked_extra_komi = ranked_extra_komi
+        game.ranked_settled = False
         game.challenge_beta = challenge_beta
         game.challenge_stage = challenge_stage
         game.challenge_cards = challenge_cards
@@ -407,7 +500,9 @@ class GameSession:
         self.game = game
 
         if challenge_beta and challenge_cards:
-            await apply_challenge_loadout(game, self.send)
+            await apply_challenge_loadout(
+                game, self.send, profile_service=self.container.player_profile_service
+            )
         game.reset_history()
 
         await self.send({"type": "game_start", **game.to_state()})
@@ -426,7 +521,7 @@ class GameSession:
                 await self.send(
                     {
                         "type": "rogue_offer",
-                        "cards": [rogue_card_summary(cid) for cid in choices],
+                        "cards": [self._card_summary_with_progress(cid) for cid in choices],
                         "challenge_beta": challenge_beta,
                         "challenge_stage": challenge_stage,
                         "refresh_remaining": challenge_refreshes,
@@ -446,7 +541,13 @@ class GameSession:
                 run_ai_observer_loop(game, self.send, self.engine, self._do_analysis)
             )
         elif not game.two_player and self.engine.ready and game.ai_color == game.current_player:
-            await run_ai_turn(game, self.send, self.engine)
+            await run_ai_turn(
+                game,
+                self.send,
+                self.engine,
+                on_card_trigger=self._on_card_trigger,
+                on_game_over=self._finalize_game_over,
+            )
 
     async def handle_play(self, data: dict[str, Any]) -> None:
         game = self.restore_game()
@@ -518,6 +619,16 @@ class GameSession:
             await self.send_error(event_text("card.puppet.reserved", "该点已被傀儡术预留给 AI", card="puppet"))
             return
 
+        # Snapshot KataGo's pre-move top 3 moves so master_resonance can verify hits cleanly.
+        pre_top: list[tuple[int, int]] = []
+        for cand in list((getattr(game, "last_analysis", None) or {}).get("top_moves") or [])[:3]:
+            mv_str = str(cand.get("move") or "")
+            if mv_str and mv_str.upper() != "PASS":
+                pt_coord = gtp_to_coord(mv_str, game.size)
+                if pt_coord is not None:
+                    pre_top.append(pt_coord)
+        game.rogue_pre_move_top_moves = pre_top
+
         captured = game.place_stone(x, y, color)
         if captured == -1:
             await self.send_error(event_text("error.move.ko", "打劫禁着：不能立即提回"))
@@ -547,9 +658,18 @@ class GameSession:
         else:
             game.current_player = "W" if color == "B" else "B"
 
-        await handle_capture_foul(game, self.send, self.engine, color, captured)
+        await handle_capture_foul(
+            game, self.send, self.engine, color, captured, on_card_trigger=self._on_card_trigger
+        )
         await apply_player_move_effects(
-            game, self.send, self.engine, x=x, y=y, color=color, captured=captured
+            game,
+            self.send,
+            self.engine,
+            x=x,
+            y=y,
+            color=color,
+            captured=captured,
+            on_card_trigger=self._on_card_trigger,
         )
 
         quickthink_bonus = False
@@ -607,7 +727,13 @@ class GameSession:
                     }
                 )
             else:
-                await run_ai_turn(game, self.send, self.engine)
+                await run_ai_turn(
+                    game,
+                    self.send,
+                    self.engine,
+                    on_card_trigger=self._on_card_trigger,
+                    on_game_over=self._finalize_game_over,
+                )
 
         self._schedule_bg_analysis(game)
 
@@ -697,13 +823,17 @@ class GameSession:
             else:
                 score_str = _simple_area_score(game)
             winner = "B" if score_str.startswith("B") else "W" if score_str.startswith("W") else "draw"
-            game.game_over = True
-            game.winner = winner
-            await self.send({"type": "game_over", "winner": winner, "score": score_str, "reason": "double_pass"})
+            await self._finalize_game_over(game, winner, score_str, "double_pass")
             return
 
         if not game.two_player and self.engine.ready:
-            await run_ai_turn(game, self.send, self.engine)
+            await run_ai_turn(
+                game,
+                self.send,
+                self.engine,
+                on_card_trigger=self._on_card_trigger,
+                on_game_over=self._finalize_game_over,
+            )
         self._schedule_bg_analysis(game)
 
     async def handle_undo(self, data: dict[str, Any]) -> None:
@@ -768,9 +898,7 @@ class GameSession:
             await self.send_error(event_text("error.engine.score_failed", f"AI 引擎数目失败：{score_str}", detail=score_str))
             return
         winner = "B" if score_str.startswith("B") else "W" if score_str.startswith("W") else "draw"
-        game.game_over = True
-        game.winner = winner
-        await self.send({"type": "game_over", "winner": winner, "score": score_str, "reason": "score"})
+        await self._finalize_game_over(game, winner, score_str, "score")
 
     async def handle_resign(self, data: dict[str, Any]) -> None:
         del data
@@ -780,9 +908,8 @@ class GameSession:
         if game.ai_observer:
             await self.send_error(event_text("error.study.no_actions", "AI 学习模式不接受人工操作"))
             return
-        game.game_over = True
-        game.winner = game.ai_color if not game.two_player else ("W" if game.current_player == "B" else "B")
-        await self.send({"type": "game_over", "winner": game.winner, "score": None, "reason": "resign"})
+        winner = game.ai_color if not game.two_player else ("W" if game.current_player == "B" else "B")
+        await self._finalize_game_over(game, winner, None, "resign")
 
     async def handle_request_hint(self, data: dict[str, Any]) -> None:
         del data
@@ -823,9 +950,7 @@ class GameSession:
             return
         loser = normalize_color(data.get("color", "B")) or "B"
         winner = "W" if loser == "B" else "B"
-        game.game_over = True
-        game.winner = winner
-        await self.send({"type": "game_over", "winner": winner, "score": f"{winner}+T", "reason": "timeout"})
+        await self._finalize_game_over(game, winner, f"{winner}+T", "timeout")
 
     async def handle_reconnect(self, data: dict[str, Any]) -> None:
         del data
@@ -891,8 +1016,11 @@ class GameSession:
             game.challenge_cards.append(card_id)
             game.challenge_offer_cards = []
             card_def = get_rogue_card(card_id)
-            await apply_challenge_loadout(game, self.send)
+            await apply_challenge_loadout(
+                game, self.send, profile_service=self.container.player_profile_service
+            )
             settle_card_komi(game)
+            seal_req = int(getattr(game, "rogue_seal_required", gameplay_config.ROGUE_SEAL_POINT_COUNT))
             await self.send(
                 {
                     "type": "rogue_card_selected",
@@ -901,7 +1029,7 @@ class GameSession:
                     "icon": card_def["icon"],
                     "waiting_seal": bool(game.rogue_waiting_seal),
                     "waiting_trap": bool(game.rogue_waiting_trap),
-                    "rogue_seal_required": gameplay_config.ROGUE_SEAL_POINT_COUNT if game.rogue_waiting_seal else 0,
+                    "rogue_seal_required": seal_req if game.rogue_waiting_seal else 0,
                     **game.to_state(),
                 }
             )
@@ -909,7 +1037,13 @@ class GameSession:
             if game.rogue_card is not None or card_id not in game.rogue_offer_cards:
                 await self.send_error(event_text("error.card.offer_expired", "卡牌选择已失效，请使用当前卡牌报价"))
                 return
-            await activate_rogue_card(game, self.send, card_id)
+            await activate_rogue_card(
+                game,
+                self.send,
+                card_id,
+                profile_service=self.container.player_profile_service,
+                on_card_trigger=self._on_card_trigger,
+            )
             game.rogue_offer_cards = []
 
         if game.ai_rogue_enabled and not game.two_player and not game.challenge_beta:
@@ -941,7 +1075,7 @@ class GameSession:
         await self.send(
             {
                 "type": "rogue_offer",
-                "cards": [rogue_card_summary(cid) for cid in choices],
+                "cards": [self._card_summary_with_progress(cid) for cid in choices],
                 "challenge_beta": True,
                 "challenge_stage": game.challenge_stage,
                 "refresh_remaining": game.challenge_refreshes,
@@ -958,12 +1092,12 @@ class GameSession:
             return
         if point not in game.rogue_seal_points:
             game.rogue_seal_points.append(point)
-        required = gameplay_config.ROGUE_SEAL_POINT_COUNT
+        required = int(getattr(game, "rogue_seal_required", gameplay_config.ROGUE_SEAL_POINT_COUNT))
         await self.send(
             {
                 "type": "rogue_seal_update",
                 "points": [[px, py] for px, py in game.rogue_seal_points],
-                "remaining": required - len(game.rogue_seal_points),
+                "remaining": max(0, required - len(game.rogue_seal_points)),
                 "required": required,
                 "selected": len(game.rogue_seal_points),
             }
@@ -972,6 +1106,7 @@ class GameSession:
             if game.challenge_beta:
                 game.rogue_seal_points = challenge_zone_points(game, game.rogue_seal_points)
             game.rogue_waiting_seal = False
+            await record_and_emit_card_trigger(game, self.send, "seal", self._on_card_trigger)
             game.reset_history()
             await self.send({"type": "game_state", **game.to_state()})
             await self.send({"type": "rogue_seal_done"})
@@ -1005,14 +1140,19 @@ class GameSession:
         trap_gtp = coord_to_gtp(x, y, game.size) or f"({x}, {y})"
         await self.send({"type": "game_state", **game.to_state()})
         await self.send({"type": "rogue_trap_done", "point": [x, y]})
+        lt_stats = card_level_stats("lethal_trap", card_level_for(game, "lethal_trap"))
+        trap_stones = int(lt_stats["stones"])
+        trap_area_label = "3×3" if int(lt_stats["trigger_radius"]) >= 1 else "1×1"
         await self.send(
             {
                 "type": "rogue_event",
                 "msg": event_text(
                     "card.lethal_trap.armed",
-                    f"💀 致命陷阱已埋伏在 {trap_gtp}（对方踏入时将在周围生出 2 颗己子）",
+                    f"💀 致命陷阱已埋伏在 {trap_gtp}（踏入 {trap_area_label} 区域时将在周围推荐点生出 {trap_stones} 颗己子）",
                     card="lethal_trap",
                     point=trap_gtp,
+                    count=trap_stones,
+                    area=trap_area_label,
                 ),
             }
         )
@@ -1075,6 +1215,7 @@ class GameSession:
         game.rogue_uses["twin"] -= 1
         game.rogue_skip_ai = True
         left = game.rogue_uses.get("twin", 0)
+        await record_and_emit_card_trigger(game, self.send, "twin", self._on_card_trigger)
         await self.send(
             {
                 "type": "rogue_event",
@@ -1082,6 +1223,7 @@ class GameSession:
             }
         )
         await self.send({"type": "rogue_uses_update", "uses": game.rogue_uses})
+        await self.send({"type": "game_state", **game.to_state()})
 
     async def handle_rogue_use_exchange(self, data: dict[str, Any]) -> None:
         game = self.restore_game()
@@ -1145,6 +1287,7 @@ class GameSession:
         game.ko_point = None
         game.last_captured_points = captured_pts
         game.rogue_uses["exchange"] -= 1
+        await record_and_emit_card_trigger(game, self.send, "exchange", self._on_card_trigger)
         game.push_history()
         from_gtp = coord_to_gtp(fx, fy, game.size)
         to_gtp = coord_to_gtp(tx, ty, game.size)
@@ -1185,23 +1328,32 @@ class GameSession:
         if game.current_player != game.player_color:
             await self.send_error(event_text("error.game.not_your_turn", "还没轮到你"))
             return
+        coach_stats = card_level_stats("coach_mode", card_level_for(game, "coach_mode"))
+        base_turns = int(coach_stats["base_turns"])
         game.rogue_uses["coach_mode"] -= 1
-        game.rogue_coach_moves_left = gameplay_config.ROGUE_COACH_BASE_TURNS
+        game.rogue_coach_moves_left = base_turns
         game.rogue_coach_bonus_checked = False
+        await record_and_emit_card_trigger(game, self.send, "coach_mode", self._on_card_trigger)
         await self.send(
             {
                 "type": "rogue_event",
                 "msg": event_text(
                     "card.coach_mode.start",
-                    f"🎓 代练上号启动：接下来 {gameplay_config.ROGUE_COACH_BASE_TURNS} 手将由更强 AI 代打",
+                    f"🎓 代练上号启动：接下来 {base_turns} 手将由更强 AI 代打",
                     card="coach_mode",
-                    count=gameplay_config.ROGUE_COACH_BASE_TURNS,
+                    count=base_turns,
                 ),
             }
         )
         await self.send({"type": "rogue_uses_update", "uses": game.rogue_uses})
         await self.send({"type": "game_state", **game.to_state()})
-        await run_coach_turn_if_needed(game, self.send, self.engine)
+        await run_coach_turn_if_needed(
+            game,
+            self.send,
+            self.engine,
+            on_card_trigger=self._on_card_trigger,
+            on_game_over=self._finalize_game_over,
+        )
         self._schedule_bg_analysis(game)
 
 

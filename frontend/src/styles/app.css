@@ -2754,3 +2754,395 @@ a {
     transform: translateY(290px) scale(0.35);
   }
 }
+
+/* ── v0.3.0 Ranked Ladder & Persistent Card Upgrade System ── */
+.tier-bronze { --tier-accent: #c08a58; --tier-soft: rgba(192, 138, 88, 0.16); --tier-border: rgba(192, 138, 88, 0.48); }
+.tier-silver { --tier-accent: #cbd5e1; --tier-soft: rgba(203, 213, 225, 0.14); --tier-border: rgba(203, 213, 225, 0.42); }
+.tier-gold { --tier-accent: #f2c94c; --tier-soft: rgba(242, 201, 76, 0.15); --tier-border: rgba(242, 201, 76, 0.48); }
+.tier-platinum { --tier-accent: #5eead4; --tier-soft: rgba(94, 234, 212, 0.14); --tier-border: rgba(94, 234, 212, 0.46); }
+.tier-emerald { --tier-accent: #34d399; --tier-soft: rgba(52, 211, 153, 0.15); --tier-border: rgba(52, 211, 153, 0.48); }
+.tier-diamond { --tier-accent: #60a5fa; --tier-soft: rgba(96, 165, 250, 0.16); --tier-border: rgba(96, 165, 250, 0.5); }
+.tier-master { --tier-accent: #c084fc; --tier-soft: rgba(192, 132, 252, 0.16); --tier-border: rgba(192, 132, 252, 0.5); }
+.tier-challenger { --tier-accent: #fb7185; --tier-soft: rgba(251, 113, 133, 0.18); --tier-border: rgba(253, 224, 71, 0.62); }
+
+.tier-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--tier-accent, #f2c94c);
+  background: var(--tier-soft, rgba(242, 201, 76, 0.14));
+  border: 1px solid var(--tier-border, rgba(242, 201, 76, 0.4));
+  white-space: nowrap;
+}
+
+.tier-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tier-accent, #f2c94c);
+  box-shadow: 0 0 8px var(--tier-accent, #f2c94c);
+  flex: 0 0 auto;
+}
+
+.ranked-ladder-card {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background:
+    linear-gradient(125deg, var(--tier-soft, rgba(242, 201, 76, 0.12)), rgba(18, 22, 28, 0.85) 68%);
+  border: 1px solid var(--tier-border, rgba(242, 201, 76, 0.35));
+}
+
+.ranked-ladder-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ranked-lp {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.ranked-record {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ranked-streak-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  white-space: nowrap;
+}
+
+.ranked-lp-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.ranked-lp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--tier-accent, #f2c94c), #fff3c4);
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ranked-ladder-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.ranked-opponent {
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+/* Side panel fixed-height ranked strip & level pill (0px vertical shift invariant) */
+.side-ranked-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  min-height: 26px;
+  max-height: 26px;
+  margin-bottom: 8px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--tier-soft, rgba(242, 201, 76, 0.12));
+  border: 1px solid var(--tier-border, rgba(242, 201, 76, 0.34));
+  white-space: nowrap;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.side-ranked-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--tier-accent, #f2c94c);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side-ranked-lp {
+  font-size: 11px;
+  color: #f1f5f9;
+  opacity: 0.92;
+}
+
+.side-ranked-ai {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+
+.rogue-title-row {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.evo-bonus-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.evo-progress-wrap {
+  height: 18px;
+  min-height: 18px;
+  max-height: 18px;
+  overflow: hidden;
+}
+
+/* Card draft level badge & XP bar */
+.draft-level-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 8px;
+  z-index: 2;
+}
+
+.draft-level-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fef08a;
+  background: rgba(212, 175, 55, 0.24);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  white-space: nowrap;
+}
+
+.draft-bonus-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.56);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  white-space: nowrap;
+  max-width: 68%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.draft-xp-wrap {
+  margin-top: auto;
+  padding-top: 10px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  z-index: 2;
+}
+
+.draft-xp-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.draft-xp-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #d4af37, #fef08a);
+}
+
+.draft-xp-text {
+  font-size: 10.5px;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+/* Wiki card level row */
+.wiki-level-pill {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(212, 175, 55, 0.2);
+  white-space: nowrap;
+}
+
+.wiki-level-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 3px 0 4px;
+}
+
+.wiki-xp-bar {
+  width: 48px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.wiki-xp-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #d4af37, #fde68a);
+}
+
+.wiki-bonus-text {
+  font-size: 10.5px;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* GameOver ranked settlement panel */
+.gameover-rank-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--tier-soft, rgba(242, 201, 76, 0.14)), rgba(15, 23, 42, 0.72));
+  border: 1px solid var(--tier-border, rgba(242, 201, 76, 0.42));
+}
+
+.gameover-rank-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gameover-lp-delta {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.gameover-lp-delta.is-gain {
+  color: #4ade80;
+}
+
+.gameover-lp-delta.is-loss {
+  color: #f87171;
+}
+
+.gameover-rank-event {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.gameover-rank-event.is-up {
+  color: #1c1917;
+  background: linear-gradient(90deg, #f6d365, #fde68a);
+}
+
+.gameover-rank-event.is-down {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.25);
+  border: 1px solid rgba(248, 113, 113, 0.48);
+}
+
+.gameover-rank-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #cbd5e1;
+  gap: 8px;
+}
+
+.gameover-xp-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+}
+
+.profile-reset-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.profile-reset-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mini-btn.is-danger-confirm {
+  color: #fff;
+  background: rgba(220, 38, 38, 0.72);
+  border-color: rgba(248, 113, 113, 0.85);
+}
+
+@media (max-width: 640px) {
+  .ranked-ladder-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+
+  .draft-level-row {
+    gap: 4px;
+    margin-bottom: 5px;
+  }
+
+  .draft-bonus-chip {
+    font-size: 9.5px;
+  }
+
+  .gameover-rank-sub {
+    flex-wrap: wrap;
+  }
+}

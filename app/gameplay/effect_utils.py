@@ -45,31 +45,48 @@ def get_star_points(size: int) -> list[tuple[int, int]]:
     return [(c, c)]
 
 
-def get_blackhole_points(size: int) -> list[tuple[int, int]]:
+def get_blackhole_points(size: int, count: int | None = None) -> list[tuple[int, int]]:
     c = size // 2
-    pts = []
-    for dy in range(-2, 3):
-        for dx in range(-2, 3):
-            if abs(dx) + abs(dy) <= 2:
-                nx, ny = c + dx, c + dy
-                if 0 <= nx < size and 0 <= ny < size:
-                    pts.append((nx, ny))
-    return pts
+    if count is None:
+        pts = []
+        for dy in range(-2, 3):
+            for dx in range(-2, 3):
+                if abs(dx) + abs(dy) <= 2:
+                    nx, ny = c + dx, c + dy
+                    if 0 <= nx < size and 0 <= ny < size:
+                        pts.append((nx, ny))
+        return pts
+    target = min(int(count), 13 if size <= 9 else int(count))
+    all_pts = [(x, y) for y in range(size) for x in range(size)]
+    all_pts.sort(key=lambda p: (abs(p[0] - c) + abs(p[1] - c), (p[0] - c) ** 2 + (p[1] - c) ** 2, p[1], p[0]))
+    return all_pts[:max(1, target)]
 
 
-def get_golden_corner_points(size: int, corner: int, span: int = 5) -> list[tuple[int, int]]:
-    pts = []
-    for dy in range(span):
-        for dx in range(span):
-            if corner == 0:
-                pts.append((dx, dy))
-            elif corner == 1:
-                pts.append((size - 1 - dx, dy))
-            elif corner == 2:
-                pts.append((dx, size - 1 - dy))
-            else:
-                pts.append((size - 1 - dx, size - 1 - dy))
-    return pts
+def get_golden_corner_points(
+    size: int,
+    corner: int,
+    span: int = 5,
+    count: int | None = None,
+) -> list[tuple[int, int]]:
+    if count is None:
+        pts = []
+        for dy in range(span):
+            for dx in range(span):
+                if corner == 0:
+                    pts.append((dx, dy))
+                elif corner == 1:
+                    pts.append((size - 1 - dx, dy))
+                elif corner == 2:
+                    pts.append((dx, size - 1 - dy))
+                else:
+                    pts.append((size - 1 - dx, size - 1 - dy))
+        return pts
+    target = min(int(count), 16 if size <= 9 else int(count))
+    vx = 0 if corner in (0, 2) else size - 1
+    vy = 0 if corner in (0, 1) else size - 1
+    all_pts = [(x, y) for y in range(size) for x in range(size)]
+    all_pts.sort(key=lambda p: (max(abs(p[0] - vx), abs(p[1] - vy)), (p[0] - vx) ** 2 + (p[1] - vy) ** 2, abs(p[0] - vx) + abs(p[1] - vy)))
+    return all_pts[:max(1, target)]
 
 
 def get_sansan_points(size: int) -> list[tuple[int, int]]:

@@ -11,10 +11,11 @@ from app.gameplay.effect_utils import diamond_points, get_square_points
 from app.gameplay.quickthink_window import arm_quickthink_window
 
 
-def pick_fog_mask(size: int, rng: random.Random) -> list[tuple[int, int]]:
+def pick_fog_mask(size: int, rng: random.Random, radius: int | None = None) -> list[tuple[int, int]]:
     cx = rng.randint(0, size - 1)
     cy = rng.randint(0, size - 1)
-    return get_square_points(cx, cy, gameplay_config.ROGUE_FOG_MASK_RADIUS, size)
+    eff_radius = gameplay_config.ROGUE_FOG_MASK_RADIUS if radius is None else max(1, int(radius))
+    return get_square_points(cx, cy, eff_radius, size)
 
 
 def pick_fog_point(game: Any, rng: random.Random) -> list[tuple[int, int]]:

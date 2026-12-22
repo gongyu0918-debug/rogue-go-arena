@@ -413,28 +413,28 @@
       },
       "dice": {
         "name": "Würfelwurf",
-        "desc": "Jeder KI-Zug hat eine Chance von 6 %, zu einem Pass zu werden.",
-        "summary": "Jeder KI-Zug wird mit 6 % Wahrscheinlichkeit zum Passen."
+        "desc": "5 % Chance, dass die KI passt (skaliert: 5→8→11→15→20 %).",
+        "summary": "KI-Passchance (5→20 %)."
       },
       "erosion": {
         "name": "Erosion",
-        "desc": "Jeder Fang zerfrisst 1 nahen gegnerischen Stein daneben: Er wird legal zu deinem Stein bekehrt oder aufgelöst (max. 5-mal pro Partie).",
-        "summary": "Fänge bekehren oder lösen 1 Nachbarstein auf (max. 5x)."
+        "desc": "Nach jedem Fang zerfrisst du 1 Nachbarstein: Bekehrung wenn legal, sonst Auflösung (2→6-mal pro Partie).",
+        "summary": "Fang: bekehrt/löst 1 Nachbarstein (2→6x)."
       },
       "puppet": {
         "name": "Marionette",
-        "desc": "Markiere zuerst den erzwungenen nächsten Punkt der KI. Du spielst deinen Zug, dann muss die KI dort antworten (2-mal pro Partie).",
-        "summary": "2-mal: Wähle einen Punkt, dort muss die KI als Nächstes spielen."
+        "desc": "Aktiv: erzwingt den nächsten KI-Zug nach deinem Zug (skaliert 1→3-mal).",
+        "summary": "Erzwingt nächsten KI-Zug (1→3x)."
       },
       "seal": {
         "name": "Siegel",
-        "desc": "Markiere 4 verbotene Punkte, die die KI die ganze Partie nicht spielen darf.",
-        "summary": "Versiegle 4 Punkte, auf die die KI nie spielen darf."
+        "desc": "Markiere für die KI verbotene Punkte (skaliert: 3→4→5→6→8 Punkte).",
+        "summary": "Verbotene KI-Punkte (3→8)."
       },
       "twin": {
         "name": "Combo",
-        "desc": "Spiele einmal pro Partie zwei Steine in einem Zug für eine lokale Fortsetzung.",
-        "summary": "Einmal: Spiele zwei Züge hintereinander."
+        "desc": "Aktiv: spiele zwei Züge hintereinander (skaliert 1→3-mal).",
+        "summary": "Zwei Züge in Folge (1→3x)."
       },
       "nerf": {
         "name": "Nerf",
@@ -463,28 +463,28 @@
       },
       "mirror": {
         "name": "Spiegel",
-        "desc": "16 % Chance, dass die KI deinen letzten Zug über das Goban spiegelt.",
-        "summary": "Mit 16 % Wahrscheinlichkeit spiegelt die KI deinen letzten Zug."
+        "desc": "12 % Chance, dass die KI deinen letzten Zug spiegelt (skaliert: 12→18→24→30→38 %).",
+        "summary": "KI-Spiegelungschance (12→38 %)."
       },
       "slip": {
         "name": "Ausrutscher",
-        "desc": "Die KI hat 12 % Chance, auf einen benachbarten Punkt abzurutschen.",
-        "summary": "Jeder KI-Zug rutscht mit 12 % Wahrscheinlichkeit auf einen Nachbarpunkt."
+        "desc": "10 % Chance, dass die KI auf einen Nachbarpunkt abrutscht (skaliert: 10→15→20→26→32 %).",
+        "summary": "KI-Ausrutschchance (10→32 %)."
       },
       "blackhole": {
         "name": "Schwarzes Loch",
-        "desc": "Die zentrale Schwarzes-Loch-Zone ist der KI die ganze Partie verboten.",
-        "summary": "Die KI darf nie in die Schwarzloch-Zone in der Mitte spielen."
+        "desc": "Zentrale Sperrzone für die KI (skaliert: 9→13→17→21→25 Pkt.; max. 13 auf 9x9).",
+        "summary": "Zentrale Sperrzone (9→25 Pkt.)."
       },
       "exchange": {
         "name": "Steinverschiebung",
-        "desc": "Aktiv, 2-mal pro Partie: Bewege einen gegnerischen Stein auf einen leeren Punkt deiner Wahl, ohne Zugverbrauch.",
-        "summary": "2-mal: Versetze einen gegnerischen Stein auf einen freien Punkt, gratis."
+        "desc": "Aktiv: versetzt 1 Gegnerstein gratis auf ein freies Feld (1→3-mal).",
+        "summary": "Versetzt 1 Gegnerstein (1→3x)."
       },
       "fog": {
         "name": "Nebel des Krieges",
-        "desc": "Für die ersten 11 KI-Züge wird eine 3x3-Sperrzone erneuert. Danach wird pro Runde 1 KI-Punkt blockiert (zu 50 % der beste KI-Punkt, sonst im 3x3-Diamanten um den vorigen KI-Zug).",
-        "summary": "Wandernde Sperrzonen behindern die KI, vor allem in der Eröffnung."
+        "desc": "Wandernde Sperrzone am Anfang, dann blockierte KI-Punkte (8→20 Züge, 5x5 ab Lv. 4, 1→5 Punkte).",
+        "summary": "Dynamischer Nebel (1→5 Pkt. / 5x5)."
       },
       "gravity": {
         "name": "Gravitationsfeld",
@@ -493,8 +493,8 @@
       },
       "golden_corner": {
         "name": "Goldene Ecke",
-        "desc": "Sperrt zufällig eine 4x4-Eckzone; die KI darf dort die ganze Partie nicht spielen.",
-        "summary": "Eine zufällige Ecke ist für die KI die ganze Partie gesperrt."
+        "desc": "Zufällige Ecke für KI gesperrt (skaliert: 9→16→20→25→30 Pkt.; max. 16 auf 9x9).",
+        "summary": "Ecke gesperrt (9→30 Pkt.)."
       },
       "sansan": {
         "name": "San-san-Sturm",
@@ -503,18 +503,18 @@
       },
       "shadow": {
         "name": "Schatten",
-        "desc": "Während der ganzen Partie hat jeder KI-Zug 18 % Chance, direkt neben ihrem vorigen Stein zu folgen.",
-        "summary": "Jeder KI-Zug muss mit 18 % Wahrscheinlichkeit neben ihrem letzten liegen."
+        "desc": "14 % Chance, dass die KI am letzten Stein kleben bleibt (skaliert: 14→20→26→34→42 %).",
+        "summary": "Haftchance am letzten Stein (14→42 %)."
       },
       "sprout": {
         "name": "Spross",
-        "desc": "Nach jeder deiner Gefangennahmen entsteht zufällig 1 freundlicher Stein in einer 3x3-Zone um den gefangenen Punkt.",
-        "summary": "Jeder Fang lässt daneben 1 Gratisstein wachsen."
+        "desc": "Nach jedem Fang entsteht 1 Stein auf dem besten lokalen KataGo-Punkt (max. 2→5x).",
+        "summary": "Fang: 1 lokaler Optimalstein (2→5x)."
       },
       "joseki_ocd": {
         "name": "Joseki-Zwang",
-        "desc": "7 Zielpunkte erscheinen. Triff 4 davon, um die übrigen 3 automatisch mit deinen Steinen zu füllen.",
-        "summary": "Triff 4 von 7 markierten Punkten, die übrigen 3 füllen sich für dich."
+        "desc": "Zeigt Eckziele (Lv. 1: 4/3 → Lv. 5: 7/4); Erfüllung füllt den Rest automatisch.",
+        "summary": "Zieltreffer füllen Rest (3/4→4/7)."
       },
       "handicap_quest": {
         "name": "Vorgabe-Quest",
@@ -523,23 +523,23 @@
       },
       "god_hand": {
         "name": "Hand Gottes",
-        "desc": "Triff den versteckten Diamanten, um 3 deiner Steine auf leeren Punkten im umliegenden 5x5 entstehen zu lassen.",
-        "summary": "Finde den versteckten Punkt und erhalte 3 Gratissteine drumherum."
+        "desc": "Triff den versteckten Diamanten für 1→3 empfohlene Steine (skaliert mit Lv.).",
+        "summary": "Geheimpunkt: 1→3 Top-Steine."
       },
       "sansan_trap": {
         "name": "San-san-Falle",
-        "desc": "Wenn die KI einen der vier 3-3-Punkte spielt, erscheint 1 deiner Steine auf einem Nachbarpunkt, ohne deinen Zug zu verbrauchen.",
-        "summary": "Spielt die KI auf einen San-San-Punkt, bekommst du daneben einen Gratisstein."
+        "desc": "Spielt die KI 3-3, entstehen 1→2 empfohlene Steine (2→4x; 2 auf Lv. 5).",
+        "summary": "KI 3-3: empfohlener Konter (2→4x)."
       },
       "corner_helper": {
         "name": "Eckwache",
-        "desc": "Jede Ecke 1x: Hat eine 5x5-Ecke 4 deiner Steine, verstärkt sie sich automatisch auf dem besten lokalen Feld.",
-        "summary": "4 Steine in einer Ecke ergänzen den besten lokalen Zug."
+        "desc": "Ab 4→3 Steinen in einer 5x5-Ecke entsteht 1 Top-Stein (2→4 Ecken; Lv. 5: +1 global beim ersten Mal).",
+        "summary": "4→3 Ecksteine: +1 Top-Punkt (2→4E)."
       },
       "sanrensei": {
         "name": "Sanrensei",
-        "desc": "Nur Eröffnung (ohne Entwicklung): Liegen deine ersten 3 Züge auf Sternpunkten, erhältst du sofort 2 weitere freie Sternpunkte.",
-        "summary": "3 Sternpunkte zu Beginn bringen 2 weitere (nur Eröffnung)."
+        "desc": "Eröffne auf 3 Sternpunkten für 1→3 Bonussteine auf Top-Hoshis (Lv. 3: +1 Stein in Zug 12).",
+        "summary": "3-Stern-Start: empfohlene Hoshis (1→3)."
       },
       "no_regret": {
         "name": "Keine Reue",
@@ -553,28 +553,28 @@
       },
       "foolish_wisdom": {
         "name": "Schwere Weisheit",
-        "desc": "Bilde ein leeres Dreieck für 1 Bonusstein in der nahen 5x5-Zone (max. 3-mal pro Partie).",
-        "summary": "Leeres Dreieck bringt 1 Gratisstein (max. 3x)."
+        "desc": "Schwere Form erzeugt 1 nahen empfohlenen Stein (2→5-mal).",
+        "summary": "Schwere Form: +1 Top-Stein (2→5x)."
       },
       "five_in_row": {
         "name": "Fünf in Folge",
-        "desc": "Bilde 5+ Steine in Folge für 2 eigene Steine in den 4x4-Endzonen (1x pro Linie, max. 3x pro Partie).",
-        "summary": "5+ in Folge: 2 Steine in den 4x4-Endzonen (max. 3x)."
+        "desc": "5+ Steine in Reihe setzen 1 Top-Stein an den Enden (2→5-mal).",
+        "summary": "5 in Reihe: +1 Top-Stein (2→5x)."
       },
       "coach_mode": {
         "name": "Coach-Login",
-        "desc": "Aktiv: Eine stärkere KI spielt die nächsten 8 Runden für dich. Bleibst du unter 50 %, spielt sie 4 weitere Runden.",
-        "summary": "Aktiv: Eine stärkere KI spielt deine nächsten 8 Züge."
+        "desc": "Aktiv: stärkere KI spielt 6→14 Züge, +3→6 unter 50 % (skaliert).",
+        "summary": "Coach spielt 6+3 → 14+6 Züge."
       },
       "capture_foul": {
         "name": "Fangfoul",
-        "desc": "Wenn der Gegner in einem Zug oder kumulativ 4 Steine fängt, erhältst du 1 freundlichen Stein auf deinem nächsten empfohlenen Punkt; danach wird der Zähler zurückgesetzt.",
-        "summary": "Für je 4 Steine, die die KI fängt, bekommst du einen Gratisstein auf einem guten Punkt."
+        "desc": "Alle 5→3 gefangenen Steine schenken dir 1 globalen Top-Stein (skaliert).",
+        "summary": "5→3 KI-Fänge: +1 Top-Stein."
       },
       "last_stand": {
         "name": "Letztes Aufbäumen",
-        "desc": "Einmal pro Partie: Fällt deine Winrate unter 26 %, entferne 1 gegnerischen Stein und füge 1 freundlichen Stein im 3x3 des letzten Zuges hinzu, ohne verbotene Punkte zu treffen.",
-        "summary": "Einmal, wenn deine Gewinnchance unter 26 % fällt: Entfernt 1 gegnerischen Stein nahe dem letzten Zug und setzt 1 von dir."
+        "desc": "Ab Zug 20 (skaliert auf kleineren Brettern), löst einmalig bei echtem Rückstand unter fairem Komi aus: entfernt nahe Gegnersteine und stärkt Top-Punkte.",
+        "summary": "Echtes Comeback ab Zug 20 bei fairem Komi."
       },
       "defense_first": {
         "name": "Verteidigung zuerst",
@@ -593,38 +593,53 @@
       },
       "momentum": {
         "name": "Schwung",
-        "desc": "Jeder Zug mit Kontakt zu gegnerischen Steinen (oder mit Schlagen) verlängert die Serie. Jeder 3. Angriff in Folge setzt 1 eigenen Stein neben den Gegner. Ein Zug ohne Kontakt setzt die Serie zurück. Höchstens 5-mal pro Partie.",
-        "summary": "Bleib dran: Jeder 3. Kontaktzug in Folge bringt einen Gratisstein."
+        "desc": "4→3 Kontakt-/Fangzüge in Folge setzen 1 Top-Stein (2→5-mal).",
+        "summary": "4→3 Angriffe: +1 Top-Stein (2→5x)."
       },
       "iron_wall": {
         "name": "Eiserne Mauer",
-        "desc": "Jeder Zug, der an eigene Steine anschließt, ohne den Gegner zu berühren, verlängert die Serie. Jede 3. Verteidigung in Folge setzt 1 Stein auf eine Freiheit deiner schwächsten Gruppe. Kontakt zum Gegner oder ein isolierter Zug setzt zurück. Höchstens 5-mal pro Partie.",
-        "summary": "Verbinde solide: Jeder 3. Zug in Folge stärkt deine schwächste Gruppe."
+        "desc": "4→3 ruhige Verbindungen stärken deine schwächste Gruppe (2→5-mal).",
+        "summary": "4→3 Züge stärken Gruppe (2→5x)."
       },
       "capture_chain": {
         "name": "Schlagkette",
-        "desc": "Schlage 2+ Steine auf einmal oder in Folge, um bis zu 2 Bonussteine dort zu setzen (max. 5-mal).",
-        "summary": "Schlage 2+ Steine oder in Serie für 2 Bonussteine."
+        "desc": "Fang 2+ Steine oder fange in Folge: +1 empfohlener Stein (2→5-mal).",
+        "summary": "Mehrfachfang: +1 Top-Stein (2→5x)."
       },
       "territory_focus": {
         "name": "Gebietsfokus",
-        "desc": "Liegt dein reines Gebiet nach Zug 20 vor dem Gegner (ohne Komi), erscheinen 2 isolierte eigene Steine auf der 3. Linie oder tiefer.",
-        "summary": "Bei Gebietsvorsprung nach Zug 20: 2 isolierte Steine unten."
+        "desc": "Beim Prüfzug (20→12): Bei echtem Gebietsvorsprung (ohne Komi) 1→3 Steine auf Top-Punkte der Linien 1–3.",
+        "summary": "Gebietsvorsprung: 1→3 empfohlene Randsteine."
       },
       "influence_focus": {
         "name": "Einflussfokus",
-        "desc": "Liegt dein reines Gebiet nach Zug 20 hinter dem Gegner (ohne Komi), erscheinen 2 isolierte eigene Steine ab der 5. Linie aufwärts.",
-        "summary": "Bei Gebietsrückstand nach Zug 20: 2 isolierte Zentrumsteine."
+        "desc": "Beim Prüfzug (20→12): Bei Gebietsrückstand (ohne Komi) 1→3 Steine auf Top-Punkte im Zentrum (Linie 5+).",
+        "summary": "Gebietsrückstand: 1→3 empfohlene Zentrumssteine."
       },
       "corner_enclosure": {
         "name": "Sorglose Ecke",
-        "desc": "Eröffnet dein erster Zug auf einem 3-4-Komoku, wird 4 Züge später automatisch der passende Rösselsprung-Eckabschluss gesetzt.",
-        "summary": "Komoku als 1. Zug vollendet 4 Züge später den Eckabschluss."
+        "desc": "Komoku in den ersten 3 Zügen baut automatisch ein Shimari (nach 4→2 Zügen). Bis zu 1→3 Ecken samt Verstärkung.",
+        "summary": "Frühes Komoku schließt (1→3 Ecken)."
       },
       "lethal_trap": {
         "name": "Tödliche Falle",
-        "desc": "Wähle vor Zug 1 einen Hinterhaltspunkt; spielt der Gegner darauf, erscheinen sofort 2 eigene Steine daneben (einmal pro Partie).",
-        "summary": "Lege 1 Hinterhalt: spielt der Gegner dort, entstehen daneben 2 Steine."
+        "desc": "Lege eine versteckte Falle. Tritt die KI in die Zone (1x1 Lv. 1–3, 3x3 Lv. 4–5), erscheinen 1→3 Steine auf nahen Top-Punkten.",
+        "summary": "Falle: 1→3 nahe empfohlene Steine."
+      },
+      "opening_vanguard": {
+        "name": "Eröffnungsvorteil",
+        "desc": "Platziert im 5. Zug 1 Bonusstein auf einem globalen KataGo-Top-Punkt. Skaliert von Lv. 1 bis Lv. 5 (1 → 1+1 → 2 → 2+1 → 3 Steine).",
+        "summary": "Zug 5: Bonussteine auf Top-Punkten (skaliert 1→3)."
+      },
+      "grand_opening": {
+        "name": "Große Eröffnung",
+        "desc": "Platziert im 6. Zug 1 Bonusstein auf einem globalen Großpunkt; auf Lv. 2/4 folgt im 20. Zug 1 weiterer Stein (1 → 1+1 → 2 → 2+1 → 3).",
+        "summary": "Zug 6: globaler Großpunkt (skaliert 1→3)."
+      },
+      "master_resonance": {
+        "name": "Meisterresonanz",
+        "desc": "Triff KataGos Top-3 genug oft (4x auf Lv. 1, 3x ab Lv. 3), um 1 Stein auf den besten lokalen 5x5-Punkt zu setzen (max. 2→5x).",
+        "summary": "Top-3-Treffer erzeugen 1 lokalen Optimalstein."
       }
     }
   },
@@ -672,8 +687,8 @@
     "card.exchange.pick": "Wähle einen gegnerischen Stein und dann einen freien Zielpunkt.",
     "card.exchange.used_up": "{card|card} ist aufgebraucht.",
     "card.five_in_row.burst": "🎯 {card|card}: +{count} Stein(e) in den 4x4-Endzonen ({remaining} übrig)",
-    "card.fog.linger": "🌫 {card|card}: Der Nebel bleibt – {count} {count|pl:zufälliger Punkt ist:zufällige Punkte sind} für die KI in diesem Zug gesperrt.",
-    "card.fog.refresh": "🌫 {card|card}: Der Nebel zieht weiter – ein 3×3-Gebiet ist für die KI in diesem Zug gesperrt.",
+    "card.fog.linger": "🌫 Nebel bleibt: {count} KI-Punkt(e) diese Runde blockiert",
+    "card.fog.refresh": "🌫 Nebel erneuert: {size}x{size}-Zone für KI gesperrt",
     "card.foolish_wisdom.bloom": "🪤 {card|card}: {shapes} Form(en), +{count} Stein(e) ({remaining} übrig)",
     "card.god_hand.burst": "✨ {card|card}! {count} {count|pl:Stein bricht:Steine brechen} rund um den verborgenen Punkt hervor.",
     "card.golden_corner.sealed": "{card|card}: Das {size}×{size}-Gebiet in der {corner|corner} ist für die KI die ganze Partie gesperrt.",
@@ -806,10 +821,19 @@
     "card.influence_focus.missed": "🌌 {card|card} bei Zug {move} verfehlt (Gebiet S {black} : W {white})",
     "card.corner_enclosure.locked": "🏯 {card|card} erfasst Komoku {point}: Eckabschluss in {delay} Zügen",
     "card.corner_enclosure.formed": "🏯 {card|card} schließt die Ecke per Rösselsprung auf {point}",
-    "card.lethal_trap.armed": "💀 {card|card} auf {point} gelegt — wartet auf den Gegner",
+    "card.lethal_trap.armed": "💀 Tödliche Falle gelegt auf {point} (Zone {area} → {count} Stein(e) daneben)",
     "card.lethal_trap.sprung": "💀 {card|card} zugeschnappt! Gegner spielte {point}, +{count} eigene Steine daneben",
     "error.card.waiting_target": "Schließe zuerst die Zielwahl der aktuellen Karte ab",
     "error.trap.sealed_point": "Dieser Punkt ist versiegelt — wähle ein anderes freies Feld",
-    "error.ws.invalid_json": "Ungültiges Nachrichtenformat: JSON-Objekt erwartet"
+    "error.ws.invalid_json": "Ungültiges Nachrichtenformat: JSON-Objekt erwartet",
+    "card.opening_vanguard.opening": "🚀 Eröffnungsvorteil! Zug {move}: {count} Stein(e) auf {points}",
+    "card.opening_vanguard.midgame": "🚀 Eröffnungsvorteil Folgezug! Zug {move}: {count} Stein(e) auf {points}",
+    "card.grand_opening.opening": "🌐 Große Eröffnung! Zug {move}: {count} Stein(e) auf {points}",
+    "card.grand_opening.midgame": "🌐 Große Eröffnung Folgezug! Zug {move}: {count} Stein(e) auf {points}",
+    "card.master_resonance.hit": "✨ Meisterresonanz Top-3 Treffer ({hits}/{required})",
+    "card.master_resonance.triggered": "✨ Meisterresonanz! 1 Stein auf {point} gesetzt ({remaining} übrig)",
+    "card.sanrensei.delayed": "✦ Drei Sterne Folgezug: {count} Stein(e) auf {points}",
+    "card.corner_helper.global_bonus": "🏯 Eckwächter MAX-Bonus: 1 Stein auf {point}",
+    "card.corner_enclosure.reinforced": "🏯 Sorglose Ecke verstärkt auf {point}"
   }
 }

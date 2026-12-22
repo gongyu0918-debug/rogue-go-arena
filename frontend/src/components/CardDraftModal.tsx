@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { CardOfferItem, CatalogCardConfig } from "../contracts/protocol";
-import { getCardText, uiLabel } from "../i18n/locale";
+import { formatCardLevelBonus, getCardText, uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
 type CardAura = "gold" | "azure" | "crimson" | "jade";
@@ -58,7 +58,7 @@ function resetCardTilt(e: PointerEvent<HTMLButtonElement>) {
 }
 
 export function CardDraftModal() {
-  const { pendingOffer, catalogCards, localePack, settings, selectDraftCard, rerollDraftOffer } = useGame();
+  const { pendingOffer, catalogCards, profile, localePack, settings, selectDraftCard, rerollDraftOffer } = useGame();
   const [pickedId, setPickedId] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
 
@@ -109,6 +109,13 @@ export function CardDraftModal() {
           {pendingOffer.cards.map((card, index) => {
             const loc = getCardText(localePack, card.id, catalogCards[card.id], card, settings.locale);
             const aura = resolveCardAura(catalogCards[card.id], card);
+            const saved = profile?.cards?.[card.id];
+            const cardLevel = card.level ?? saved?.level ?? 1;
+            const cardXp = card.xp ?? saved?.xp ?? 0;
+            const cardNextXp = card.next_xp !== undefined ? card.next_xp : (saved?.next_xp ?? 3);
+            const xpPct =
+              cardNextXp === null ? 100 : Math.min(100, Math.round((cardXp / Math.max(1, cardNextXp)) * 100));
+            const bonusText = formatCardLevelBonus(settings.locale, card.id, cardLevel);
             const stateClass =
               pickedId === card.id ? "is-picked" : pickedId !== null ? "is-dismissed" : "";
 
@@ -128,6 +135,12 @@ export function CardDraftModal() {
                   style={{ animationDelay: `${index * 85}ms, ${index * 360 + 520}ms` }}
                 >
                   <span aria-hidden="true" className="draft-card-foil" />
+                  <span className="draft-level-row">
+                    <span className="draft-level-pill" data-testid={`draft-level-${card.id}`}>
+                      {uiLabel(settings.locale, "cardLevelBadge", { n: cardLevel })}
+                    </span>
+                    <span className="draft-bonus-chip tabular">{bonusText}</span>
+                  </span>
                   <span className="draft-medal-wrap">
                     <span aria-hidden="true" className="draft-medal-ring" />
                     <img
@@ -138,6 +151,16 @@ export function CardDraftModal() {
                   </span>
                   <h3 className="draft-name">{loc.name}</h3>
                   <p className="draft-desc">{loc.summary || loc.desc}</p>
+                  <span className="draft-xp-wrap">
+                    <span className="draft-xp-bar">
+                      <span className="draft-xp-fill" style={{ width: `${xpPct}%` }} />
+                    </span>
+                    <span className="draft-xp-text tabular">
+                      {cardNextXp === null
+                        ? uiLabel(settings.locale, "cardXpMax")
+                        : uiLabel(settings.locale, "cardXpProgress", { xp: cardXp, next: cardNextXp })}
+                    </span>
+                  </span>
                 </span>
               </button>
             );

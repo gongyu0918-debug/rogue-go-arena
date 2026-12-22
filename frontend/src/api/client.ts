@@ -1,6 +1,7 @@
 import type {
   CardConfigResponse,
   GpuInfo,
+  PlayerProfile,
   RankOption,
   ServerStatus,
   WsIncomingMessage
@@ -28,6 +29,14 @@ export function fetchRanks(): Promise<{ ranks: RankOption[] }> {
 
 export function fetchCardConfig(): Promise<CardConfigResponse> {
   return fetchJson<CardConfigResponse>("/api/card-config");
+}
+
+export function fetchProfile(): Promise<PlayerProfile> {
+  return fetchJson<PlayerProfile>("/api/profile");
+}
+
+export function resetProfile(): Promise<PlayerProfile> {
+  return fetchJson<PlayerProfile>("/api/profile/reset", { method: "POST" });
 }
 
 export function postControlAction(

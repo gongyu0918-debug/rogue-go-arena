@@ -3,8 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-import app.config.gameplay as gameplay_config
 from app.domain.event_text import event_text
+from app.gameplay.card_upgrades import card_level_stats
 from app.gameplay.rogue_effects import rogue_has
 
 
@@ -15,7 +15,13 @@ class CaptureFoulResult:
     beneficiary: str | None = None
 
 
-def check_capture_foul(game: Any, offender: str, captured: int) -> CaptureFoulResult:
+def check_capture_foul(
+    game: Any,
+    offender: str,
+    captured: int,
+    *,
+    threshold: int | None = None,
+) -> CaptureFoulResult:
     if captured <= 0 or not rogue_has(game, "capture_foul"):
         return CaptureFoulResult(False)
     if not game.two_player and offender != game.ai_color:
@@ -23,7 +29,10 @@ def check_capture_foul(game: Any, offender: str, captured: int) -> CaptureFoulRe
 
     progress = game.rogue_capture_foul_progress
     progress[offender] += captured
-    threshold = gameplay_config.ROGUE_CAPTURE_FOUL_THRESHOLD
+    if threshold is None:
+        levels = getattr(game, "rogue_card_levels", None) or {}
+        lvl = max(1, int(levels.get("capture_foul", 1) or 1))
+        threshold = int(card_level_stats("capture_foul", lvl)["threshold"])
     if progress[offender] < threshold:
         return CaptureFoulResult(False)
 

@@ -13,16 +13,17 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
+from app.gameplay.card_upgrades import MAX_CARD_LEVEL
 from app.gameplay.effect_utils import is_safe_bonus_point
 
 SendFn = Callable[[dict[str, Any]], Awaitable[None]]
+OnCardTriggerFn = Callable[[str], dict[str, Any] | None]
 
-# Charges needed to reach level 2 and level 3.
-EVOLUTION_THRESHOLDS = (3, 6)
-MAX_EVOLUTION_LEVEL = len(EVOLUTION_THRESHOLDS) + 1
-# Komi-only cards echo this much extra komi per level above 1.
-ECHO_KOMI_PER_LEVEL = 1.0
-NON_EVOLVING_CARDS = frozenset({"sanrensei"})
+# Persistent progression now lives in app/gameplay/card_upgrades.py (Lv.1 → Lv.5).
+EVOLUTION_THRESHOLDS = (3, 9, 19, 34)
+MAX_EVOLUTION_LEVEL = MAX_CARD_LEVEL
+ECHO_KOMI_PER_LEVEL = 0.0
+NON_EVOLVING_CARDS: frozenset[str] = frozenset()
 
 RawEval = tuple[float, float]  # (white win probability, white score lead)
 MeasureFn = Callable[[Any, Any], Awaitable[tuple[RawEval, RawEval] | None]]
@@ -91,17 +92,24 @@ def new_friendly_points(before: list[list[int]], after: list[list[int]], color: 
 
 
 def evolution_state(game: Any) -> dict[str, Any] | None:
+    prog = getattr(game, "rogue_card_progress", None)
+    if isinstance(prog, dict):
+        return {
+            "level": int(prog.get("level", 1)),
+            "charge": int(prog.get("xp", 0)),
+            "floor": 0,
+            "next": prog.get("next_xp"),
+            "max_level": int(prog.get("max_level", MAX_CARD_LEVEL)),
+        }
     active_cards = [c for c in list(getattr(game, "challenge_cards", []) or []) if c]
     rogue_card = getattr(game, "rogue_card", None)
     if rogue_card and rogue_card not in active_cards:
         active_cards.append(rogue_card)
-    if active_cards and all(c in NON_EVOLVING_CARDS for c in active_cards):
+    if not active_cards:
         return None
     level = int(getattr(game, "rogue_evolution_level", 1))
     charge = int(getattr(game, "rogue_evolution_charge", 0))
-    next_at = EVOLUTION_THRESHOLDS[level - 1] if level < MAX_EVOLUTION_LEVEL else None
-    floor = EVOLUTION_THRESHOLDS[level - 2] if level > 1 else 0
-    return {"level": level, "charge": charge, "floor": floor, "next": next_at, "max_level": MAX_EVOLUTION_LEVEL}
+    return {"level": level, "charge": charge, "floor": 0, "next": 3 if level == 1 else None, "max_level": MAX_CARD_LEVEL}
 
 
 def add_evolution_charge(game: Any) -> bool:
@@ -187,29 +195,30 @@ async def resolve_card_impact(
     card_id: str | None,
     forbidden: set[tuple[int, int]],
     measure: MeasureFn | None,
+    on_card_trigger: OnCardTriggerFn | None = None,
     rng: random.Random | None = None,
 ) -> dict[str, Any] | None:
-    """Echo, charge, measure and announce a player card trigger.
+    """Charge persistent card XP, measure swing, and announce a player card trigger.
 
     Does nothing unless the player's card changed the board or komi.
+    Random echo stones are intentionally removed so bonus stone totals stay balanced.
     """
+    del forbidden, rng
     if game.board == before.board and float(game.komi) == before.komi:
         return None
-    rng = rng or random.Random()
 
-    can_evolve = evolution_state(game) is not None
-    level = int(getattr(game, "rogue_evolution_level", 1))
-    echo_points: list[tuple[int, int]] = []
-    echo_komi = 0.0
-    if can_evolve and level > 1:
-        anchors = new_friendly_points(before.board, game.board, color)
-        if anchors:
-            echo_points = place_echo_stones(game, color, anchors, level - 1, forbidden, rng)
-        else:
-            echo_komi = ECHO_KOMI_PER_LEVEL * (level - 1)
-            game.komi += -echo_komi if color == "B" else echo_komi
+    leveled_up = False
+    progress: dict[str, Any] | None = None
+    if card_id and on_card_trigger is not None:
+        progress = on_card_trigger(card_id)
+        if progress:
+            game.rogue_card_progress = dict(progress)
+            game.rogue_card_levels[card_id] = int(progress["level"])
+            game.rogue_evolution_level = int(progress["level"])
+            game.rogue_evolution_charge = int(progress["xp"])
+            game.rogue_match_xp_gained = int(getattr(game, "rogue_match_xp_gained", 0) or 0) + int(progress.get("xp_gained", 0) or 0)
+            leveled_up = bool(progress.get("leveled_up"))
 
-    leveled_up = add_evolution_charge(game) if can_evolve else False
     evals = await measure(game, before) if measure is not None else None
     payload = impact_payload(
         card_id=card_id,
@@ -217,9 +226,11 @@ async def resolve_card_impact(
         before=before,
         game=game,
         evals=evals,
-        echo_points=echo_points,
-        echo_komi=echo_komi,
+        echo_points=[],
+        echo_komi=0.0,
     )
+    if progress is not None:
+        payload["card_progress"] = progress
     await send_fn(payload)
     if leveled_up:
         await send_fn({

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { formatGameOverReason, formatGameOverScore, getCardText, uiLabel } from "../i18n/locale";
+import { formatGameOverReason, formatGameOverScore, formatTierName, getCardText, uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
 type GameOverOutcome = "victory" | "defeat" | "draw" | "neutral";
@@ -236,6 +236,57 @@ export function GameOverModal() {
             )}
           </div>
 
+          {gameOverInfo.rank_update && (() => {
+            const ru = gameOverInfo.rank_update;
+            const after = ru.after;
+            const pct =
+              after.next_lp === null
+                ? 100
+                : Math.min(100, Math.round((after.lp / Math.max(1, after.next_lp)) * 100));
+            const signedDelta = `${ru.lp_delta >= 0 ? "+" : ""}${ru.lp_delta} ${uiLabel(settings.locale, "rankedLpLabel")}`;
+            return (
+              <div className={`gameover-rank-panel tier-${after.tier_id}`} data-testid="gameover-rank-panel">
+                <div className="gameover-rank-top">
+                  <span className={`tier-pill tier-${after.tier_id}`}>
+                    {formatTierName(settings.locale, after.tier_id, after.division_roman)}
+                  </span>
+                  <span className={`gameover-lp-delta tabular ${ru.lp_delta >= 0 ? "is-gain" : "is-loss"}`}>
+                    {signedDelta}
+                  </span>
+                  {ru.promoted && (
+                    <span className="gameover-rank-event is-up">
+                      {uiLabel(settings.locale, "rankedPromoted")}
+                    </span>
+                  )}
+                  {ru.demoted && (
+                    <span className="gameover-rank-event is-down">
+                      {uiLabel(settings.locale, "rankedDemoted")}
+                    </span>
+                  )}
+                  {ru.win_streak >= 2 && (
+                    <span className="ranked-streak-pill tabular">
+                      {uiLabel(settings.locale, "rankedStreak", { n: ru.win_streak })}
+                    </span>
+                  )}
+                </div>
+                <div className="ranked-lp-track">
+                  <div className="ranked-lp-fill" style={{ width: `${pct}%` }} />
+                </div>
+                <div className="gameover-rank-sub tabular">
+                  <span>
+                    {formatTierName(settings.locale, ru.before.tier_id, ru.before.division_roman)} →{" "}
+                    {formatTierName(settings.locale, after.tier_id, after.division_roman)}
+                  </span>
+                  <span>
+                    {after.next_lp === null
+                      ? `${after.lp} ${uiLabel(settings.locale, "rankedLpLabel")}`
+                      : `${after.lp} / ${after.next_lp} ${uiLabel(settings.locale, "rankedLpLabel")}`}
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
+
           {game && (
             <div className="gameover-stats">
               <div className="gameover-stat-card">
@@ -262,6 +313,25 @@ export function GameOverModal() {
                       src={`/static/assets/icons/cards-medal/${activeCardId}.webp`}
                     />
                     <span>{activeCardName}</span>
+                    {gameOverInfo.card_progress && (
+                      <>
+                        <span className="evo-badge tabular">
+                          {uiLabel(settings.locale, "cardLevelBadge", { n: gameOverInfo.card_progress.level })}
+                        </span>
+                        {(gameOverInfo.card_progress.match_xp_gained ?? 0) > 0 && (
+                          <span className="gameover-xp-pill tabular">
+                            {uiLabel(settings.locale, "cardMatchXp", {
+                              n: gameOverInfo.card_progress.match_xp_gained ?? 0
+                            })}
+                          </span>
+                        )}
+                        {gameOverInfo.card_progress.level > (gameOverInfo.card_progress.match_start_level ?? gameOverInfo.card_progress.level) && (
+                          <span className="gameover-rank-event is-up">
+                            {uiLabel(settings.locale, "cardLeveledUp")}
+                          </span>
+                        )}
+                      </>
+                    )}
                   </strong>
                 </div>
               )}

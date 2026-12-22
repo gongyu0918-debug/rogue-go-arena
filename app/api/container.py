@@ -10,6 +10,7 @@ from app.api.game_store import ActiveGameStore
 from app.engine.gpu_info import CachedGpuInfo
 from app.engine.katago_analysis import EngineManager
 from app.services.card_config_service import CardConfigService
+from app.services.player_profile import PlayerProfileService
 
 
 @dataclass
@@ -28,6 +29,7 @@ class AppContainer:
         self.active_games = ActiveGameStore()
         self.gpu_info = CachedGpuInfo()
         self.card_config_service = CardConfigService()
+        self.player_profile_service = PlayerProfileService()
         self.engine_manager = EngineManager(
             self.repo_root,
             no_katago=self.no_katago,

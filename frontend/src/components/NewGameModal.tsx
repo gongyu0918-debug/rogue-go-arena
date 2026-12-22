@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { BoardSize, GameMode, NewGameOptions, StoneColor } from "../contracts/protocol";
-import { formatRankLabel, uiLabel } from "../i18n/locale";
+import { formatRankedPhaseHint, formatRankLabel, formatTierName, uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
 const MODE_OPTIONS: { id: GameMode; labelKey: string; needsEngine: boolean }[] = [
@@ -32,6 +32,7 @@ export function NewGameModal() {
     setNewGameOpen,
     status,
     ranks,
+    profile,
     localePack,
     settings,
     lastNewGameOpts,
@@ -39,6 +40,7 @@ export function NewGameModal() {
     startNewGame
   } = useGame();
   const [mode, setMode] = useState<GameMode>(lastNewGameOpts.mode);
+  const [ranked, setRanked] = useState<boolean>(lastNewGameOpts.ranked ?? true);
   const [size, setSize] = useState<BoardSize>(lastNewGameOpts.size);
   const [color, setColor] = useState<StoneColor>(lastNewGameOpts.player_color);
   const [difficulty, setDifficulty] = useState<string>(lastNewGameOpts.difficulty);
@@ -66,7 +68,8 @@ export function NewGameModal() {
       komi,
       handicap,
       rules,
-      ai_rogue: mode === "rogue" ? aiRogue : false,
+      ranked: mode === "rogue" ? ranked : false,
+      ai_rogue: mode === "rogue" && !ranked ? aiRogue : false,
       twoPlayerRogue: mode === "two_player" ? twoPlayerRogue : false,
       ai_style: aiStyle,
       ai_level_black: level,
@@ -127,6 +130,76 @@ export function NewGameModal() {
           </div>
 
           <div className="setup-rows">
+            {mode === "rogue" && (
+              <div className="setup-field">
+                <label>{uiLabel(settings.locale, "rankedModeLabel")}</label>
+                <div className="pill-group">
+                  <button
+                    className={`pill-btn ${ranked ? "is-active" : ""}`}
+                    data-testid="toggle-ranked-on"
+                    onClick={() => setRanked(true)}
+                    type="button"
+                  >
+                    {uiLabel(settings.locale, "rankedToggleOn")}
+                  </button>
+                  <button
+                    className={`pill-btn ${!ranked ? "is-active" : ""}`}
+                    data-testid="toggle-ranked-off"
+                    onClick={() => setRanked(false)}
+                    type="button"
+                  >
+                    {uiLabel(settings.locale, "rankedToggleOff")}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {mode === "rogue" && ranked && profile?.rank && (
+              <div className={`ranked-ladder-card tier-${profile.rank.tier_id}`} data-testid="ranked-ladder-card">
+                <div className="ranked-ladder-top">
+                  <span className={`tier-pill tier-${profile.rank.tier_id}`}>
+                    {formatTierName(settings.locale, profile.rank.tier_id, profile.rank.division_roman)}
+                  </span>
+                  <span className="ranked-lp tabular">
+                    {profile.rank.next_lp === null
+                      ? `${profile.rank.lp} ${uiLabel(settings.locale, "rankedLpLabel")}`
+                      : `${profile.rank.lp} / ${profile.rank.next_lp} ${uiLabel(settings.locale, "rankedLpLabel")}`}
+                  </span>
+                  <span className="ranked-record tabular">
+                    {uiLabel(settings.locale, "rankedRecord", { w: profile.rank.wins, l: profile.rank.losses })}
+                  </span>
+                  {profile.rank.win_streak >= 2 && (
+                    <span className="ranked-streak-pill tabular">
+                      {uiLabel(settings.locale, "rankedStreak", { n: profile.rank.win_streak })}
+                    </span>
+                  )}
+                </div>
+                <div className="ranked-lp-track">
+                  <div
+                    className="ranked-lp-fill"
+                    style={{
+                      width: `${profile.rank.next_lp === null ? 100 : Math.min(100, Math.round((profile.rank.lp / profile.rank.next_lp) * 100))}%`
+                    }}
+                  />
+                </div>
+                <div className="ranked-ladder-meta">
+                  <span>{formatRankedPhaseHint(settings.locale, profile.rank)}</span>
+                  <span className="ranked-opponent tabular">
+                    {uiLabel(settings.locale, "rankedCurrentOpponent", {
+                      rank: formatRankLabel(settings.locale, localePack, {
+                        id: profile.rank.ai_level,
+                        label: profile.rank.ai_level
+                      })
+                    })}
+                    {profile.rank.extra_komi > 0
+                      ? ` · ${uiLabel(settings.locale, "rankedExtraKomi", { k: profile.rank.extra_komi })}`
+                      : ""}
+                    {profile.rank.ai_rogue ? ` · ${uiLabel(settings.locale, "rankedAiCardOn")}` : ""}
+                  </span>
+                </div>
+              </div>
+            )}
+
             <div className="setup-field">
               <label>{uiLabel(settings.locale, "boardSizeLabel")}</label>
               <div className="pill-group">
@@ -166,7 +239,7 @@ export function NewGameModal() {
               </div>
             )}
 
-            {(mode === "rogue" || mode === "challenge" || mode === "normal") && (
+            {((mode === "rogue" && !ranked) || mode === "challenge" || mode === "normal") && (
               <div className="setup-field">
                 <label>{uiLabel(settings.locale, "difficultyLabel")}</label>
                 <div className="pill-group">
@@ -184,7 +257,7 @@ export function NewGameModal() {
               </div>
             )}
 
-            {mode === "rogue" && (
+            {mode === "rogue" && !ranked && (
               <div className="setup-field">
                 <label>{uiLabel(settings.locale, "aiMirrorLabel")}</label>
                 <label className="switch-inline">
@@ -221,7 +294,7 @@ export function NewGameModal() {
 
           {showAdvanced && (
             <div className="advanced-box">
-              {mode !== "challenge" && (
+              {mode !== "challenge" && !(mode === "rogue" && ranked) && (
                 <>
                   <div className="setup-field">
                     <label>{uiLabel(settings.locale, "rulesLabel")}</label>
@@ -265,6 +338,15 @@ export function NewGameModal() {
                   </div>
                 </>
               )}
+              {mode === "rogue" && ranked && (
+                <div className="setup-field">
+                  <label>{uiLabel(settings.locale, "rulesLabel")}</label>
+                  <select onChange={(e) => setRules(e.target.value as "chinese" | "japanese")} value={rules}>
+                    <option value="chinese">{uiLabel(settings.locale, "rulesChinese")}</option>
+                    <option value="japanese">{uiLabel(settings.locale, "rulesJapanese")}</option>
+                  </select>
+                </div>
+              )}
               <div className="setup-field">
                 <label>{uiLabel(settings.locale, "aiStyleLabel")}</label>
                 <select onChange={(e) => setAiStyle(e.target.value)} value={aiStyle}>
@@ -275,20 +357,22 @@ export function NewGameModal() {
                   ))}
                 </select>
               </div>
-              <div className="setup-field">
-                <label>{uiLabel(settings.locale, "aiRankLabel")}</label>
-                <select onChange={(e) => setLevel(e.target.value)} value={level}>
-                  {ranks.length > 0 ? (
-                    ranks.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {formatRankLabel(settings.locale, localePack, r)} ({r.visits}v)
-                      </option>
-                    ))
-                  ) : (
-                    <option value="standard">{uiLabel(settings.locale, "standardAi")}</option>
-                  )}
-                </select>
-              </div>
+              {!(mode === "rogue" && ranked) && (
+                <div className="setup-field">
+                  <label>{uiLabel(settings.locale, "aiRankLabel")}</label>
+                  <select onChange={(e) => setLevel(e.target.value)} value={level}>
+                    {ranks.length > 0 ? (
+                      ranks.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {formatRankLabel(settings.locale, localePack, r)} ({r.visits}v)
+                        </option>
+                      ))
+                    ) : (
+                      <option value="standard">{uiLabel(settings.locale, "standardAi")}</option>
+                    )}
+                  </select>
+                </div>
+              )}
             </div>
           )}
         </div>

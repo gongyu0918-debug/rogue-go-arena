@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { getCardText, tCardCategory, uiLabel } from "../i18n/locale";
+import { formatCardLevelBonus, getCardText, tCardCategory, uiLabel } from "../i18n/locale";
 import { useGame } from "../state/gameStore";
 
 function resolveWikiColumns(): number {
@@ -10,7 +10,7 @@ function resolveWikiColumns(): number {
 }
 
 export function WikiModal() {
-  const { wikiOpen, setWikiOpen, catalogCards, disabledCardIds, localePack, settings } = useGame();
+  const { wikiOpen, setWikiOpen, catalogCards, disabledCardIds, profile, localePack, settings } = useGame();
   const [query, setQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
@@ -49,7 +49,12 @@ export function WikiModal() {
       .map(([id, raw]) => {
         const text = getCardText(localePack, id, raw, undefined, settings.locale);
         const category = raw.meta?.type || raw.challenge_category || "";
-        return { id, raw, category, ...text };
+        const saved = profile?.cards?.[id];
+        const level = saved?.level ?? 1;
+        const xp = saved?.xp ?? 0;
+        const nextXp = saved ? saved.next_xp : 3;
+        const bonus = formatCardLevelBonus(settings.locale, id, level);
+        return { id, raw, category, level, xp, nextXp, bonus, ...text };
       })
       .filter((item) => {
         if (categoryFilter !== "all" && item.category !== categoryFilter) return false;
@@ -60,7 +65,7 @@ export function WikiModal() {
           item.id.toLowerCase().includes(q)
         );
       });
-  }, [activeCards, categoryFilter, localePack, query]);
+  }, [activeCards, categoryFilter, localePack, profile, query, settings.locale]);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -156,7 +161,21 @@ export function WikiModal() {
                       <div className="wiki-card-body">
                         <div className="wiki-card-top">
                           <strong>{card.name}</strong>
+                          <span className="wiki-level-pill tabular">
+                            {uiLabel(settings.locale, "cardLevelBadge", { n: card.level })}
+                          </span>
                           {hasFull && <span className="wiki-expand-cue">{isExpanded ? "▴" : "▾"}</span>}
+                        </div>
+                        <div className="wiki-level-row">
+                          <span className="wiki-xp-bar">
+                            <span
+                              className="wiki-xp-fill"
+                              style={{
+                                width: `${card.nextXp === null ? 100 : Math.min(100, Math.round((card.xp / Math.max(1, card.nextXp)) * 100))}%`
+                              }}
+                            />
+                          </span>
+                          <span className="wiki-bonus-text tabular">{card.bonus}</span>
                         </div>
                         <p>{isExpanded ? card.desc : card.summary || card.desc}</p>
                       </div>

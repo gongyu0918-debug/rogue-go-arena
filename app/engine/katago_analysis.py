@@ -781,6 +781,49 @@ class EngineManager:
             return None
         return mv
 
+    async def pick_best_points(
+        self,
+        game: Any,
+        color: str,
+        count: int = 1,
+        *,
+        visits: int = 160,
+        avoid_points: Iterable[tuple[int, int]] | None = None,
+        start_index: int = 0,
+    ) -> list[tuple[int, int]]:
+        if not self.ready or count <= 0:
+            return []
+        avoid_set = set(avoid_points or [])
+        analysis = await self.analyze_position(
+            game,
+            color=color,
+            visits=max(80, min(int(visits), 800)),
+            time_limit=1.5,
+            include_ownership=False,
+            avoid_points=avoid_set or None,
+            update_last_analysis=False,
+        )
+        picked: list[tuple[int, int]] = []
+        seen: set[tuple[int, int]] = set()
+        for cand in analysis.get("top_moves", [])[start_index:]:
+            mv = str(cand.get("move") or "")
+            if not mv or mv.lower() == "pass":
+                continue
+            coord = gtp_to_coord(mv, game.size)
+            if (
+                coord
+                and coord not in seen
+                and coord not in avoid_set
+                and game.board[coord[1]][coord[0]] == 0
+                and not game.is_ko(coord[0], coord[1], color)
+                and game.is_legal_move(coord[0], coord[1], color)
+            ):
+                picked.append(coord)
+                seen.add(coord)
+                if len(picked) >= count:
+                    break
+        return picked
+
     async def pick_best_point(
         self,
         game: Any,
@@ -789,23 +832,68 @@ class EngineManager:
         visits: int = 200,
         start_index: int = 0,
     ) -> tuple[int, int] | None:
+        pts = await self.pick_best_points(game, color, 1, visits=visits, start_index=start_index)
+        return pts[0] if pts else None
+
+    async def pick_best_points_in_area(
+        self,
+        game: Any,
+        color: str,
+        allowed_points: list[tuple[int, int]],
+        count: int = 1,
+        *,
+        visits: int = 140,
+    ) -> list[tuple[int, int]]:
+        legal_allowed = [
+            (x, y)
+            for x, y in dict.fromkeys(allowed_points)
+            if 0 <= x < game.size
+            and 0 <= y < game.size
+            and game.board[y][x] == 0
+            and not game.is_ko(x, y, color)
+            and game.is_legal_move(x, y, color)
+        ]
+        if not legal_allowed or count <= 0:
+            return []
         if not self.ready:
-            return None
+            return legal_allowed[:count]
         analysis = await self.analyze_position(
             game,
             color=color,
-            visits=max(80, min(int(visits), 800)),
-            time_limit=1.5,
+            visits=max(60, min(int(visits), 800)),
+            time_limit=1.2,
             include_ownership=False,
+            allow_points=legal_allowed,
+            update_last_analysis=False,
         )
-        for cand in analysis.get("top_moves", [])[start_index:]:
+        allowed_set = set(legal_allowed)
+        picked: list[tuple[int, int]] = []
+        seen: set[tuple[int, int]] = set()
+        for cand in analysis.get("top_moves", []):
             mv = str(cand.get("move") or "")
             if not mv or mv.lower() == "pass":
                 continue
             coord = gtp_to_coord(mv, game.size)
-            if coord and game.board[coord[1]][coord[0]] == 0 and not game.is_ko(coord[0], coord[1], color):
-                return coord
-        return None
+            if (
+                coord
+                and coord in allowed_set
+                and coord not in seen
+                and game.board[coord[1]][coord[0]] == 0
+                and not game.is_ko(coord[0], coord[1], color)
+                and game.is_legal_move(coord[0], coord[1], color)
+            ):
+                picked.append(coord)
+                seen.add(coord)
+                if len(picked) >= count:
+                    break
+        if len(picked) < count:
+            for pt in legal_allowed:
+                if pt not in seen:
+                    picked.append(pt)
+                    seen.add(pt)
+                    if len(picked) >= count:
+                        break
+        return picked
 
     async def pick_best_point_in_area(
         self,
@@ -815,34 +903,22 @@ class EngineManager:
         *,
         visits: int = 160,
     ) -> tuple[int, int] | None:
-        legal_allowed = [
-            (x, y)
-            for x, y in allowed_points
-            if 0 <= x < game.size
-            and 0 <= y < game.size
-            and game.board[y][x] == 0
-            and not game.is_ko(x, y, color)
-            and game.is_legal_move(x, y, color)
-        ]
-        if not legal_allowed or not self.ready:
-            return None
-        analysis = await self.analyze_position(
-            game,
-            color=color,
-            visits=max(60, min(int(visits), 800)),
-            time_limit=1.5,
-            include_ownership=False,
-            allow_points=legal_allowed,
-        )
-        allowed_set = set(legal_allowed)
-        for cand in analysis.get("top_moves", []):
-            mv = str(cand.get("move") or "")
-            if not mv or mv.lower() == "pass":
-                continue
-            coord = gtp_to_coord(mv, game.size)
-            if coord and coord in allowed_set and game.board[coord[1]][coord[0]] == 0 and not game.is_ko(coord[0], coord[1], color):
-                return coord
-        return legal_allowed[0]
+        pts = await self.pick_best_points_in_area(game, color, allowed_points, 1, visits=visits)
+        return pts[0] if pts else None
+
+    async def is_move_in_top_k(
+        self,
+        game_before: Any,
+        color: str,
+        coord: tuple[int, int],
+        *,
+        k: int = 3,
+        visits: int = 80,
+    ) -> bool:
+        if not self.ready:
+            return False
+        pts = await self.pick_best_points(game_before, color, max(1, int(k)), visits=visits)
+        return coord in pts
 
     @staticmethod
     def _estimate_solid_territory_offline(game: Any) -> tuple[float, float]:
@@ -909,15 +985,15 @@ class EngineManager:
                 return black_solid, white_solid
         return self._estimate_solid_territory_offline(game)
 
-    async def estimate_side_winrate(
+    async def estimate_side_eval(
         self,
         game: Any,
         color: str,
         *,
         use_fair_komi: bool = True,
-    ) -> float:
+    ) -> tuple[float, float]:
         if not self.ready:
-            return 0.5
+            return 0.5, 0.0
         analysis = await self.analyze_position(
             game,
             color=game.current_player,
@@ -928,7 +1004,20 @@ class EngineManager:
             update_last_analysis=False,
         )
         black_wr = float(analysis.get("winrate", 0.5))
-        return max(0.0, min(1.0, black_wr if color == "B" else 1.0 - black_wr))
+        black_lead = float(analysis.get("score", 0.0))
+        side_wr = max(0.0, min(1.0, black_wr if color == "B" else 1.0 - black_wr))
+        side_lead = black_lead if color == "B" else -black_lead
+        return side_wr, side_lead
+
+    async def estimate_side_winrate(
+        self,
+        game: Any,
+        color: str,
+        *,
+        use_fair_komi: bool = True,
+    ) -> float:
+        wr, _lead = await self.estimate_side_eval(game, color, use_fair_komi=use_fair_komi)
+        return wr
 
     async def raw_eval(self, game: Any) -> tuple[float, float] | None:
         """Return ``(white_win_prob, white_score_lead)`` via a 1-visit network eval."""

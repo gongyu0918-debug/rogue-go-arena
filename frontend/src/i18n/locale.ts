@@ -1,4 +1,4 @@
-import type { CatalogCardConfig, GameState, LocaleCode, StoneColor } from "../contracts/protocol";
+import type { CatalogCardConfig, GameState, LocaleCode, RankedState, RankTierId, StoneColor } from "../contracts/protocol";
 
 export interface LocalePack {
   locale: LocaleCode;
@@ -107,6 +107,8 @@ export function formatRankLabel(locale: LocaleCode, pack: LocalePack | null, ran
   if (kyuMatch) {
     const n = kyuMatch[1];
     switch (locale) {
+      case "zh-CN":
+        return `${n}级`;
       case "zh-TW":
       case "ja-JP":
         return `${n}級`;
@@ -127,6 +129,8 @@ export function formatRankLabel(locale: LocaleCode, pack: LocalePack | null, ran
   if (amMatch) {
     const n = amMatch[1];
     switch (locale) {
+      case "zh-CN":
+        return `业余${n}段`;
       case "zh-TW":
         return `業餘${n}段`;
       case "ja-JP":
@@ -148,6 +152,8 @@ export function formatRankLabel(locale: LocaleCode, pack: LocalePack | null, ran
   if (proMatch) {
     const n = proMatch[1];
     switch (locale) {
+      case "zh-CN":
+        return `职业${n}段`;
       case "zh-TW":
         return `職業${n}段`;
       case "ja-JP":
@@ -461,7 +467,41 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     gameoverStatMoves: "总手数",
     gameoverStatCaptures: "黑/白提子",
     gameoverStatKomi: "最终贴目",
-    gameoverStatCard: "本局卡牌"
+    gameoverStatCard: "本局卡牌",
+    tierBronze: "青铜",
+    tierSilver: "白银",
+    tierGold: "黄金",
+    tierPlatinum: "铂金",
+    tierEmerald: "翡翠",
+    tierDiamond: "钻石",
+    tierMaster: "大师",
+    tierChallenger: "最强王者",
+    rankedModeLabel: "排位模式",
+    rankedToggleOn: "排位赛",
+    rankedToggleOff: "自由对局",
+    rankedPhase1: "阶段 1 · 纯棋力晋升",
+    rankedPhase2: "阶段 2 · 棋力 + 贴目让子",
+    rankedPhase3: "阶段 3 · 棋力 + 贴目 + AI 卡牌",
+    rankedRecord: "{w}胜 {l}负",
+    rankedStreak: "{n}连胜",
+    rankedExtraKomi: "贴目 +{k}",
+    rankedAiCardOn: "AI 抽卡",
+    rankedCurrentOpponent: "当前对手：{rank}",
+    rankedPromoted: "段位晋升！",
+    rankedDemoted: "段位下降",
+    rankedLpLabel: "胜点",
+    rankedMaxTier: "巅峰段位",
+    rankedUnranked: "未定级",
+    cardLevelBadge: "Lv.{n}",
+    cardXpMax: "MAX",
+    cardXpProgress: "{xp}/{next}",
+    cardMatchXp: "+{n} XP",
+    cardLeveledUp: "已升级！",
+    profileHeading: "存档与段位",
+    profileResetBtn: "重置段位与卡牌存档",
+    profileResetConfirm: "确认清空存档？",
+    profileResetDone: "存档已重置",
+    profileCardsUpgraded: "已强化卡牌：{n}"
   },
   "zh-TW": {
     newGame: "新局",
@@ -648,7 +688,41 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     gameoverStatMoves: "總手數",
     gameoverStatCaptures: "黑/白提子",
     gameoverStatKomi: "最終貼目",
-    gameoverStatCard: "本局卡牌"
+    gameoverStatCard: "本局卡牌",
+    tierBronze: "青銅",
+    tierSilver: "白銀",
+    tierGold: "黃金",
+    tierPlatinum: "白金",
+    tierEmerald: "翡翠",
+    tierDiamond: "鑽石",
+    tierMaster: "大師",
+    tierChallenger: "最強王者",
+    rankedModeLabel: "排位模式",
+    rankedToggleOn: "排位賽",
+    rankedToggleOff: "自由對局",
+    rankedPhase1: "階段 1 · 純棋力晉升",
+    rankedPhase2: "階段 2 · 棋力 + 貼目讓子",
+    rankedPhase3: "階段 3 · 棋力 + 貼目 + AI 卡牌",
+    rankedRecord: "{w}勝 {l}負",
+    rankedStreak: "{n}連勝",
+    rankedExtraKomi: "貼目 +{k}",
+    rankedAiCardOn: "AI 抽卡",
+    rankedCurrentOpponent: "當前對手：{rank}",
+    rankedPromoted: "段位晉升！",
+    rankedDemoted: "段位下降",
+    rankedLpLabel: "勝點",
+    rankedMaxTier: "巔峰段位",
+    rankedUnranked: "未定級",
+    cardLevelBadge: "Lv.{n}",
+    cardXpMax: "MAX",
+    cardXpProgress: "{xp}/{next}",
+    cardMatchXp: "+{n} XP",
+    cardLeveledUp: "已升級！",
+    profileHeading: "存檔與段位",
+    profileResetBtn: "重置段位與卡牌存檔",
+    profileResetConfirm: "確認清空存檔？",
+    profileResetDone: "存檔已重置",
+    profileCardsUpgraded: "已強化卡牌：{n}"
   },
   "en-US": {
     newGame: "New Game",
@@ -835,7 +909,41 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     gameoverStatMoves: "Moves",
     gameoverStatCaptures: "Captures",
     gameoverStatKomi: "Final Komi",
-    gameoverStatCard: "Card"
+    gameoverStatCard: "Card",
+    tierBronze: "Bronze",
+    tierSilver: "Silver",
+    tierGold: "Gold",
+    tierPlatinum: "Platinum",
+    tierEmerald: "Emerald",
+    tierDiamond: "Diamond",
+    tierMaster: "Master",
+    tierChallenger: "Challenger",
+    rankedModeLabel: "Ladder Mode",
+    rankedToggleOn: "Ranked",
+    rankedToggleOff: "Free Play",
+    rankedPhase1: "Phase 1 · Pure AI Rank",
+    rankedPhase2: "Phase 2 · AI Rank + Komi",
+    rankedPhase3: "Phase 3 · Rank + Komi + AI Card",
+    rankedRecord: "{w}W {l}L",
+    rankedStreak: "{n} Streak",
+    rankedExtraKomi: "Komi +{k}",
+    rankedAiCardOn: "AI Card",
+    rankedCurrentOpponent: "Opponent: {rank}",
+    rankedPromoted: "Promoted!",
+    rankedDemoted: "Demoted",
+    rankedLpLabel: "LP",
+    rankedMaxTier: "Apex Tier",
+    rankedUnranked: "Unranked",
+    cardLevelBadge: "Lv.{n}",
+    cardXpMax: "MAX",
+    cardXpProgress: "{xp}/{next}",
+    cardMatchXp: "+{n} XP",
+    cardLeveledUp: "LEVEL UP!",
+    profileHeading: "Rank & Card Save",
+    profileResetBtn: "Reset Rank & Card Save",
+    profileResetConfirm: "Confirm Reset?",
+    profileResetDone: "Save reset",
+    profileCardsUpgraded: "Upgraded cards: {n}"
   },
   "ja-JP": {
     newGame: "新規",
@@ -1022,7 +1130,41 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     gameoverStatMoves: "総手数",
     gameoverStatCaptures: "アゲハマ",
     gameoverStatKomi: "最終コミ",
-    gameoverStatCard: "カード"
+    gameoverStatCard: "カード",
+    tierBronze: "ブロンズ",
+    tierSilver: "シルバー",
+    tierGold: "ゴールド",
+    tierPlatinum: "プラチナ",
+    tierEmerald: "エメラルド",
+    tierDiamond: "ダイヤモンド",
+    tierMaster: "マスター",
+    tierChallenger: "チャレンジャー",
+    rankedModeLabel: "ランクモード",
+    rankedToggleOn: "ランク戦",
+    rankedToggleOff: "フリー対局",
+    rankedPhase1: "第1段階 · AI棋力のみ",
+    rankedPhase2: "第2段階 · AI棋力 + コミ",
+    rankedPhase3: "第3段階 · 棋力 + コミ + AIカード",
+    rankedRecord: "{w}勝 {l}敗",
+    rankedStreak: "{n}連勝",
+    rankedExtraKomi: "コミ +{k}",
+    rankedAiCardOn: "AIカード",
+    rankedCurrentOpponent: "対戦AI: {rank}",
+    rankedPromoted: "昇格！",
+    rankedDemoted: "降格",
+    rankedLpLabel: "LP",
+    rankedMaxTier: "最高ランク",
+    rankedUnranked: "未設定",
+    cardLevelBadge: "Lv.{n}",
+    cardXpMax: "MAX",
+    cardXpProgress: "{xp}/{next}",
+    cardMatchXp: "+{n} XP",
+    cardLeveledUp: "レベルアップ！",
+    profileHeading: "セーブとランク",
+    profileResetBtn: "ランク・カード記録を初期化",
+    profileResetConfirm: "本当に初期化？",
+    profileResetDone: "初期化しました",
+    profileCardsUpgraded: "強化済みカード: {n}"
   },
   "ko-KR": {
     newGame: "새 대국",
@@ -1209,7 +1351,41 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     gameoverStatMoves: "총 수순",
     gameoverStatCaptures: "사석",
     gameoverStatKomi: "최종 덤",
-    gameoverStatCard: "카드"
+    gameoverStatCard: "카드",
+    tierBronze: "브론즈",
+    tierSilver: "실버",
+    tierGold: "골드",
+    tierPlatinum: "플래티넘",
+    tierEmerald: "에메랄드",
+    tierDiamond: "다이아몬드",
+    tierMaster: "마스터",
+    tierChallenger: "챌린저",
+    rankedModeLabel: "랭크 모드",
+    rankedToggleOn: "랭크전",
+    rankedToggleOff: "자유 대국",
+    rankedPhase1: "1단계 · 순수 기력 상승",
+    rankedPhase2: "2단계 · 기력 + 덤 핸디캡",
+    rankedPhase3: "3단계 · 기력 + 덤 + AI 카드",
+    rankedRecord: "{w}승 {l}패",
+    rankedStreak: "{n}연승",
+    rankedExtraKomi: "덤 +{k}",
+    rankedAiCardOn: "AI 카드",
+    rankedCurrentOpponent: "상대 AI: {rank}",
+    rankedPromoted: "승급!",
+    rankedDemoted: "강등",
+    rankedLpLabel: "LP",
+    rankedMaxTier: "최고 티어",
+    rankedUnranked: "언랭크",
+    cardLevelBadge: "Lv.{n}",
+    cardXpMax: "MAX",
+    cardXpProgress: "{xp}/{next}",
+    cardMatchXp: "+{n} XP",
+    cardLeveledUp: "레벨 업!",
+    profileHeading: "저장 및 랭크",
+    profileResetBtn: "랭크·카드 기록 초기화",
+    profileResetConfirm: "초기화할까요?",
+    profileResetDone: "초기화 완료",
+    profileCardsUpgraded: "강화된 카드: {n}"
   },
   "fr-FR": {
     newGame: "Nouveau",
@@ -1396,7 +1572,41 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     gameoverStatMoves: "Coups",
     gameoverStatCaptures: "Captures",
     gameoverStatKomi: "Komi final",
-    gameoverStatCard: "Carte"
+    gameoverStatCard: "Carte",
+    tierBronze: "Bronze",
+    tierSilver: "Argent",
+    tierGold: "Or",
+    tierPlatinum: "Platine",
+    tierEmerald: "Émeraude",
+    tierDiamond: "Diamant",
+    tierMaster: "Maître",
+    tierChallenger: "Challenger",
+    rankedModeLabel: "Mode classé",
+    rankedToggleOn: "Classé",
+    rankedToggleOff: "Libre",
+    rankedPhase1: "Phase 1 · Niveau IA pur",
+    rankedPhase2: "Phase 2 · Niveau IA + Komi",
+    rankedPhase3: "Phase 3 · Niveau + Komi + Carte IA",
+    rankedRecord: "{w}V {l}D",
+    rankedStreak: "{n} série",
+    rankedExtraKomi: "Komi +{k}",
+    rankedAiCardOn: "Carte IA",
+    rankedCurrentOpponent: "Adversaire : {rank}",
+    rankedPromoted: "Promotion !",
+    rankedDemoted: "Rétrogradé",
+    rankedLpLabel: "PL",
+    rankedMaxTier: "Rang ultime",
+    rankedUnranked: "Non classé",
+    cardLevelBadge: "Niv.{n}",
+    cardXpMax: "MAX",
+    cardXpProgress: "{xp}/{next}",
+    cardMatchXp: "+{n} XP",
+    cardLeveledUp: "NIVEAU +1 !",
+    profileHeading: "Sauvegarde et rang",
+    profileResetBtn: "Réinitialiser rang et cartes",
+    profileResetConfirm: "Confirmer ?",
+    profileResetDone: "Réinitialisé",
+    profileCardsUpgraded: "Cartes améliorées : {n}"
   },
   "de-DE": {
     newGame: "Neu",
@@ -1583,7 +1793,41 @@ const UI_LABELS: Record<LocaleCode, Record<string, string>> = {
     gameoverStatMoves: "Züge",
     gameoverStatCaptures: "Gefangene",
     gameoverStatKomi: "End-Komi",
-    gameoverStatCard: "Karte"
+    gameoverStatCard: "Karte",
+    tierBronze: "Bronze",
+    tierSilver: "Silber",
+    tierGold: "Gold",
+    tierPlatinum: "Platin",
+    tierEmerald: "Smaragd",
+    tierDiamond: "Diamant",
+    tierMaster: "Meister",
+    tierChallenger: "Challenger",
+    rankedModeLabel: "Ranglistenmodus",
+    rankedToggleOn: "Rangliste",
+    rankedToggleOff: "Freies Spiel",
+    rankedPhase1: "Phase 1 · Nur KI-Stärke",
+    rankedPhase2: "Phase 2 · KI-Stärke + Komi",
+    rankedPhase3: "Phase 3 · Stärke + Komi + KI-Karte",
+    rankedRecord: "{w}S {l}N",
+    rankedStreak: "{n} Serie",
+    rankedExtraKomi: "Komi +{k}",
+    rankedAiCardOn: "KI-Karte",
+    rankedCurrentOpponent: "Gegner: {rank}",
+    rankedPromoted: "Aufstieg!",
+    rankedDemoted: "Abstieg",
+    rankedLpLabel: "LP",
+    rankedMaxTier: "Spitzenrang",
+    rankedUnranked: "Ohne Rang",
+    cardLevelBadge: "Lv.{n}",
+    cardXpMax: "MAX",
+    cardXpProgress: "{xp}/{next}",
+    cardMatchXp: "+{n} XP",
+    cardLeveledUp: "LEVEL UP!",
+    profileHeading: "Spielstand & Rang",
+    profileResetBtn: "Rang & Karten zurücksetzen",
+    profileResetConfirm: "Wirklich löschen?",
+    profileResetDone: "Zurückgesetzt",
+    profileCardsUpgraded: "Aufgewertete Karten: {n}"
   }
 };
 
@@ -1712,4 +1956,174 @@ export function formatGameOverReason(locale: LocaleCode, reason?: string): strin
   if (reason === "ai_resign") return uiLabel(locale, "reasonAiResign");
   if (reason === "timeout") return uiLabel(locale, "reasonTimeout");
   return "";
+}
+
+const TIER_KEY_MAP: Record<RankTierId, string> = {
+  bronze: "tierBronze",
+  silver: "tierSilver",
+  gold: "tierGold",
+  platinum: "tierPlatinum",
+  emerald: "tierEmerald",
+  diamond: "tierDiamond",
+  master: "tierMaster",
+  challenger: "tierChallenger"
+};
+
+export const TIER_IDS_BY_INDEX: RankTierId[] = [
+  "bronze",
+  "silver",
+  "gold",
+  "platinum",
+  "emerald",
+  "diamond",
+  "master",
+  "challenger"
+];
+
+export function divisionRoman(division: number): string {
+  if (division === 4) return "IV";
+  if (division === 3) return "III";
+  if (division === 2) return "II";
+  return "I";
+}
+
+export function formatTierName(locale: LocaleCode, tierId: RankTierId, roman?: string): string {
+  const base = uiLabel(locale, TIER_KEY_MAP[tierId] ?? "tierBronze");
+  return roman ? `${base} ${roman}` : base;
+}
+
+export function formatRankedPhaseHint(locale: LocaleCode, rank: RankedState): string {
+  if (rank.phase === 3) return uiLabel(locale, "rankedPhase3");
+  if (rank.phase === 2) return uiLabel(locale, "rankedPhase2");
+  return uiLabel(locale, "rankedPhase1");
+}
+
+function clampCardLv(level: number): number {
+  return Math.max(1, Math.min(5, Math.round(level || 1)));
+}
+
+function pickLv<T>(arr: [T, T, T, T, T], level: number): T {
+  return arr[clampCardLv(level) - 1];
+}
+
+export function formatCardLevelBonus(locale: LocaleCode, cardId: string, level: number): string {
+  const lv = clampCardLv(level);
+  const zh = locale === "zh-CN" || locale === "zh-TW";
+  const ja = locale === "ja-JP";
+  const ko = locale === "ko-KR";
+  const stonesUnit = zh ? "子" : ja ? "子" : ko ? "개" : "";
+  const ptsUnit = zh ? "点" : ja ? "点" : ko ? "곳" : " pts";
+  const usesUnit = zh ? "次" : ja ? "回" : ko ? "회" : "x";
+  const turnsUnit = zh ? "手" : ja ? "手" : ko ? "수" : "t";
+
+  switch (cardId) {
+    case "opening_vanguard": {
+      const o = pickLv([1, 1, 2, 2, 3], lv);
+      const m = pickLv([0, 1, 0, 1, 0], lv);
+      return m > 0
+        ? zh ? `5手+${o} · 24手+${m}` : ja ? `5手+${o}・24手+${m}` : ko ? `5수+${o}·24수+${m}` : `M5 +${o} · M24 +${m}`
+        : zh ? `5手 +${o}子` : ja ? `5手 +${o}子` : ko ? `5수 +${o}개` : `M5 +${o}`;
+    }
+    case "grand_opening": {
+      const o = pickLv([1, 1, 2, 2, 3], lv);
+      const m = pickLv([0, 1, 0, 1, 0], lv);
+      return m > 0
+        ? zh ? `6手+${o} · 20手+${m}` : ja ? `6手+${o}・20手+${m}` : ko ? `6수+${o}·20수+${m}` : `M6 +${o} · M20 +${m}`
+        : zh ? `6手 +${o}子` : ja ? `6手 +${o}子` : ko ? `6수 +${o}개` : `M6 +${o}`;
+    }
+    case "sanrensei": {
+      const b = pickLv([1, 2, 2, 3, 3], lv);
+      const d = pickLv([0, 0, 1, 0, 0], lv);
+      return d > 0 ? `+${b}${stonesUnit} (+${d}@12)` : `+${b}${stonesUnit || " stn"}`;
+    }
+    case "corner_enclosure": {
+      const c = pickLv([1, 1, 2, 2, 3], lv);
+      const d = pickLv([4, 3, 3, 3, 2], lv);
+      return zh ? `${c}角 · ${d}手` : ja ? `${c}隅・${d}手` : ko ? `${c}귀·${d}수` : `${c}c · ${d}t`;
+    }
+    case "joseki_ocd": {
+      const t = pickLv([4, 5, 6, 6, 7], lv);
+      const h = pickLv([3, 3, 4, 3, 4], lv);
+      return `${h}/${t}`;
+    }
+    case "master_resonance": {
+      const h = pickLv([4, 4, 3, 3, 3], lv);
+      const m = pickLv([2, 3, 3, 4, 5], lv);
+      return `${h}→+${m}${usesUnit}`;
+    }
+    case "territory_focus":
+    case "influence_focus": {
+      const mv = pickLv([20, 18, 16, 14, 12], lv);
+      const s = pickLv([1, 2, 2, 3, 3], lv);
+      return zh ? `${mv}手 +${s}子` : ja ? `${mv}手 +${s}子` : ko ? `${mv}수 +${s}개` : `M${mv} +${s}`;
+    }
+    case "corner_helper": {
+      const req = pickLv([4, 4, 3, 3, 3], lv);
+      const maxC = pickLv([2, 3, 3, 4, 4], lv);
+      return `${req}→${maxC}c`;
+    }
+    case "sprout":
+    case "foolish_wisdom":
+    case "capture_chain":
+    case "five_in_row":
+      return `≤${pickLv([2, 3, 3, 4, 5], lv)}${usesUnit}`;
+    case "iron_wall":
+    case "momentum": {
+      const st = pickLv([4, 4, 3, 3, 3], lv);
+      const mx = pickLv([2, 3, 3, 4, 5], lv);
+      return `${st}→${mx}${usesUnit}`;
+    }
+    case "erosion":
+      return `≤${pickLv([2, 3, 4, 5, 6], lv)}${usesUnit}`;
+    case "capture_foul":
+      return `÷${pickLv([5, 4, 4, 3, 3], lv)}`;
+    case "sansan_trap": {
+      const mx = pickLv([2, 3, 4, 4, 4], lv);
+      const s = pickLv([1, 1, 1, 1, 2], lv);
+      return `+${s} · ≤${mx}${usesUnit}`;
+    }
+    case "lethal_trap": {
+      const s = pickLv([1, 2, 2, 3, 3], lv);
+      const area = lv >= 4 ? "3×3" : "1×1";
+      return `${area} · +${s}${stonesUnit}`;
+    }
+    case "god_hand":
+      return `+${pickLv([1, 2, 2, 3, 3], lv)}${stonesUnit || " stn"}`;
+    case "last_stand": {
+      const th = pickLv([24, 27, 30, 33, 36], lv);
+      const sp = pickLv([1, 1, 2, 2, 3], lv);
+      return `<${th}% · +${sp}`;
+    }
+    case "seal":
+      return `🚫 ${pickLv([3, 4, 5, 6, 8], lv)}${ptsUnit}`;
+    case "blackhole":
+      return `🚫 ${pickLv([9, 13, 17, 21, 25], lv)}${ptsUnit}`;
+    case "golden_corner":
+      return `🚫 ${pickLv([9, 16, 20, 25, 30], lv)}${ptsUnit}`;
+    case "fog": {
+      const mv = pickLv([8, 11, 14, 16, 20], lv);
+      const p = pickLv([1, 2, 3, 4, 5], lv);
+      const side = lv >= 4 ? "5×5" : "3×3";
+      return `${side}/${mv}${turnsUnit} · ${p}${ptsUnit}`;
+    }
+    case "mirror":
+      return `${pickLv([12, 18, 24, 30, 38], lv)}%`;
+    case "slip":
+      return `${pickLv([10, 15, 20, 26, 32], lv)}%`;
+    case "dice":
+      return `${pickLv([5, 8, 11, 15, 20], lv)}%`;
+    case "shadow":
+      return `${pickLv([14, 20, 26, 34, 42], lv)}%`;
+    case "no_regret":
+      return `${pickLv([6, 9, 12, 16, 22], lv)}%`;
+    case "twin":
+      return `${pickLv([1, 1, 2, 2, 3], lv)}${usesUnit}`;
+    case "puppet":
+    case "exchange":
+      return `${pickLv([1, 2, 2, 3, 3], lv)}${usesUnit}`;
+    case "coach_mode":
+      return `${pickLv([6, 8, 10, 12, 14], lv)}+${pickLv([3, 4, 4, 5, 6], lv)}${turnsUnit}`;
+    default:
+      return `Lv.${lv}`;
+  }
 }

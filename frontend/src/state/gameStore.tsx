@@ -11,11 +11,13 @@ import {
 import {
   fetchCardConfig,
   fetchGpu,
+  fetchProfile,
   fetchRanks,
   fetchStatus,
   GameSocket,
   postControlAction,
   postIdleTimeout,
+  resetProfile,
   type SocketStatus
 } from "../api/client";
 import { playCaptureClink, playGameOverSound, playStoneSound } from "../audio/stoneSound";
@@ -29,6 +31,7 @@ import type {
   BoardTheme,
   CardImpactPayload,
   CardOfferItem,
+  CardProgress,
   CatalogCardConfig,
   GameState,
   GpuInfo,
@@ -36,7 +39,9 @@ import type {
   LocaleCode,
   NewGameOptions,
   OwnershipStyle,
+  PlayerProfile,
   RankOption,
+  RankUpdate,
   RecentStoneFx,
   ServerStatus,
   StoneColor,
@@ -124,6 +129,9 @@ export interface GameContextValue {
   ranks: RankOption[];
   catalogCards: Record<string, CatalogCardConfig>;
   disabledCardIds: string[];
+  profile: PlayerProfile | null;
+  refreshProfile: () => Promise<void>;
+  resetPlayerProfile: () => Promise<void>;
   localePack: LocalePack | null;
   settings: UiSettings;
   updateSettings: (patch: Partial<UiSettings>) => void;
@@ -155,7 +163,13 @@ export interface GameContextValue {
   events: EventEntry[];
   toasts: EventEntry[];
   dismissToast: (id: number) => void;
-  gameOverInfo: { winner: StoneColor | "draw"; score?: string | null; reason?: string } | null;
+  gameOverInfo: {
+    winner: StoneColor | "draw";
+    score?: string | null;
+    reason?: string;
+    rank_update?: RankUpdate;
+    card_progress?: CardProgress;
+  } | null;
   lastNewGameOpts: NewGameOptions;
 
   // Review / SGF
@@ -310,6 +324,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [ranks, setRanks] = useState<RankOption[]>([]);
   const [catalogCards, setCatalogCards] = useState<Record<string, CatalogCardConfig>>({});
   const [disabledCardIds, setDisabledCardIds] = useState<string[]>([]);
+  const [profile, setProfile] = useState<PlayerProfile | null>(null);
   const [socketStatus, setSocketStatus] = useState<SocketStatus>("connecting");
   const [gameId] = useState<string>(getOrCreateGameId);
 
@@ -345,6 +360,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     winner: StoneColor | "draw";
     score?: string | null;
     reason?: string;
+    rank_update?: RankUpdate;
+    card_progress?: CardProgress;
   } | null>(null);
 
   const [importedSgf, setImportedSgf] = useState<{
@@ -368,6 +385,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     handicap: 0,
     rules: "chinese",
     ai_rogue: false,
+    ranked: true,
     twoPlayerRogue: true,
     ai_style: "balanced",
     ai_level_black: "standard",
@@ -485,8 +503,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const refreshProfile = useCallback(async () => {
+    try {
+      const p = await fetchProfile();
+      setProfile(p);
+    } catch {
+      // ignore transient fetch errors
+    }
+  }, []);
+
+  const resetPlayerProfile = useCallback(async () => {
+    const p = await resetProfile();
+    setProfile(p);
+  }, []);
+
   useEffect(() => {
     void refreshStatus();
+    void refreshProfile();
     void fetchGpu().then(setGpu).catch(() => undefined);
     void fetchRanks()
       .then((res) => setRanks(res.ranks))
@@ -497,7 +530,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setDisabledCardIds(res.config?.offers?.rogue_disabled ?? []);
       })
       .catch(() => undefined);
-  }, [refreshStatus]);
+  }, [refreshProfile, refreshStatus]);
 
   useEffect(() => {
     if (!status || status.no_katago || status.katago_ready) return;
@@ -534,7 +567,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           setRecentStoneFx(null);
           if (msg.rogue_waiting_seal) {
             setTargetingMode("seal");
-            setSealRemaining(Math.max(1, 4 - (msg.rogue_seal_points?.length ?? 0)));
+            setSealRemaining(Math.max(1, (msg.rogue_seal_required ?? 3) - (msg.rogue_seal_points?.length ?? 0)));
           } else if (msg.rogue_waiting_trap) {
             setTargetingMode("trap");
             setSealRemaining(0);
@@ -614,6 +647,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
             setTargetingMode("trap");
           }
           setGame(msg);
+          if (msg.rogue_card_progress) {
+            const cp = msg.rogue_card_progress;
+            setProfile((prev) =>
+              prev ? { ...prev, cards: { ...prev.cards, [cp.card_id]: cp } } : prev
+            );
+          }
           setPendingPoint(null);
           awaitingServerMoveRef.current = false;
           setAwaitingServerMove(false);
@@ -632,6 +671,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
         case "rogue_card_selected": {
           setPendingOffer(null);
           setGame(msg);
+          if (msg.rogue_card_progress) {
+            const cp = msg.rogue_card_progress;
+            setProfile((prev) =>
+              prev ? { ...prev, cards: { ...prev.cards, [cp.card_id]: cp } } : prev
+            );
+          }
           setInitialKomi(msg.komi);
           setKomiShiftFx(null);
           if (msg.card_id) {
@@ -646,7 +691,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           }
           if (msg.waiting_seal) {
             setTargetingMode("seal");
-            setSealRemaining(msg.rogue_seal_required ?? 4);
+            setSealRemaining(msg.rogue_seal_required ?? 3);
           } else if (msg.waiting_trap) {
             setTargetingMode("trap");
             setSealRemaining(0);
@@ -755,6 +800,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
         case "card_impact": {
           setLastImpact(msg);
           setImpactPopup(msg);
+          if (msg.card_progress) {
+            const cp = msg.card_progress;
+            setProfile((prev) =>
+              prev ? { ...prev, cards: { ...prev.cards, [cp.card_id]: cp } } : prev
+            );
+            setGame((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    rogue_evolution: msg.evolution ?? prev.rogue_evolution,
+                    rogue_card_progress: cp,
+                    rogue_card_levels: { ...(prev.rogue_card_levels ?? {}), [cp.card_id]: cp.level }
+                  }
+                : prev
+            );
+          }
           if (impactPopupTimerRef.current !== null) {
             window.clearTimeout(impactPopupTimerRef.current);
           }
@@ -766,6 +827,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
         case "card_evolved": {
           setEvolvedBanner({ card_id: msg.card_id, level: msg.level });
+          void refreshProfile();
           if (evolvedTimerRef.current !== null) {
             window.clearTimeout(evolvedTimerRef.current);
           }
@@ -797,7 +859,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
             playGameOverSound(outcome);
           }
           setGame((prev) => (prev ? { ...prev, game_over: true, winner: msg.winner } : prev));
-          setGameOverInfo({ winner: msg.winner, score: msg.score, reason: msg.reason });
+          if (msg.rank_update) {
+            setProfile((prev) => (prev ? { ...prev, rank: msg.rank_update!.after } : prev));
+          }
+          if (msg.card_progress) {
+            const cp = msg.card_progress;
+            setProfile((prev) =>
+              prev ? { ...prev, cards: { ...prev.cards, [cp.card_id]: cp } } : prev
+            );
+          }
+          void refreshProfile();
+          setGameOverInfo({
+            winner: msg.winner,
+            score: msg.score,
+            reason: msg.reason,
+            rank_update: msg.rank_update,
+            card_progress: msg.card_progress
+          });
           break;
         }
         case "engine_not_ready": {
@@ -861,7 +939,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       sock.close();
       socketRef.current = null;
     };
-  }, [gameId, pushEvent, showCardBanner]);
+  }, [gameId, pushEvent, refreshProfile, showCardBanner]);
 
   // QuickThink prompt reporting & countdown ticker
   useEffect(() => {
@@ -976,7 +1054,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         opts.mode === "rogue" ||
         opts.mode === "challenge" ||
         (opts.mode === "two_player" && Boolean(opts.twoPlayerRogue ?? true)),
-      ai_rogue: opts.mode === "rogue" ? opts.ai_rogue : false,
+      ranked: opts.mode === "rogue" ? Boolean(opts.ranked ?? true) : false,
+      ai_rogue: opts.mode === "rogue" && !(opts.ranked ?? true) ? opts.ai_rogue : false,
       challenge_beta: opts.mode === "challenge",
       ai_style: opts.ai_style,
       ai_level_black: opts.ai_level_black,
@@ -1330,6 +1409,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
     ranks,
     catalogCards,
     disabledCardIds,
+    profile,
+    refreshProfile,
+    resetPlayerProfile,
     localePack,
     settings,
     updateSettings,

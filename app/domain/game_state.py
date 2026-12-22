@@ -38,6 +38,7 @@ class GoGame:
         self.rogue_offer_cards: list[str] = []
         self.rogue_uses: dict[str, int] = {}     # card_id → remaining uses
         self.rogue_seal_points: list[tuple] = []  # forbidden (x,y) for AI
+        self.rogue_seal_required: int = gameplay_config.ROGUE_SEAL_POINT_COUNT
         self.rogue_waiting_seal: bool = False      # waiting for seal point input
         self.rogue_waiting_trap: bool = False
         self.rogue_trap_point: tuple[int, int] | None = None
@@ -63,7 +64,20 @@ class GoGame:
         self.rogue_erosion_triggers: dict[str, int] = {"B": 0, "W": 0}
         self.rogue_foolish_triggers: dict[str, int] = {"B": 0, "W": 0}
         self.rogue_opening_balance_checked: bool = False
+        self.rogue_opening_vanguard_done: bool = False
+        self.rogue_opening_vanguard_mid_done: bool = False
+        self.rogue_grand_opening_done: bool = False
+        self.rogue_grand_opening_mid_done: bool = False
+        self.rogue_sanrensei_delayed_done: bool = False
+        self.rogue_master_resonance_hits: dict[str, int] = {"B": 0, "W": 0}
+        self.rogue_master_resonance_triggers: dict[str, int] = {"B": 0, "W": 0}
+        self.rogue_sprout_triggers: dict[str, int] = {"B": 0, "W": 0}
+        self.rogue_sansan_trap_triggers: int = 0
+        self.rogue_fog_xp_granted: int = 0
+        self.rogue_zone_xp_granted: bool = False
+        self.rogue_pre_move_top_moves: list[tuple[int, int]] = []
         self.rogue_komoku_opening: dict[str, dict | None] = {"B": None, "W": None}
+        self.rogue_komoku_openings: dict[str, list[dict]] = {"B": [], "W": []}
         self.rogue_komoku_done: dict[str, bool] = {"B": False, "W": False}
         self.rogue_last_stand_done: dict[str, bool] = {"B": False, "W": False}
         self.rogue_capture_foul_progress: dict[str, int] = {"B": 0, "W": 0}
@@ -89,9 +103,19 @@ class GoGame:
         # Streak combo cards, keyed "<card_id>:<color>".
         self.rogue_streaks: dict[str, int] = {}
         self.rogue_streak_triggers: dict[str, int] = {}
-        # Card evolution: impactful triggers charge the player's card.
+        # Card evolution: persistent per-card progress snapshot for this match.
         self.rogue_evolution_charge: int = 0
         self.rogue_evolution_level: int = 1
+        self.rogue_card_levels: dict[str, int] = {}
+        self.rogue_card_progress: dict | None = None
+        self.rogue_match_xp_gained: int = 0
+        self.rogue_match_start_level: int = 1
+        # Ranked Rogue ladder metadata (Bronze IV → Challenger I).
+        self.ranked_rogue: bool = False
+        self.ranked_tier_index: int = 0
+        self.ranked_division: int = 4
+        self.ranked_extra_komi: float = 0.0
+        self.ranked_settled: bool = False
         # 让子棋任务: player passes 2 turns, then gets bonus turns
         self.rogue_handicap_passes: int = 0       # passes completed
         self.rogue_handicap_active: bool = False   # task completed, bonus active
@@ -324,6 +348,7 @@ class GoGame:
             "rogue_card": self.rogue_card,
             "rogue_uses": self.rogue_uses,
             "rogue_seal_points": [[x, y] for x, y in self.rogue_seal_points],
+            "rogue_seal_required": self.rogue_seal_required,
             "rogue_waiting_seal": self.rogue_waiting_seal,
             "rogue_waiting_trap": self.rogue_waiting_trap,
             "rogue_trap_point": list(self.rogue_trap_point) if self.rogue_trap_point else None,
@@ -342,6 +367,12 @@ class GoGame:
             "rogue_quickthink_stage": self.rogue_quickthink_stage,
             "rogue_methodical_remaining": self.rogue_methodical_remaining,
             "rogue_evolution": evolution_state(self),
+            "rogue_card_levels": dict(getattr(self, "rogue_card_levels", {}) or {}),
+            "rogue_card_progress": dict(self.rogue_card_progress) if getattr(self, "rogue_card_progress", None) else None,
+            "ranked_rogue": bool(getattr(self, "ranked_rogue", False)),
+            "ranked_tier_index": int(getattr(self, "ranked_tier_index", 0) or 0),
+            "ranked_division": int(getattr(self, "ranked_division", 4) or 4),
+            "ranked_extra_komi": float(getattr(self, "ranked_extra_komi", 0.0) or 0.0),
             "rogue_streaks": {
                 key.split(":")[0]: value
                 for key, value in self.rogue_streaks.items()

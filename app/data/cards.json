@@ -54,22 +54,22 @@
           "de-DE": "Würfelwurf"
         },
         "desc": {
-          "zh-CN": "AI 每手有 6% 概率直接虚手。",
-          "en-US": "Each AI move has a 6% chance of becoming a pass.",
-          "ja-JP": "AIの各手は6%の確率でパスになります。",
-          "ko-KR": "AI가 매 수 6% 확률로 바로 패스합니다.",
-          "zh-TW": "AI 每手有 6% 機率直接虛手。",
-          "fr-FR": "Chaque coup de l'IA a 6 % de chances de devenir une passe.",
-          "de-DE": "Jeder KI-Zug hat eine Chance von 6 %, zu einem Pass zu werden."
+          "zh-CN": "AI 每手有 5% 概率直接虚手（随升级提升概率：5%→8%→11%→15%→20%）。",
+          "zh-TW": "AI 每手有 5% 機率直接虛手（隨升級提升機率：5%→8%→11%→15%→20%）。",
+          "en-US": "5% chance each AI move becomes a pass (scales with level: 5%→8%→11%→15%→20%).",
+          "ja-JP": "AIの各手は5%の確率でパス（Lvで5%→8%→11%→15%→20%）。",
+          "ko-KR": "AI 매 수 5% 확률로 패스 (Lv 5%→8%→11%→15%→20%).",
+          "fr-FR": "5 % de chances que l'IA passe son tour (évolue : 5→8→11→15→20 %).",
+          "de-DE": "5 % Chance, dass die KI passt (skaliert: 5→8→11→15→20 %)."
         },
         "summary": {
-          "zh-CN": "AI 每一手有 6% 概率变成虚手。",
-          "en-US": "Each AI move has a 6% chance to become a pass.",
-          "ja-JP": "AIの着手は毎回6%の確率でパスになります。",
-          "ko-KR": "AI의 매 수가 6% 확률로 패스가 돼요.",
-          "zh-TW": "AI 每一手有 6% 機率變成虛手。",
-          "fr-FR": "Chaque coup de l'IA a 6 % de chances de devenir une passe.",
-          "de-DE": "Jeder KI-Zug wird mit 6 % Wahrscheinlichkeit zum Passen."
+          "zh-CN": "AI 有概率虚手（升级 5%→20%）。",
+          "zh-TW": "AI 有機率虛手（升級 5%→20%）。",
+          "en-US": "AI chance to pass (scales 5%→20%).",
+          "ja-JP": "AIがパスする確率（5%→20%）。",
+          "ko-KR": "AI 패스 확률 (5%→20%).",
+          "fr-FR": "Chance que l'IA passe (5→20 %).",
+          "de-DE": "KI-Passchance (5→20 %)."
         },
         "icon": "🎉",
         "value_points": 80.0
@@ -85,22 +85,22 @@
           "de-DE": "Erosion"
         },
         "desc": {
-          "zh-CN": "每次提子后，侵蚀紧邻被提位置的一颗周边敌子——优先将其直接同化为己棋，若同化后不合法则直接拔除（每局最多 5 次）。",
-          "zh-TW": "每次提子後，侵蝕緊鄰被提位置的一顆周邊敵子——優先將其直接同化為己棋，若同化後不合法則直接拔除（每局最多 5 次）。",
-          "en-US": "Each time you capture, corrode 1 nearby enemy stone beside the captured point — converting it into your stone when legal, or dissolving it away (up to 5 times per game).",
-          "ja-JP": "石を取るたび、取られた位置のすぐ隣にある相手石1子を侵食します。合法なら自分の石に同化し、そうでなければ盤上から消去します（1局最大5回）。",
-          "ko-KR": "돌을 따낼 때마다 따낸 자리 바로 옆의 상대 돌 1개를 침식해 합법이면 내 돌로 동화시키고, 아니면 반상에서 제거합니다 (판당 최대 5회).",
-          "fr-FR": "Chaque capture corrode 1 pierre ennemie adjacente à la prise : elle se convertit en votre pierre si légal, sinon disparaît (5 fois max par partie).",
-          "de-DE": "Jeder Fang zerfrisst 1 nahen gegnerischen Stein daneben: Er wird legal zu deinem Stein bekehrt oder aufgelöst (max. 5-mal pro Partie)."
+          "zh-CN": "每次提子后，侵蚀紧邻被提位置的一颗敌子（优先同化为己棋，否则拔除；随升级提高上限 2→6 次）。",
+          "zh-TW": "每次提子後，侵蝕緊鄰被提位置的一顆敵子（優先同化為己棋，否則拔除；隨升級提高上限 2→6 次）。",
+          "en-US": "After each capture, corrode 1 adjacent enemy stone — convert it to yours when legal, or dissolve it (scales 2→6 times per game).",
+          "ja-JP": "石を取るたび、隣接する敵石1子を侵食します（合法なら同化、不可なら消去。Lvで2→6回）。",
+          "ko-KR": "따낼 때마다 옆 상대 돌 1개를 침식합니다 (합법 시 동화, 불가 시 제거. Lv 2→6회).",
+          "fr-FR": "Après chaque capture, corrode 1 pierre ennemie voisine : conversion si légal, sinon dissolution (2→6 fois par partie).",
+          "de-DE": "Nach jedem Fang zerfrisst du 1 Nachbarstein: Bekehrung wenn legal, sonst Auflösung (2→6-mal pro Partie)."
         },
         "summary": {
-          "zh-CN": "提子后同化或拔除 1 颗周边敌子（限 5 次）。",
-          "zh-TW": "提子後同化或拔除 1 顆周邊敵子（限 5 次）。",
-          "en-US": "Captures convert or dissolve 1 adjacent enemy stone (up to 5x).",
-          "ja-JP": "石を取ると隣の相手石1子を同化・消去（最大5回）。",
-          "ko-KR": "따낼 때마다 옆 상대 돌 1개 동화 또는 제거 (최대 5회).",
-          "fr-FR": "Vos captures convertissent ou dissolvent 1 pierre voisine (max 5x).",
-          "de-DE": "Fänge bekehren oder lösen 1 Nachbarstein auf (max. 5x)."
+          "zh-CN": "提子后同化或拔除 1 颗邻近敌子（2→6 次）。",
+          "zh-TW": "提子後同化或拔除 1 顆鄰近敵子（2→6 次）。",
+          "en-US": "Captures convert/dissolve 1 neighbor (2→6x).",
+          "ja-JP": "提子で隣の敵石1子を同化・消去（2→6回）。",
+          "ko-KR": "따내면 옆 상대 돌 1개 동화·제거 (2→6회).",
+          "fr-FR": "Capture : convertit/dissout 1 voisine (2→6x).",
+          "de-DE": "Fang: bekehrt/löst 1 Nachbarstein (2→6x)."
         },
         "icon": "🌑",
         "value_points": 14.0,
@@ -117,22 +117,22 @@
           "de-DE": "Marionette"
         },
         "desc": {
-          "zh-CN": "先选定 AI 下一手的落点；你先正常落子，随后 AI 会被迫下在那里（每局限 2 次）",
-          "zh-TW": "先選定 AI 下一手的落點；你先正常落子，隨後 AI 會被迫下在那裡（每局限 2 次）",
-          "en-US": "Mark the AI's next forced point first. You play your move, then the AI must answer there (2 uses per game).",
-          "ja-JP": "先にAIの次の着点を指定します。あなたが通常どおり着手したあと、AIはその点に打たされます（1局2回）。",
-          "ko-KR": "AI의 다음 착점부터 지정합니다. 내가 정상 착수한 뒤 AI는 그 점에 강제로 둡니다 (한 판 2회).",
-          "fr-FR": "Marquez d'abord le prochain point forcé de l'IA. Vous jouez votre coup, puis l'IA doit répondre là (2 fois par partie).",
-          "de-DE": "Markiere zuerst den erzwungenen nächsten Punkt der KI. Du spielst deinen Zug, dann muss die KI dort antworten (2-mal pro Partie)."
+          "zh-CN": "主动技能：选定 AI 下一手的强制落点；你先正常落子，AI 随后被迫下在那里（随升级增加次数 1→3 次）。",
+          "zh-TW": "主動技能：選定 AI 下一手的強制落點；你先正常落子，AI 隨後被迫下在那裡（隨升級增加次數 1→3 次）。",
+          "en-US": "Active skill: mark the AI's next forced point; play your move and the AI must answer there (scales 1→3 uses).",
+          "ja-JP": "能動：AIの次の着点を指定。あなたの着手後、AIはそこに打たされます（Lvで1→3回）。",
+          "ko-KR": "능동: AI의 다음 강제 착점 지정. 내 착수 후 AI가 그곳에 둡니다 (Lv 1→3회).",
+          "fr-FR": "Actif : imposez le prochain coup de l'IA après votre jeu (évolue 1→3 fois).",
+          "de-DE": "Aktiv: erzwingt den nächsten KI-Zug nach deinem Zug (skaliert 1→3-mal)."
         },
         "summary": {
-          "zh-CN": "限两次：指定一个点，AI 下一手必须下在那里。",
-          "zh-TW": "限兩次：指定一個點，AI 下一手必須下在那裡。",
-          "en-US": "2 uses: pick a point and the AI must play there next.",
-          "ja-JP": "2回まで：点を指定すると、AIは次にそこへ打たされます。",
-          "ko-KR": "2회: 점을 고르면 AI가 다음 수를 반드시 거기에 둬요.",
-          "fr-FR": "2 fois : choisissez un point, l'IA devra y jouer ensuite.",
-          "de-DE": "2-mal: Wähle einen Punkt, dort muss die KI als Nächstes spielen."
+          "zh-CN": "指定 AI 下一手必落之点（升级 1→3 次）。",
+          "zh-TW": "指定 AI 下一手必落之點（升級 1→3 次）。",
+          "en-US": "Force the AI's next point (1→3 uses).",
+          "ja-JP": "AIの次の手を強制指定（1→3回）。",
+          "ko-KR": "AI 다음 착점 강제 지정 (1→3회).",
+          "fr-FR": "Force le prochain coup IA (1→3 fois).",
+          "de-DE": "Erzwingt nächsten KI-Zug (1→3x)."
         },
         "icon": "🎁",
         "uses": 2,
@@ -149,22 +149,22 @@
           "de-DE": "Siegel"
         },
         "desc": {
-          "zh-CN": "指定 4 个禁着点，整局 AI 都不能下在这些点",
-          "en-US": "Mark 4 forbidden points the AI cannot touch for the whole game.",
-          "ja-JP": "禁じ手の点を4か所指定し、AIは終局までそこへ打てません。",
-          "ko-KR": "금수점 4곳을 지정해 AI가 대국 내내 그곳에 둘 수 없게 합니다.",
-          "zh-TW": "指定 4 個禁著點，整局 AI 都不能下在這些點",
-          "fr-FR": "Marquez 4 points interdits que l'IA ne pourra jamais jouer pendant la partie.",
-          "de-DE": "Markiere 4 verbotene Punkte, die die KI die ganze Partie nicht spielen darf."
+          "zh-CN": "指定禁着点，整局禁止 AI 落入（随升级增加禁止点数量：3→4→5→6→8 个）。",
+          "zh-TW": "指定禁著點，整局禁止 AI 落入（隨升級增加禁止點數量：3→4→5→6→8 個）。",
+          "en-US": "Mark forbidden points the AI can never touch (scales with level: 3→4→5→6→8 points).",
+          "ja-JP": "AIの禁着点を指定します（Lvで3→4→5→6→8か所に増加）。",
+          "ko-KR": "AI 금수점을 지정합니다 (Lv 3→4→5→6→8곳).",
+          "fr-FR": "Marquez des points interdits à l'IA (évolue : 3→4→5→6→8 points).",
+          "de-DE": "Markiere für die KI verbotene Punkte (skaliert: 3→4→5→6→8 Punkte)."
         },
         "summary": {
-          "zh-CN": "封印 4 个点，AI 整局都不能下在那里。",
-          "en-US": "Seal 4 points the AI can never play on.",
-          "ja-JP": "4つの点を封印し、AIは対局中ずっとそこに打てません。",
-          "ko-KR": "4개의 점을 봉인해 AI가 판 내내 둘 수 없어요.",
-          "zh-TW": "封印 4 個點，AI 整局都不能下在那裡。",
-          "fr-FR": "Scellez 4 points où l'IA ne pourra jamais jouer.",
-          "de-DE": "Versiegle 4 Punkte, auf die die KI nie spielen darf."
+          "zh-CN": "指定禁止 AI 落子的点（升级 3→8 点）。",
+          "zh-TW": "指定禁止 AI 落子的點（升級 3→8 點）。",
+          "en-US": "Seal forbidden points (scales 3→8).",
+          "ja-JP": "禁着点を封印（3→8か所）。",
+          "ko-KR": "금수점 봉인 (3→8곳).",
+          "fr-FR": "Points interdits à l'IA (3→8).",
+          "de-DE": "Verbotene KI-Punkte (3→8)."
         },
         "icon": "🔀"
       },
@@ -179,22 +179,22 @@
           "de-DE": "Combo"
         },
         "desc": {
-          "zh-CN": "本回合可连续落两手（限 1 次）",
-          "en-US": "Play two moves in a single turn once per game for a local follow-up.",
-          "ja-JP": "この手番で2手連続して打てます。1局1回。",
-          "ko-KR": "이번 차례에 두 수를 연속으로 둘 수 있습니다. 한 판 1회.",
-          "zh-TW": "本回合可連續落兩手（限 1 次）",
-          "fr-FR": "Jouez deux pierres dans le même tour, une fois par partie, pour un suivi local.",
-          "de-DE": "Spiele einmal pro Partie zwei Steine in einem Zug für eine lokale Fortsetzung."
+          "zh-CN": "主动技能：本回合可连续落两手（随升级增加使用次数 1→3 次）。",
+          "zh-TW": "主動技能：本回合可連續落兩手（隨升級增加使用次數 1→3 次）。",
+          "en-US": "Active skill: play two moves in a row on this turn (scales 1→3 uses).",
+          "ja-JP": "能動：この手番に2手連続で打てます（Lvで1→3回）。",
+          "ko-KR": "능동: 이번 차례에 두 수를 연속 착수합니다 (Lv 1→3회).",
+          "fr-FR": "Actif : jouez deux coups d'affilée ce tour (évolue 1→3 fois).",
+          "de-DE": "Aktiv: spiele zwei Züge hintereinander (skaliert 1→3-mal)."
         },
         "summary": {
-          "zh-CN": "限一次：一回合连下两手。",
-          "en-US": "Once: play two moves in a row.",
-          "ja-JP": "1回だけ：1ターンに2手続けて打てます。",
-          "ko-KR": "한 번: 한 차례에 두 수를 연달아 둬요.",
-          "zh-TW": "限一次：一回合連下兩手。",
-          "fr-FR": "Une fois : jouez deux coups d'affilée.",
-          "de-DE": "Einmal: Spiele zwei Züge hintereinander."
+          "zh-CN": "一回合连续落两手（升级 1→3 次）。",
+          "zh-TW": "一回合連續落兩手（升級 1→3 次）。",
+          "en-US": "Play two moves in a row (1→3 uses).",
+          "ja-JP": "1ターンに2手連続着手（1→3回）。",
+          "ko-KR": "한 차례에 2연속 착수 (1→3회).",
+          "fr-FR": "Deux coups d'affilée (1→3 fois).",
+          "de-DE": "Zwei Züge in Folge (1→3x)."
         },
         "icon": "✦",
         "uses": 1,
@@ -365,22 +365,22 @@
           "de-DE": "Spiegel"
         },
         "desc": {
-          "zh-CN": "AI 有 16% 概率按棋盘对称位置镜像模仿你的上一手",
-          "en-US": "16% chance the AI mirrors your last move across the board.",
-          "ja-JP": "AIが16%の確率で、あなたの前手を盤面対称の点にまねます。",
-          "ko-KR": "AI가 16% 확률로 내 직전 수를 대칭점에 따라 둡니다.",
-          "zh-TW": "AI 有 16% 機率按棋盤對稱位置映象模仿你的上一手",
-          "fr-FR": "16 % de chances que l'IA copie votre dernier coup par symétrie sur le goban.",
-          "de-DE": "16 % Chance, dass die KI deinen letzten Zug über das Goban spiegelt."
+          "zh-CN": "AI 每手有 12% 概率按棋盘对称位置镜像模仿你的上一手（随升级提升概率：12%→18%→24%→30%→38%）。",
+          "zh-TW": "AI 每手有 12% 機率按棋盤對稱位置映象模仿你的上一手（隨升級提升機率：12%→18%→24%→30%→38%）。",
+          "en-US": "12% chance the AI mirrors your last move across the board (scales with level: 12%→18%→24%→30%→38%).",
+          "ja-JP": "AIが12%の確率で前手を点対称に真似ます（Lvで12%→18%→24%→30%→38%に上昇）。",
+          "ko-KR": "AI가 12% 확률로 직전 수를 대칭점에 따라 둡니다 (Lv에 따라 12%→18%→24%→30%→38%).",
+          "fr-FR": "12 % de chances que l'IA copie votre dernier coup par symétrie (évolue : 12→18→24→30→38 %).",
+          "de-DE": "12 % Chance, dass die KI deinen letzten Zug spiegelt (skaliert: 12→18→24→30→38 %)."
         },
         "summary": {
-          "zh-CN": "AI 有 16% 概率模仿你上一手的对称位置。",
-          "en-US": "16% chance the AI copies your last move, mirrored.",
-          "ja-JP": "16%の確率で、AIがあなたの直前の手を点対称にまねします。",
-          "ko-KR": "16% 확률로 AI가 내 직전 수를 대칭으로 따라 둬요.",
-          "zh-TW": "AI 有 16% 機率模仿你上一手的對稱位置。",
-          "fr-FR": "16 % de chances que l'IA copie votre dernier coup en miroir.",
-          "de-DE": "Mit 16 % Wahrscheinlichkeit spiegelt die KI deinen letzten Zug."
+          "zh-CN": "AI 有概率镜像模仿你（升级 12%→38%）。",
+          "zh-TW": "AI 有機率映象模仿你（升級 12%→38%）。",
+          "en-US": "AI chance to mirror your move (scales 12%→38%).",
+          "ja-JP": "AIが対称に真似る確率（12%→38%）。",
+          "ko-KR": "AI 대칭 모방 확률 (12%→38%).",
+          "fr-FR": "Chance que l'IA vous copie en miroir (12→38 %).",
+          "de-DE": "KI-Spiegelungschance (12→38 %)."
         },
         "icon": "🪞"
       },
@@ -395,22 +395,22 @@
           "de-DE": "Ausrutscher"
         },
         "desc": {
-          "zh-CN": "AI 有 12% 概率手滑到相邻的点位。",
-          "en-US": "The AI has a 12% chance to slip to an adjacent point.",
-          "ja-JP": "AIは12%の確率で隣接点に手滑りします。",
-          "ko-KR": "AI가 12% 확률로 인접한 지점에 미끄러져 둡니다.",
-          "zh-TW": "AI 有 12% 機率手滑到相鄰的點位。",
-          "fr-FR": "L'IA a 12 % de chances de glisser vers un point adjacent.",
-          "de-DE": "Die KI hat 12 % Chance, auf einen benachbarten Punkt abzurutschen."
+          "zh-CN": "AI 每手有 10% 概率手滑到相邻点位（随升级提升概率：10%→15%→20%→26%→32%）。",
+          "zh-TW": "AI 每手有 10% 機率手滑到相鄰點位（隨升級提升機率：10%→15%→20%→26%→32%）。",
+          "en-US": "10% chance the AI slips to an adjacent point (scales with level: 10%→15%→20%→26%→32%).",
+          "ja-JP": "AIは10%の確率で隣接点に手滑りします（Lvで10%→15%→20%→26%→32%に上昇）。",
+          "ko-KR": "AI가 10% 확률로 인접 점으로 미끄러집니다 (Lv에 따라 10%→15%→20%→26%→32%).",
+          "fr-FR": "10 % de chances que l'IA glisse vers un point voisin (évolue : 10→15→20→26→32 %).",
+          "de-DE": "10 % Chance, dass die KI auf einen Nachbarpunkt abrutscht (skaliert: 10→15→20→26→32 %)."
         },
         "summary": {
-          "zh-CN": "AI 每手有 12% 概率滑到旁边的点。",
-          "en-US": "12% chance each AI move slips to a neighboring point.",
-          "ja-JP": "AIの着手は12%の確率で隣の点へずれます。",
-          "ko-KR": "AI의 매 수가 12% 확률로 옆 점으로 미끄러져요.",
-          "zh-TW": "AI 每手有 12% 機率滑到旁邊的點。",
-          "fr-FR": "Chaque coup de l'IA a 12 % de chances de glisser sur un point voisin.",
-          "de-DE": "Jeder KI-Zug rutscht mit 12 % Wahrscheinlichkeit auf einen Nachbarpunkt."
+          "zh-CN": "AI 有概率手滑到旁点（升级 10%→32%）。",
+          "zh-TW": "AI 有機率手滑到旁點（升級 10%→32%）。",
+          "en-US": "AI chance to slip to a neighbor (scales 10%→32%).",
+          "ja-JP": "AIが隣へずれる確率（10%→32%）。",
+          "ko-KR": "AI 인접점 실수 확률 (10%→32%).",
+          "fr-FR": "Chance que l'IA glisse à côté (10→32 %).",
+          "de-DE": "KI-Ausrutschchance (10→32 %)."
         },
         "icon": "😾",
         "value_points": 30.5,
@@ -427,22 +427,22 @@
           "de-DE": "Schwarzes Loch"
         },
         "desc": {
-          "zh-CN": "中央黑洞区域整局对 AI 禁入。",
-          "en-US": "The central black-hole zone is forbidden to the AI for the whole game.",
-          "ja-JP": "中央のブラックホール領域は、対局中ずっとAIの禁着域になります。",
-          "ko-KR": "중앙 블랙홀 구역은 대국 내내 AI 금지 구역입니다.",
-          "zh-TW": "中央黑洞區域整局對 AI 禁入。",
-          "fr-FR": "La zone centrale de trou noir est interdite à l'IA pendant toute la partie.",
-          "de-DE": "Die zentrale Schwarzes-Loch-Zone ist der KI die ganze Partie verboten."
+          "zh-CN": "中央黑洞区域整局对 AI 禁入（随升级扩大禁区点数：9→13→17→21→25 点，9路封顶 13 点）。",
+          "zh-TW": "中央黑洞區域整局對 AI 禁入（隨升級擴大禁區點數：9→13→17→21→25 點，9路封頂 13 點）。",
+          "en-US": "Central black-hole zone forbidden to the AI all game (scales with level: 9→13→17→21→25 pts; capped at 13 on 9x9).",
+          "ja-JP": "中央のブラックホールをAIに禁止します（Lvで9→13→17→21→25点、9路は最大13点）。",
+          "ko-KR": "중앙 블랙홀 구역을 AI에 금지합니다 (Lv 9→13→17→21→25점, 9줄은 13점 상한).",
+          "fr-FR": "Zone centrale interdite à l'IA (évolue : 9→13→17→21→25 pts ; max 13 sur 9x9).",
+          "de-DE": "Zentrale Sperrzone für die KI (skaliert: 9→13→17→21→25 Pkt.; max. 13 auf 9x9)."
         },
         "summary": {
-          "zh-CN": "AI 整局都不能下在中央的黑洞区。",
-          "en-US": "The AI can never play in the central black-hole zone.",
-          "ja-JP": "AIは対局中ずっと中央のブラックホールに打てません。",
-          "ko-KR": "AI는 판 내내 중앙 블랙홀 구역에 둘 수 없어요.",
-          "zh-TW": "AI 整局都不能下在中央的黑洞區。",
-          "fr-FR": "L'IA ne peut jamais jouer dans la zone du trou noir, au centre.",
-          "de-DE": "Die KI darf nie in die Schwarzloch-Zone in der Mitte spielen."
+          "zh-CN": "中央黑洞禁 AI 落子（升级 9→25 点）。",
+          "zh-TW": "中央黑洞禁 AI 落子（升級 9→25 點）。",
+          "en-US": "Central no-go zone for AI (scales 9→25 pts).",
+          "ja-JP": "中央禁区（Lvで9→25点）。",
+          "ko-KR": "중앙 금지 구역 (9→25점).",
+          "fr-FR": "Zone centrale interdite (9→25 pts).",
+          "de-DE": "Zentrale Sperrzone (9→25 Pkt.)."
         },
         "icon": "🕳️"
       },
@@ -457,22 +457,22 @@
           "de-DE": "Steinverschiebung"
         },
         "desc": {
-          "zh-CN": "主动效果，每局限 2 次：你可以把对方一颗棋子挪到你指定的空点，不消耗你的落子权。",
-          "zh-TW": "主動效果，每局限 2 次：你可以把對方一顆棋子挪到你指定的空點，不消耗你的落子權。",
-          "en-US": "Active, 2 uses per game: move one opponent stone to an empty point you choose without consuming your move.",
-          "ja-JP": "能動効果、1局2回まで：相手の石1子を指定した空点へ移動できます。自分の手番は消費しません。",
-          "ko-KR": "능동 효과, 한 판 2회: 상대 돌 하나를 지정한 빈 점으로 옮기며 내 착수권은 소모하지 않습니다.",
-          "fr-FR": "Actif, 2 fois par partie : déplacez une pierre adverse vers un point vide de votre choix sans consommer votre coup.",
-          "de-DE": "Aktiv, 2-mal pro Partie: Bewege einen gegnerischen Stein auf einen leeren Punkt deiner Wahl, ohne Zugverbrauch."
+          "zh-CN": "主动技能：把一颗对方棋子挪到你指定的空点，不消耗落子权（随升级增加次数 1→3 次）。",
+          "zh-TW": "主動技能：把一顆對方棋子挪到你指定的空點，不消耗落子權（隨升級增加次數 1→3 次）。",
+          "en-US": "Active skill: move one enemy stone to any legal empty point without using your move (scales 1→3 uses).",
+          "ja-JP": "能動：相手の石1子を任意の空点へ移動（手番消費なし、Lvで1→3回）。",
+          "ko-KR": "능동: 상대 돌 1개를 빈 점으로 이동 (수 소모 없음, Lv 1→3회).",
+          "fr-FR": "Actif : déplacez une pierre adverse vers un point vide gratuitement (1→3 fois).",
+          "de-DE": "Aktiv: versetzt 1 Gegnerstein gratis auf ein freies Feld (1→3-mal)."
         },
         "summary": {
-          "zh-CN": "限两次：把一颗对方棋子挪到任意空点，不占你的手数。",
-          "zh-TW": "限兩次：把一顆對方棋子挪到任意空點，不佔你的手數。",
-          "en-US": "2 uses: move one enemy stone to any empty point, for free.",
-          "ja-JP": "2回まで：相手の石1つを好きな空点へ動かせます（手番消費なし）。",
-          "ko-KR": "2회: 상대 돌 하나를 원하는 빈 점으로 옮겨요 (수 소모 없음).",
-          "fr-FR": "2 fois : déplacez une pierre ennemie sur un point vide, gratuitement.",
-          "de-DE": "2-mal: Versetze einen gegnerischen Stein auf einen freien Punkt, gratis."
+          "zh-CN": "挪动对方一子至空点（升级 1→3 次）。",
+          "zh-TW": "挪動對方一子至空點（升級 1→3 次）。",
+          "en-US": "Move an enemy stone for free (1→3 uses).",
+          "ja-JP": "相手の石を空点へ移動（1→3回）。",
+          "ko-KR": "상대 돌을 빈 점으로 이동 (1→3회).",
+          "fr-FR": "Déplace 1 pierre adverse (1→3 fois).",
+          "de-DE": "Versetzt 1 Gegnerstein (1→3x)."
         },
         "icon": "🔄",
         "uses": 2,
@@ -489,22 +489,22 @@
           "de-DE": "Nebel des Krieges"
         },
         "desc": {
-          "zh-CN": "AI 前 11 手每手前刷新一个 3×3 禁区；之后每回合随机封锁 1 个 AI 禁着点（50% 封锁 AI 最佳点，否则封锁上一手 3×3 菱形区域内空点）。",
-          "en-US": "For the AI's first 11 moves, refresh a 3x3 no-go zone. After that, block 1 AI-forbidden point each turn (50% chance the AI's best point, otherwise inside the 3x3 diamond around the AI's previous move).",
-          "ja-JP": "AIの序盤11手は毎手3×3の禁区を更新します。その後は各手番で1点を禁着にします（50%でAIの最善点、それ以外は前手周囲3×3菱形内の空点）。",
-          "ko-KR": "AI의 초반 11수마다 3x3 금지 구역을 새로 고칩니다. 이후 매 턴 금지점 1곳을 봉쇄합니다(50% 확률로 AI 최선점, 아니면 직전 수 주변 3x3 마름모 내 빈 점).",
-          "zh-TW": "AI 前 11 手每手前重新整理一個 3×3 禁區；之後每回合隨機封鎖 1 個 AI 禁著點（50% 封鎖 AI 最佳點，否則封鎖上一手 3×3 菱形區域內空點）。",
-          "fr-FR": "Pendant les 11 premiers coups de l'IA, renouvelle une zone interdite 3x3. Ensuite, bloque 1 point par tour (50 % le meilleur coup de l'IA, sinon dans le diamant 3x3 autour de son coup précédent).",
-          "de-DE": "Für die ersten 11 KI-Züge wird eine 3x3-Sperrzone erneuert. Danach wird pro Runde 1 KI-Punkt blockiert (zu 50 % der beste KI-Punkt, sonst im 3x3-Diamanten um den vorigen KI-Zug)."
+          "zh-CN": "开局阶段每手刷新禁区，之后每回合封锁 AI 禁着点（随升级延长回合 8→20、扩大 5×5 禁区并提升至 1→5 个禁着点）。",
+          "zh-TW": "開局階段每手重新整理禁區，之後每回合封鎖 AI 禁著點（隨升級延長回合 8→20、擴大 5×5 禁區並提升至 1→5 個禁著點）。",
+          "en-US": "Refreshes a shifting no-go zone early, then locks AI points every turn (scales 8→20 moves, 5x5 zone at Lv.4+, 1→5 blocked points).",
+          "ja-JP": "序盤は毎手禁区を更新し、以後は毎手禁着点を封鎖（8→20手、Lv.4+で5×5、封鎖1→5点）。",
+          "ko-KR": "초반 매 수 금지 구역 갱신 후 매 턴 금지점 봉쇄 (8→20수, Lv.4+ 5x5, 1→5곳).",
+          "fr-FR": "Zone mouvante en début de partie, puis points bloqués chaque tour (8→20 coups, 5x5 dès niv. 4, 1→5 points).",
+          "de-DE": "Wandernde Sperrzone am Anfang, dann blockierte KI-Punkte (8→20 Züge, 5x5 ab Lv. 4, 1→5 Punkte)."
         },
         "summary": {
-          "zh-CN": "不断变化的禁区挡住 AI，开局时最明显。",
-          "en-US": "Shifting no-go zones block the AI, mostly in the opening.",
-          "ja-JP": "移り変わる禁止エリアがAIを妨害します（特に序盤）。",
-          "ko-KR": "계속 바뀌는 금지 구역이 AI를 막아요(주로 초반).",
-          "zh-TW": "不斷變化的禁區擋住 AI，開局時最明顯。",
-          "fr-FR": "Des zones interdites mouvantes gênent l'IA, surtout en ouverture.",
-          "de-DE": "Wandernde Sperrzonen behindern die KI, vor allem in der Eröffnung."
+          "zh-CN": "动态迷雾禁区挡住 AI（升级 1→5 点 / 5×5）。",
+          "zh-TW": "動態迷霧禁區擋住 AI（升級 1→5 點 / 5×5）。",
+          "en-US": "Shifting fog blocks AI (scales 1→5 pts / 5x5).",
+          "ja-JP": "動的霧がAIを封鎖（1→5点 / 5×5）。",
+          "ko-KR": "안개 금지 구역 (1→5곳 / 5x5).",
+          "fr-FR": "Brouillard mouvant (1→5 pts / 5x5).",
+          "de-DE": "Dynamischer Nebel (1→5 Pkt. / 5x5)."
         },
         "icon": "🌫️"
       },
@@ -549,22 +549,22 @@
           "de-DE": "Goldene Ecke"
         },
         "desc": {
-          "zh-CN": "随机封锁一角 4×4 区域，整局对 AI 禁入。",
-          "en-US": "Randomly locks one 4x4 corner zone; the AI is forbidden from it for the whole game.",
-          "ja-JP": "ランダムな隅4×4を封鎖し、対局中ずっとAIの禁着域にします。",
-          "ko-KR": "무작위 한 귀 4x4 구역을 봉쇄해 대국 내내 AI 금지 구역으로 만듭니다.",
-          "zh-TW": "隨機封鎖一角 4×4 區域，整局對 AI 禁入。",
-          "fr-FR": "Verrouille au hasard une zone de coin 4x4 ; l'IA ne peut plus y jouer de toute la partie.",
-          "de-DE": "Sperrt zufällig eine 4x4-Eckzone; die KI darf dort die ganze Partie nicht spielen."
+          "zh-CN": "随机封锁一角，整局对 AI 禁入（随升级扩大禁止点数：9→16→20→25→30 点，9路封顶 16 点）。",
+          "zh-TW": "隨機封鎖一角，整局對 AI 禁入（隨升級擴大禁止點數：9→16→20→25→30 點，9路封頂 16 點）。",
+          "en-US": "Random corner locked against the AI all game (scales with level: 9→16→20→25→30 pts; capped at 16 on 9x9).",
+          "ja-JP": "ランダムな一角を封鎖します（Lvで9→16→20→25→30点、9路は最大16点）。",
+          "ko-KR": "무작위 한 귀를 봉쇄합니다 (Lv 9→16→20→25→30점, 9줄은 16점 상한).",
+          "fr-FR": "Un coin au hasard interdit à l'IA (évolue : 9→16→20→25→30 pts ; max 16 sur 9x9).",
+          "de-DE": "Zufällige Ecke für KI gesperrt (skaliert: 9→16→20→25→30 Pkt.; max. 16 auf 9x9)."
         },
         "summary": {
-          "zh-CN": "随机一个角整局禁止 AI 落子。",
-          "en-US": "One random corner is off-limits to the AI all game.",
-          "ja-JP": "ランダムな隅1つに、AIは対局中ずっと打てません。",
-          "ko-KR": "무작위 귀 하나에 AI가 판 내내 둘 수 없어요.",
-          "zh-TW": "隨機一個角整局禁止 AI 落子。",
-          "fr-FR": "Un coin au hasard est interdit à l'IA toute la partie.",
-          "de-DE": "Eine zufällige Ecke ist für die KI die ganze Partie gesperrt."
+          "zh-CN": "随机一角禁 AI 落子（升级 9→30 点）。",
+          "zh-TW": "隨機一角禁 AI 落子（升級 9→30 點）。",
+          "en-US": "Random corner blocked (scales 9→30 pts).",
+          "ja-JP": "一角を封鎖（Lvで9→30点）。",
+          "ko-KR": "무작위 귀 봉쇄 (9→30점).",
+          "fr-FR": "Coin bloqué à l'IA (9→30 pts).",
+          "de-DE": "Ecke gesperrt (9→30 Pkt.)."
         },
         "icon": "🪙"
       },
@@ -609,22 +609,22 @@
           "de-DE": "Schatten"
         },
         "desc": {
-          "zh-CN": "全局 18% 概率触发，AI 会贴着自己的上一手继续落子。",
-          "en-US": "Throughout the game, each AI move has an 18% chance to follow adjacent to its previous stone.",
-          "ja-JP": "対局中ずっと18%の確率で、AIは直前の自分の手に隣接して打ちます。",
-          "ko-KR": "대국 내내 AI가 18% 확률로 자신의 이전 수 인접점에 이어 둡니다.",
-          "zh-TW": "全域性 18% 機率觸發，AI 會貼著自己的上一手繼續落子。",
-          "fr-FR": "Pendant toute la partie, chaque coup de l'IA a 18 % de chances de coller à sa pierre précédente.",
-          "de-DE": "Während der ganzen Partie hat jeder KI-Zug 18 % Chance, direkt neben ihrem vorigen Stein zu folgen."
+          "zh-CN": "AI 每手有 14% 概率贴着自己上一手继续落子（随升级提升概率：14%→20%→26%→34%→42%）。",
+          "zh-TW": "AI 每手有 14% 機率貼著自己上一手繼續落子（隨升級提升機率：14%→20%→26%→34%→42%）。",
+          "en-US": "14% chance each AI move stays next to its last stone (scales with level: 14%→20%→26%→34%→42%).",
+          "ja-JP": "AIは14%の確率で直前の自石に隣接して打ちます（Lvで14%→20%→26%→34%→42%）。",
+          "ko-KR": "AI가 14% 확률로 직전 자기 돌 옆에 둡니다 (Lv 14%→20%→26%→34%→42%).",
+          "fr-FR": "14 % de chances que l'IA reste collée à son dernier coup (évolue : 14→20→26→34→42 %).",
+          "de-DE": "14 % Chance, dass die KI am letzten Stein kleben bleibt (skaliert: 14→20→26→34→42 %)."
         },
         "summary": {
-          "zh-CN": "AI 每手有 18% 概率只能贴着自己上一手下。",
-          "en-US": "18% chance each AI move must stay next to its last one.",
-          "ja-JP": "AIの着手は18%の確率で、直前の自分の石の隣に限られます。",
-          "ko-KR": "AI의 매 수가 18% 확률로 직전 자기 돌 옆에만 둘 수 있어요.",
-          "zh-TW": "AI 每手有 18% 機率只能貼著自己上一手下。",
-          "fr-FR": "Chaque coup de l'IA a 18 % de chances de devoir coller à son coup précédent.",
-          "de-DE": "Jeder KI-Zug muss mit 18 % Wahrscheinlichkeit neben ihrem letzten liegen."
+          "zh-CN": "AI 有概率贴着上一手落子（升级 14%→42%）。",
+          "zh-TW": "AI 有機率貼著上一手落子（升級 14%→42%）。",
+          "en-US": "AI chance to stick near last stone (scales 14%→42%).",
+          "ja-JP": "直前の石に隣接する確率（14%→42%）。",
+          "ko-KR": "이전 수 인접 착수 확률 (14%→42%).",
+          "fr-FR": "Chance de coller au dernier coup (14→42 %).",
+          "de-DE": "Haftchance am letzten Stein (14→42 %)."
         },
         "icon": "👁"
       },
@@ -639,22 +639,22 @@
           "de-DE": "Spross"
         },
         "desc": {
-          "zh-CN": "每次我方提子后，在提子处 3×3 范围内随机生成 1 颗我方棋子。",
-          "en-US": "After each of your captures, spawn 1 friendly stone at random within a 3x3 area around the captured point.",
-          "ja-JP": "自分が石を取るたび、取った地点の3×3範囲に自分の石1子がランダムに生えます。",
-          "ko-KR": "내가 돌을 따낼 때마다 따낸 지점 3x3 범위에 내 돌 1개가 무작위로 생깁니다.",
-          "zh-TW": "每次我方提子後，在提子處 3×3 範圍內隨機生成 1 顆我方棋子。",
-          "fr-FR": "Après chacune de vos captures, fait naître 1 pierre amie au hasard dans une zone 3x3 autour du point capturé.",
-          "de-DE": "Nach jeder deiner Gefangennahmen entsteht zufällig 1 freundlicher Stein in einer 3x3-Zone um den gefangenen Punkt."
+          "zh-CN": "每次我方提子后，在提子附近 KataGo 局部推荐点长出 1 颗己棋（随升级提高次数上限 2→5 次并扩大搜索范围）。",
+          "zh-TW": "每次我方提子後，在提子附近 KataGo 局部推薦點長出 1 顆己棋（隨升級提高次數上限 2→5 次並擴大搜尋範圍）。",
+          "en-US": "After each capture, spawn 1 stone on the best local KataGo point near the capture (scales 2→5 triggers and wider radius).",
+          "ja-JP": "石を取るたび、付近のKataGo推奨点に1子追加（Lvで最大2→5回・範囲拡大）。",
+          "ko-KR": "따낼 때마다 근처 KataGo 추천점에 1개 추가 (Lv 최대 2→5회·범위 확대).",
+          "fr-FR": "Après chaque capture, place 1 pierre sur le meilleur point local KataGo (2→5 fois max).",
+          "de-DE": "Nach jedem Fang entsteht 1 Stein auf dem besten lokalen KataGo-Punkt (max. 2→5x)."
         },
         "summary": {
-          "zh-CN": "每次提子，旁边长出 1 颗你的棋子。",
-          "en-US": "Every capture grows 1 free stone next to it.",
-          "ja-JP": "石を取るたびに、そのそばにあなたの石が1つ生えます。",
-          "ko-KR": "돌을 따낼 때마다 그 옆에 내 돌 1개가 자라나요.",
-          "zh-TW": "每次提子，旁邊長出 1 顆你的棋子。",
-          "fr-FR": "Chaque capture fait pousser 1 pierre gratuite juste à côté.",
-          "de-DE": "Jeder Fang lässt daneben 1 Gratisstein wachsen."
+          "zh-CN": "提子后在局部推荐点补 1 子（2→5 次）。",
+          "zh-TW": "提子後在局部推薦點補 1 子（2→5 次）。",
+          "en-US": "Captures spawn a local best stone (2→5x).",
+          "ja-JP": "提子後に推奨点へ1子（2→5回）。",
+          "ko-KR": "따낼 때마다 추천점 1개 (2→5회).",
+          "fr-FR": "Capture : 1 pierre locale optimale (2→5x).",
+          "de-DE": "Fang: 1 lokaler Optimalstein (2→5x)."
         },
         "icon": "🌱",
         "value_points": 8.0
@@ -670,22 +670,22 @@
           "de-DE": "Joseki-Zwang"
         },
         "desc": {
-          "zh-CN": "开局亮出 7 个目标点，只要下中 4 个，剩下的 3 个会自动补成你的棋子",
-          "en-US": "7 target points appear. Hit any 4 of them to auto-fill the remaining 3 with your stones.",
-          "ja-JP": "序盤に7つの目標点が表示されます。4点に打つと、残り3点が自動であなたの石になります。",
-          "ko-KR": "초반 목표점 7곳을 표시합니다. 그중 4곳을 맞히면 남은 3곳이 자동으로 내 돌이 됩니다.",
-          "zh-TW": "開局亮出 7 個目標點，只要下中 4 個，剩下的 3 個會自動補成你的棋子",
-          "fr-FR": "7 points cibles apparaissent. Touchez-en 4 pour remplir automatiquement les 3 restants avec vos pierres.",
-          "de-DE": "7 Zielpunkte erscheinen. Triff 4 davon, um die übrigen 3 automatisch mit deinen Steinen zu füllen."
+          "zh-CN": "开局亮出目标点（Lv.1: 4 点需命中 3 点 → Lv.5: 7 点需命中 4 点），达标后自动补齐剩余目标点。",
+          "zh-TW": "開局亮出目標點（Lv.1: 4 點需命中 3 點 → Lv.5: 7 點需命中 4 點），達標後自動補齊剩餘目標點。",
+          "en-US": "Highlights corner targets (4 targets/3 hits at Lv.1 → 7 targets/4 hits at Lv.5); completing them auto-fills the rest.",
+          "ja-JP": "序盤に目標点を表示（Lv.1: 4点中3点 → Lv.5: 7点中4点）。達成で残りが自動で自石に。",
+          "ko-KR": "초반 목표점 표시 (Lv.1: 4곳 중 3곳 → Lv.5: 7곳 중 4곳). 달성 시 나머지 자동 보강.",
+          "fr-FR": "Affiche des points cibles (4/3 au niv. 1 → 7/4 au niv. 5) ; les réussir remplit les restants.",
+          "de-DE": "Zeigt Eckziele (Lv. 1: 4/3 → Lv. 5: 7/4); Erfüllung füllt den Rest automatisch."
         },
         "summary": {
-          "zh-CN": "7 个目标点中下中 4 个，剩下 3 个自动补成你的。",
-          "en-US": "Hit 4 of 7 marked points and the other 3 fill in for you.",
-          "ja-JP": "7つの目標点のうち4つに打てば、残り3つが自動であなたの石になります。",
-          "ko-KR": "표시된 7곳 중 4곳에 두면 나머지 3곳이 자동으로 채워져요.",
-          "zh-TW": "7 個目標點中下中 4 個，剩下 3 個自動補成你的。",
-          "fr-FR": "Jouez 4 des 7 points marqués et les 3 autres se remplissent pour vous.",
-          "de-DE": "Triff 4 von 7 markierten Punkten, die übrigen 3 füllen sich für dich."
+          "zh-CN": "命中目标点自动补齐剩余（3/4→4/7）。",
+          "zh-TW": "命中目標點自動補齊剩餘（3/4→4/7）。",
+          "en-US": "Hit targets to auto-fill rest (3/4→4/7).",
+          "ja-JP": "目標的中で残りを自動補充（3/4→4/7）。",
+          "ko-KR": "목표 적중 시 나머지 자동 채움 (3/4→4/7).",
+          "fr-FR": "Cibles réussies : remplit le reste (3/4→4/7).",
+          "de-DE": "Zieltreffer füllen Rest (3/4→4/7)."
         },
         "icon": "📻",
         "value_points": 13.5
@@ -732,22 +732,22 @@
           "de-DE": "Hand Gottes"
         },
         "desc": {
-          "zh-CN": "踩中隐藏菱形区，周围 5×5 内随机爆出 3 颗己棋，只会落在空点。",
-          "en-US": "Hit the hidden diamond to spawn 3 of your stones in the surrounding 5x5 area on empty points.",
-          "ja-JP": "隠れた菱形を踏むと、周囲5×5の空点に自分の石が3子出現します。",
-          "ko-KR": "숨겨진 마름모 구역을 밟으면 주변 5x5 빈 점에 내 돌 3개가 생깁니다.",
-          "zh-TW": "踩中隱藏菱形區，周圍 5×5 內隨機爆出 3 顆己棋，只會落在空點。",
-          "fr-FR": "Touchez le diamant caché pour faire apparaître 3 de vos pierres dans la zone 5x5 autour, sur des points vides.",
-          "de-DE": "Triff den versteckten Diamanten, um 3 deiner Steine auf leeren Punkten im umliegenden 5x5 entstehen zu lassen."
+          "zh-CN": "踩中隐藏菱形区时，在周围 KataGo 局部推荐点爆出 1→3 颗己棋（随升级扩大探测半径与补子数）。",
+          "zh-TW": "踩中隱藏菱形區時，在周圍 KataGo 局部推薦點爆出 1→3 顆己棋（隨升級擴大探測半徑與補子數）。",
+          "en-US": "Hit the hidden diamond to spawn 1→3 friendly stones on local recommended points (scales radius & stones with level).",
+          "ja-JP": "隠れた菱形を踏むと周囲の推奨点に1→3子出現（Lvで範囲と石数が拡大）。",
+          "ko-KR": "숨겨진 마름모 적중 시 주변 추천점에 1→3개 생성 (Lv로 범위·돌 수 증가).",
+          "fr-FR": "Touchez le diamant caché pour poser 1→3 pierres conseillées (rayon et nombre évolutifs).",
+          "de-DE": "Triff den versteckten Diamanten für 1→3 empfohlene Steine (skaliert mit Lv.)."
         },
         "summary": {
-          "zh-CN": "找到隐藏的点，周围送你 3 颗棋子。",
-          "en-US": "Find the hidden spot to get 3 free stones around it.",
-          "ja-JP": "隠された点を見つけると、周りにあなたの石が3つ置かれます。",
-          "ko-KR": "숨겨진 점을 찾으면 주변에 내 돌 3개가 놓여요.",
-          "zh-TW": "找到隱藏的點，周圍送你 3 顆棋子。",
-          "fr-FR": "Trouvez le point caché pour gagner 3 pierres gratuites autour.",
-          "de-DE": "Finde den versteckten Punkt und erhalte 3 Gratissteine drumherum."
+          "zh-CN": "踩中暗点在推荐点补 1→3 子。",
+          "zh-TW": "踩中暗點在推薦點補 1→3 子。",
+          "en-US": "Hidden spot spawns 1→3 top stones.",
+          "ja-JP": "隠し点的中で推奨点に1→3子。",
+          "ko-KR": "숨은 점 적중 시 추천점에 1→3개.",
+          "fr-FR": "Point caché : 1→3 pierres conseillées.",
+          "de-DE": "Geheimpunkt: 1→3 Top-Steine."
         },
         "icon": "✨",
         "value_points": -0.5,
@@ -764,22 +764,22 @@
           "de-DE": "San-san-Falle"
         },
         "desc": {
-          "zh-CN": "只要 AI 下在四个三三点之一，就立刻在相邻交叉点生成 1 颗我方棋子，不占用你的落子权。",
-          "en-US": "Whenever the AI plays one of the four 3-3 points, 1 of your stones appears on an adjacent point without consuming your move.",
-          "ja-JP": "AIが4つの三々点のいずれかに打つたび、隣接点に自分の石が1子出現し、手番は消費しません。",
-          "ko-KR": "AI가 네 3-3 지점 중 하나에 둘 때마다 인접 교차점에 내 돌 1개가 생기며 내 착수권은 소모되지 않습니다.",
-          "zh-TW": "只要 AI 下在四個三三點之一，就立刻在相鄰交叉點生成 1 顆我方棋子，不佔用你的落子權。",
-          "fr-FR": "Quand l'IA joue un des quatre points 3-3, 1 de vos pierres apparaît sur un point adjacent sans consommer votre coup.",
-          "de-DE": "Wenn die KI einen der vier 3-3-Punkte spielt, erscheint 1 deiner Steine auf einem Nachbarpunkt, ohne deinen Zug zu verbrauchen."
+          "zh-CN": "对方落子三三时，在周围局部推荐点反打 1→2 颗己棋（随升级提高上限 2→4 次，Lv.5 每次 2 子）。",
+          "zh-TW": "對方落子三三時，在周圍局部推薦點反打 1→2 顆己棋（隨升級提高上限 2→4 次，Lv.5 每次 2 子）。",
+          "en-US": "When the AI plays 3-3, spawn 1→2 stones on nearby recommended points (scales 2→4 triggers; 2 stones at Lv.5).",
+          "ja-JP": "AIが三々に打つと付近の推奨点に1→2子反撃（Lvで2→4回、Lv.5は2子）。",
+          "ko-KR": "AI가 삼삼 착수 시 근처 추천점에 1→2개 반격 (Lv 2→4회, Lv.5 2개).",
+          "fr-FR": "Si l'IA joue san-san, place 1→2 pierres conseillées proches (2→4 fois ; 2 pierres niv. 5).",
+          "de-DE": "Spielt die KI 3-3, entstehen 1→2 empfohlene Steine (2→4x; 2 auf Lv. 5)."
         },
         "summary": {
-          "zh-CN": "AI 一点三三，你就在旁边白得 1 子。",
-          "en-US": "Whenever the AI takes a 3-3 point, you get a free stone beside it.",
-          "ja-JP": "AIが三々に打つたび、そのそばにあなたの石が1つ置かれます。",
-          "ko-KR": "AI가 삼삼에 둘 때마다 그 옆에 내 돌 1개가 생겨요.",
-          "zh-TW": "AI 一點三三，你就在旁邊白得 1 子。",
-          "fr-FR": "Chaque fois que l'IA joue un san-san, vous gagnez une pierre à côté.",
-          "de-DE": "Spielt die KI auf einen San-San-Punkt, bekommst du daneben einen Gratisstein."
+          "zh-CN": "AI 点三三时在推荐点反打（2→4 次）。",
+          "zh-TW": "AI 點三三時在推薦點反打（2→4 次）。",
+          "en-US": "AI 3-3 spawns nearby counter (2→4x).",
+          "ja-JP": "AIの三々に推奨点で反撃（2→4回）。",
+          "ko-KR": "AI 삼삼 시 추천점 반격 (2→4회).",
+          "fr-FR": "San-san IA : riposte conseillée (2→4x).",
+          "de-DE": "KI 3-3: empfohlener Konter (2→4x)."
         },
         "icon": "🪤",
         "value_points": 13.5
@@ -795,22 +795,22 @@
           "de-DE": "Eckwache"
         },
         "desc": {
-          "zh-CN": "每个角各算一次：任一角的 5×5 区域里有 4 颗己子时，自动在该角部的 AI 评估最佳点补下 1 颗援军。",
-          "zh-TW": "每個角各算一次：任一角的 5×5 區域裡有 4 顆己子時，自動在該角部的 AI 評估最佳點補下 1 顆援軍。",
-          "en-US": "Each corner triggers once: when any corner's 5x5 area has 4 of your stones, reinforce that corner on the highest-value point inside the area.",
-          "ja-JP": "各隅1回まで：いずれかの隅5×5内に自石が4子そろうと、その隅エリア内の最善点へ援軍を1子追加します。",
-          "ko-KR": "각 귀마다 1회: 어느 귀 5x5 구역에 내 돌 4개가 모이면 그 구역 안의 AI 추천 최선점에 지원군 1개를 둡니다.",
-          "fr-FR": "Chaque coin déclenche 1 fois : dès qu'une zone 5x5 de coin contient 4 de vos pierres, ajoute un renfort au meilleur coup local.",
-          "de-DE": "Jede Ecke 1x: Hat eine 5x5-Ecke 4 deiner Steine, verstärkt sie sich automatisch auf dem besten lokalen Feld."
+          "zh-CN": "任一角 5×5 内达到指定己子数（Lv.1: 4 子 → Lv.3+: 3 子），在该角推荐点补 1 子（最多 2→4 个角，Lv.5 首次额外全局补 1 子）。",
+          "zh-TW": "任一角 5×5 內達到指定己子數（Lv.1: 4 子 → Lv.3+: 3 子），在該角推薦點補 1 子（最多 2→4 個角，Lv.5 首次額外全域補 1 子）。",
+          "en-US": "Reach 4→3 stones in a 5x5 corner to add 1 best local stone (up to 2→4 corners; Lv.5 adds a global stone on the first).",
+          "ja-JP": "隅5×5内に4→3子揃うと推奨点に1子補強（2→4隅、Lv.5初回は全体推奨点+1子）。",
+          "ko-KR": "귀 5x5 내 4→3개 달성 시 추천점에 1개 보강 (2→4귀, Lv.5 첫 발동 전역 +1개).",
+          "fr-FR": "Avec 4→3 pierres dans un coin 5x5, ajoute 1 pierre optimale (2→4 coins ; niv. 5 : +1 globale la 1re fois).",
+          "de-DE": "Ab 4→3 Steinen in einer 5x5-Ecke entsteht 1 Top-Stein (2→4 Ecken; Lv. 5: +1 global beim ersten Mal)."
         },
         "summary": {
-          "zh-CN": "单角达 4 子时，在角部最佳点补 1 颗援军。",
-          "zh-TW": "單角達 4 子時，在角部最佳點補 1 顆援軍。",
-          "en-US": "4 stones in a corner add 1 reinforcement at its best local point.",
-          "ja-JP": "隅に4子そろうと、その隅の最善点に援軍を1子追加。",
-          "ko-KR": "귀에 돌 4개가 모이면 그 귀의 최선점에 지원군 1개 추가.",
-          "fr-FR": "4 pierres dans un coin ajoutent 1 pierre au meilleur point local.",
-          "de-DE": "4 Steine in einer Ecke ergänzen den besten lokalen Zug."
+          "zh-CN": "单角达 4→3 子补角部最佳点（2→4 角）。",
+          "zh-TW": "單角達 4→3 子補角部最佳點（2→4 角）。",
+          "en-US": "4→3 corner stones add 1 best (2→4c).",
+          "ja-JP": "隅4→3子で推奨点補強（2→4隅）。",
+          "ko-KR": "귀 4→3개 시 추천점 보강 (2→4귀).",
+          "fr-FR": "4→3 pierres en coin : +1 opt. (2→4c).",
+          "de-DE": "4→3 Ecksteine: +1 Top-Punkt (2→4E)."
         },
         "icon": "🏯",
         "value_points": 6.5,
@@ -827,22 +827,22 @@
           "de-DE": "Sanrensei"
         },
         "desc": {
-          "zh-CN": "仅开局生效且不进化升级：若你前三手都下在星位，立即在其余两颗未落子的星位补下我方棋子。",
-          "zh-TW": "僅開局生效且不進化升級：若你前三手都下在星位，立即在其餘兩顆未落子的星位補下我方棋子。",
-          "en-US": "Opening-only (does not evolve): if your first 3 moves are all placed on star points, automatically gain 2 more empty star points.",
-          "ja-JP": "序盤のみ有効（進化・強化なし）：最初の3手をすべて星に打つと、空いている他の星2点に即座に自石を追加します。",
-          "ko-KR": "초반에만 발동하며 진화하지 않습니다: 첫 3수를 모두 화점에 두면 비어 있는 다른 화점 2곳에 즉시 내 돌이 추가됩니다.",
-          "fr-FR": "Ouverture uniquement (sans évolution) : si vos 3 premiers coups sont sur des hoshi, gagnez aussitôt 2 autres hoshi libres.",
-          "de-DE": "Nur Eröffnung (ohne Entwicklung): Liegen deine ersten 3 Züge auf Sternpunkten, erhältst du sofort 2 weitere freie Sternpunkte."
+          "zh-CN": "前三手全下星位时，在剩余星位推荐点自动补 1→3 颗己棋（Lv.3 额外在第 12 手呼应补 1 子）。",
+          "zh-TW": "前三手全下星位時，在剩餘星位推薦點自動補 1→3 顆己棋（Lv.3 額外在第 12 手呼應補 1 子）。",
+          "en-US": "Open with 3 star points to spawn 1→3 bonus stones on recommended star points (Lv.3 adds a move-12 follow-up stone).",
+          "ja-JP": "最初の3手がすべて星なら推奨の星に1→3子追加（Lv.3は12手目に1子追撃）。",
+          "ko-KR": "첫 3수를 모두 화점에 두면 추천 화점에 1→3개 추가 (Lv.3 12수째 1개 추가).",
+          "fr-FR": "Ouvrez sur 3 hoshi pour ajouter 1→3 pierres sur les hoshi conseillés (niv. 3 : +1 pierre au coup 12).",
+          "de-DE": "Eröffne auf 3 Sternpunkten für 1→3 Bonussteine auf Top-Hoshis (Lv. 3: +1 Stein in Zug 12)."
         },
         "summary": {
-          "zh-CN": "前三手全下星位送 2 个星位（仅开局、不升级）。",
-          "zh-TW": "前三手全下星位送 2 個星位（僅開局、不升級）。",
-          "en-US": "Open with 3 star points for 2 bonus star points (opening-only).",
-          "ja-JP": "初手から3手連続で星なら星を2つ追加（序盤のみ・強化なし）。",
-          "ko-KR": "첫 3수 모두 화점이면 화점 2개 추가 (초반 전용·진화 없음).",
-          "fr-FR": "Ouvrez sur 3 hoshi pour 2 hoshi bonus (ouverture uniquement).",
-          "de-DE": "3 Sternpunkte zu Beginn bringen 2 weitere (nur Eröffnung)."
+          "zh-CN": "三星位开局补推荐星位子（升级 1→3 子）。",
+          "zh-TW": "三星位開局補推薦星位子（升級 1→3 子）。",
+          "en-US": "3-star opening adds recommended stars (1→3).",
+          "ja-JP": "三連星で推奨星を追加（1→3子）。",
+          "ko-KR": "삼연성 시 추천 화점 추가 (1→3개).",
+          "fr-FR": "3 hoshi : bonus hoshi conseillés (1→3).",
+          "de-DE": "3-Stern-Start: empfohlene Hoshis (1→3)."
         },
         "icon": "⭐",
         "value_points": 16.0
@@ -922,22 +922,22 @@
           "de-DE": "Schwere Weisheit"
         },
         "desc": {
-          "zh-CN": "摆出愚形时，附近 5×5 内随机长出 1 颗己棋（每局最多触发 3 次）。",
-          "zh-TW": "擺出愚形時，附近 5×5 內隨機長出 1 顆己棋（每局最多觸發 3 次）。",
-          "en-US": "Form an ugly empty-triangle shape to sprout 1 bonus stone in the nearby 5x5 area (up to 3 times per game).",
-          "ja-JP": "愚形（空き三角）を作ると、近くの5×5範囲に自分の石が1子生えます（1局最大3回）。",
-          "ko-KR": "우형(빈삼각)을 만들면 근처 5x5 영역에 내 돌 1개가 자랍니다 (판당 최대 3회).",
-          "fr-FR": "Formez un triangle vide pour faire pousser 1 pierre bonus dans la zone 5x5 voisine (3 fois max par partie).",
-          "de-DE": "Bilde ein leeres Dreieck für 1 Bonusstein in der nahen 5x5-Zone (max. 3-mal pro Partie)."
+          "zh-CN": "摆出愚形时，在附近 KataGo 局部推荐点长出 1 颗己棋（随升级提高上限 2→5 次并扩大搜索范围）。",
+          "zh-TW": "擺出愚形時，在附近 KataGo 局部推薦點長出 1 顆己棋（隨升級提高上限 2→5 次並擴大搜尋範圍）。",
+          "en-US": "Forming an empty-triangle/clump spawns 1 stone on a nearby recommended point (scales 2→5 triggers).",
+          "ja-JP": "愚形を作ると付近の推奨点に1子追加（Lvで最大2→5回・範囲拡大）。",
+          "ko-KR": "우형 형성 시 근처 추천점에 1개 추가 (Lv 최대 2→5회·범위 확대).",
+          "fr-FR": "Une forme lourde place 1 pierre sur un point conseillé proche (2→5 fois).",
+          "de-DE": "Schwere Form erzeugt 1 nahen empfohlenen Stein (2→5-mal)."
         },
         "summary": {
-          "zh-CN": "下出愚形就送你附近 1 颗子（每局限 3 次）。",
-          "zh-TW": "下出愚形就送你附近 1 顆子（每局限 3 次）。",
-          "en-US": "Make an ugly shape for a free nearby stone (up to 3x).",
-          "ja-JP": "愚形を作ると近くに1子追加（1局最大3回）。",
-          "ko-KR": "우형을 만들면 근처에 1개 생성 (판당 최대 3회).",
-          "fr-FR": "Formez un triangle vide pour 1 pierre proche (max 3x).",
-          "de-DE": "Leeres Dreieck bringt 1 Gratisstein (max. 3x)."
+          "zh-CN": "愚形触发推荐点补 1 子（2→5 次）。",
+          "zh-TW": "愚形觸發推薦點補 1 子（2→5 次）。",
+          "en-US": "Heavy shape spawns 1 top stone (2→5x).",
+          "ja-JP": "愚形で推奨点に1子（2→5回）。",
+          "ko-KR": "우형 시 추천점 1개 (2→5회).",
+          "fr-FR": "Forme lourde : +1 conseillée (2→5x).",
+          "de-DE": "Schwere Form: +1 Top-Stein (2→5x)."
         },
         "icon": "🧠",
         "value_points": 14.0,
@@ -954,22 +954,22 @@
           "de-DE": "Fünf in Folge"
         },
         "desc": {
-          "zh-CN": "直线上连成 5 颗及以上同色棋子时，在首尾 4×4 格内各生成 1 颗己方棋子（每条连线仅触发 1 次，每局最多触发 3 次）。",
-          "zh-TW": "直線上連成 5 顆及以上同色棋子時，在首尾 4×4 格內各生成 1 顆己方棋子（每條連線僅觸發 1 次，每局最多觸發 3 次）。",
-          "en-US": "When you form 5 or more friendly stones in a row, spawn 2 friendly stones inside the head and tail 4x4 zones (once per line, up to 3 times per game).",
-          "ja-JP": "直線に5子以上並ぶと、両端の4×4範囲に合計2子の自石を生成します（同一ライン1回限り、1局最大3回）。",
-          "ko-KR": "직선으로 5개 이상 이어지면 양 끝 4x4 구역에 내 돌 2개를 생성합니다 (같은 줄 1회, 판당 최대 3회).",
-          "fr-FR": "Alignez 5+ pierres pour générer 2 pierres alliées dans les zones 4x4 aux extrémités (1 fois par ligne, 3 fois max par partie).",
-          "de-DE": "Bilde 5+ Steine in Folge für 2 eigene Steine in den 4x4-Endzonen (1x pro Linie, max. 3x pro Partie)."
+          "zh-CN": "直线上连成 5 颗及以上同色棋子时，在首尾推荐点补下 1 颗己棋（每条连线 1 次，随升级提高上限 2→5 次）。",
+          "zh-TW": "直線上連成 5 顆及以上同色棋子時，在首尾推薦點補下 1 顆己棋（每條連線 1 次，隨升級提高上限 2→5 次）。",
+          "en-US": "Connecting 5+ stones in a line spawns 1 stone on a recommended point near the ends (once per line, scales 2→5 triggers).",
+          "ja-JP": "5子以上直線で並ぶと首尾の推奨点に1子追加（各列1回、Lvで2→5回）。",
+          "ko-KR": "직선 5개 이상 연결 시 끝 추천점에 1개 추가 (줄당 1회, Lv 2→5회).",
+          "fr-FR": "Aligner 5+ pierres place 1 pierre conseillée aux extrémités (2→5 fois).",
+          "de-DE": "5+ Steine in Reihe setzen 1 Top-Stein an den Enden (2→5-mal)."
         },
         "summary": {
-          "zh-CN": "连成 5 子在首尾 4×4 格内生 2 子（每局限 3 次）。",
-          "zh-TW": "連成 5 子在首尾 4×4 格內生 2 子（每局限 3 次）。",
-          "en-US": "5+ in a row spawns 2 stones in head/tail 4x4 zones (max 3x).",
-          "ja-JP": "5子以上で両端4×4に2子追加（1局最大3回）。",
-          "ko-KR": "5목 달성 시 양 끝 4x4에 2개 생성 (최대 3회).",
-          "fr-FR": "5+ alignées : 2 pierres dans les zones 4x4 aux bouts (max 3x).",
-          "de-DE": "5+ in Folge: 2 Steine in den 4x4-Endzonen (max. 3x)."
+          "zh-CN": "连成 5 子在首尾推荐点补 1 子（2→5 次）。",
+          "zh-TW": "連成 5 子在首尾推薦點補 1 子（2→5 次）。",
+          "en-US": "5 in a row adds 1 top stone (2→5x).",
+          "ja-JP": "5連で首尾の推奨点に1子（2→5回）。",
+          "ko-KR": "5연결 시 추천점 1개 (2→5회).",
+          "fr-FR": "5 alignées : +1 conseillée (2→5x).",
+          "de-DE": "5 in Reihe: +1 Top-Stein (2→5x)."
         },
         "icon": "🎯",
         "value_points": 6.0,
@@ -986,22 +986,22 @@
           "de-DE": "Coach-Login"
         },
         "desc": {
-          "zh-CN": "主动技能：接下来 8 手由更强的 AI 代打；若下完后胜率仍低于 50%，则额外再代打 4 手。",
-          "zh-TW": "主動技能：接下來 8 手由更強的 AI 代打；若下完後勝率仍低於 50%，則額外再代打 4 手。",
-          "en-US": "Active: a stronger AI plays the next 8 turns for you. If your winrate stays below 50% afterward, it plays 4 extra turns.",
-          "ja-JP": "能動スキル：次の8手を強いAIが代打します。終了時の勝率が50%未満なら、さらに4手代打します。",
-          "ko-KR": "액티브 스킬: 다음 8수를 더 강한 AI가 대신 둡니다. 종료 시 승률이 50% 미만이면 4수 더 대리합니다.",
-          "fr-FR": "Actif : une IA plus forte joue les 8 prochains tours pour vous. Sous 50 % ensuite, elle joue 4 tours de plus.",
-          "de-DE": "Aktiv: Eine stärkere KI spielt die nächsten 8 Runden für dich. Bleibst du unter 50 %, spielt sie 4 weitere Runden."
+          "zh-CN": "主动技能：由更强 AI 代打接下来 6→14 手；结束时若胜率仍低于 50% 再追加 3→6 手（随升级增加手数）。",
+          "zh-TW": "主動技能：由更強 AI 代打接下來 6→14 手；結束時若勝率仍低於 50% 再追加 3→6 手（隨升級增加手數）。",
+          "en-US": "Active skill: a stronger AI plays your next 6→14 moves, adding 3→6 overtime moves if still below 50% WR (scales with level).",
+          "ja-JP": "能動：強AIが6→14手を代打。終了時に勝率50%未満なら3→6手追加（Lvで増加）。",
+          "ko-KR": "능동: 강한 AI가 6→14수 대타. 종료 시 승률 50% 미만이면 3→6수 추가 (Lv 증가).",
+          "fr-FR": "Actif : une IA plus forte joue 6→14 coups, +3→6 si sous 50 % (évolue).",
+          "de-DE": "Aktiv: stärkere KI spielt 6→14 Züge, +3→6 unter 50 % (skaliert)."
         },
         "summary": {
-          "zh-CN": "主动：更强的 AI 替你下接下来 8 手。",
-          "zh-TW": "主動：更強的 AI 替你下接下來 8 手。",
-          "en-US": "Active: a stronger AI plays your next 8 moves.",
-          "ja-JP": "使用型：強いAIがあなたの次の8手を代わりに打ちます。",
-          "ko-KR": "사용형: 더 강한 AI가 다음 8수를 대신 둬요.",
-          "fr-FR": "Actif : une IA plus forte joue vos 8 prochains coups.",
-          "de-DE": "Aktiv: Eine stärkere KI spielt deine nächsten 8 Züge."
+          "zh-CN": "强 AI 代打 6+3 → 14+6 手。",
+          "zh-TW": "強 AI 代打 6+3 → 14+6 手。",
+          "en-US": "Coach plays 6+3 → 14+6 moves.",
+          "ja-JP": "強AIが6+3→14+6手代打。",
+          "ko-KR": "강한 AI 6+3→14+6수 대타.",
+          "fr-FR": "Coach joue 6+3 → 14+6 coups.",
+          "de-DE": "Coach spielt 6+3 → 14+6 Züge."
         },
         "icon": "🎗",
         "uses": 1,
@@ -1018,22 +1018,22 @@
           "de-DE": "Fangfoul"
         },
         "desc": {
-          "zh-CN": "对手单次或累计提子达 4 颗时，在我方下一手推荐落点中赠送 1 颗我方棋子，随后重新计数。",
-          "en-US": "When the opponent captures 4 stones in one move or cumulatively, gift 1 friendly stone on your next recommended point, then reset the counter.",
-          "ja-JP": "相手が1回または累計で4子取ると、自分の次の推奨点に自分の石1子を贈り、カウントをリセットします。",
-          "ko-KR": "상대가 한 번에 또는 누적으로 4개를 따내면 내 다음 추천점에 내 돌 1개를 주고 카운트를 초기화합니다.",
-          "zh-TW": "對手單次或累計提子達 4 顆時，在我方下一手推薦落點中贈送 1 顆我方棋子，隨後重新計數。",
-          "fr-FR": "Quand l'adversaire capture 4 pierres en un coup ou au cumul, offre 1 pierre amie sur votre prochain point recommandé, puis remet le compteur à zéro.",
-          "de-DE": "Wenn der Gegner in einem Zug oder kumulativ 4 Steine fängt, erhältst du 1 freundlichen Stein auf deinem nächsten empfohlenen Punkt; danach wird der Zähler zurückgesetzt."
+          "zh-CN": "对手累计提子达标（Lv.1: 5 子 → Lv.5: 3 子）时，在我方全局推荐点赠送 1 颗己棋并重置计数。",
+          "zh-TW": "對手累計提子達標（Lv.1: 5 子 → Lv.5: 3 子）時，在我方全域推薦點贈送 1 顆己棋並重置計數。",
+          "en-US": "Every time the AI captures 5→3 of your stones, gain 1 bonus stone on your global top recommendation (scales with level).",
+          "ja-JP": "AIが5→3子取るたび、自分の推奨点に1子獲得してリセット（Lvで短縮）。",
+          "ko-KR": "AI가 5→3개 따낼 때마다 추천점에 1개 획득 후 초기화 (Lv로 단축).",
+          "fr-FR": "Tous les 5→3 capturées par l'IA, recevez 1 pierre conseillée (évolue).",
+          "de-DE": "Alle 5→3 gefangenen Steine schenken dir 1 globalen Top-Stein (skaliert)."
         },
         "summary": {
-          "zh-CN": "AI 每提你 4 子，你就在好点白得 1 子。",
-          "en-US": "Every 4 stones the AI captures earns you a free stone on a good point.",
-          "ja-JP": "AIに4子取られるごとに、好点にあなたの石が1つ置かれます。",
-          "ko-KR": "AI가 내 돌을 4개 따낼 때마다 좋은 자리에 돌 1개를 받아요.",
-          "zh-TW": "AI 每提你 4 子，你就在好點白得 1 子。",
-          "fr-FR": "Toutes les 4 pierres capturées par l'IA, vous gagnez une pierre sur un bon point.",
-          "de-DE": "Für je 4 Steine, die die KI fängt, bekommst du einen Gratisstein auf einem guten Punkt."
+          "zh-CN": "AI 每提 5→3 子，送 1 颗全局推荐点。",
+          "zh-TW": "AI 每提 5→3 子，送 1 顆全域推薦點。",
+          "en-US": "Every 5→3 AI caps: +1 top stone.",
+          "ja-JP": "AI提子5→3個で推奨点+1子。",
+          "ko-KR": "AI 사석 5→3개마다 추천점 +1.",
+          "fr-FR": "5→3 prises IA : +1 conseillée.",
+          "de-DE": "5→3 KI-Fänge: +1 Top-Stein."
         },
         "icon": "🧺",
         "value_points": 12.0
@@ -1049,22 +1049,22 @@
           "de-DE": "Letztes Aufbäumen"
         },
         "desc": {
-          "zh-CN": "当我方胜率跌到 26% 以下时，仅触发 1 次：在上一手周围 3×3 内随机消掉 1 颗敌子，并随机补 1 颗己棋（不会落在禁着点）",
-          "en-US": "Once per game, if your winrate drops below 26%, remove 1 enemy stone and add 1 friendly stone inside the last move's 3×3 area without landing on forbidden points.",
-          "ja-JP": "自分の勝率が26%未満になったとき1回だけ発動します。前手の周囲3×3で敵石1子を消し、自分の石1子を補います。",
-          "ko-KR": "내 승률이 26% 아래로 떨어질 때 한 번만 발동합니다. 직전 수 주변 3×3에서 상대 돌 1개를 지우고 내 돌 1개를 보충합니다.",
-          "zh-TW": "當我方勝率跌到 26% 以下時，僅觸發 1 次：在上一手周圍 3×3 內隨機消掉 1 顆敵子，並隨機補 1 顆己棋（不會落在禁著點）",
-          "fr-FR": "Une fois par partie, si votre winrate passe sous 26 %, retire 1 pierre ennemie et ajoute 1 pierre amie dans le 3x3 du dernier coup, hors points interdits.",
-          "de-DE": "Einmal pro Partie: Fällt deine Winrate unter 26 %, entferne 1 gegnerischen Stein und füge 1 freundlichen Stein im 3x3 des letzten Zuges hinzu, ohne verbotene Punkte zu treffen."
+          "zh-CN": "第 20 手后（小棋盘按比例缩放），按公平贴目评估真实落后且胜率跌破阈值时触发 1 次：清掉附近敌子并在推荐点补己棋（升级提高阈值与补子数）。",
+          "zh-TW": "第 20 手後（小棋盤按比例縮放），按公平貼目評估真實落後且勝率跌破閾值時觸發 1 次：清掉附近敵子並在推薦點補己棋（升級提高閾值與補子數）。",
+          "en-US": "After move 20 (scaled on smaller boards), triggers once if genuinely behind under fair komi: clears nearby enemy stones and spawns on recommended points (scales with level).",
+          "ja-JP": "20手以降（小盤は比例短縮）、適正コミで本当に劣勢かつ勝率低下時に1度だけ発動。付近の敵石を除き推奨点に自石を追加します。",
+          "ko-KR": "20수 이후(소형 반상은 비례 적용) 공정 덤 기준 실제 열세일 때 1회 발동: 근처 상대 돌 제거 및 추천점에 내 돌 보강.",
+          "fr-FR": "Après le coup 20 (adapté aux petits gobans), s'active une fois si réellement mené à komi équitable : retire des pierres ennemies et renforce sur les meilleurs points.",
+          "de-DE": "Ab Zug 20 (skaliert auf kleineren Brettern), löst einmalig bei echtem Rückstand unter fairem Komi aus: entfernt nahe Gegnersteine und stärkt Top-Punkte."
         },
         "summary": {
-          "zh-CN": "限一次：胜率跌破 26% 时，在最后一手附近拿掉对方 1 子并补你 1 子。",
-          "en-US": "Once, when your winrate drops below 26%: remove 1 enemy stone near the last move and add 1 of yours.",
-          "ja-JP": "1回だけ：勝率が26%を切ると、直前の手の近くで相手の石1つを消し、自分の石を1つ置きます。",
-          "ko-KR": "한 번: 승률이 26% 아래로 떨어지면 마지막 수 근처의 상대 돌 1개를 없애고 내 돌 1개를 놓아요.",
-          "zh-TW": "限一次：勝率跌破 26% 時，在最後一手附近拿掉對方 1 子並補你 1 子。",
-          "fr-FR": "Une fois, si vos chances tombent sous 26 % : retire 1 pierre ennemie près du dernier coup et ajoute 1 des vôtres.",
-          "de-DE": "Einmal, wenn deine Gewinnchance unter 26 % fällt: Entfernt 1 gegnerischen Stein nahe dem letzten Zug und setzt 1 von dir."
+          "zh-CN": "20 手后公平贴目真实落后时绝地反击（不误触发）。",
+          "zh-TW": "20 手後公平貼目真實落後時絕地反擊（不誤觸發）。",
+          "en-US": "True comeback after move 20 under fair komi.",
+          "ja-JP": "20手以降、適正コミで真に劣勢なら反撃。",
+          "ko-KR": "20수 후 공정 덤 실제 열세 시 반격.",
+          "fr-FR": "Retournement réel après le coup 20 à komi juste.",
+          "de-DE": "Echtes Comeback ab Zug 20 bei fairem Komi."
         },
         "icon": "🫀",
         "value_points": -0.5,
@@ -1175,22 +1175,22 @@
           "de-DE": "Schwung"
         },
         "desc": {
-          "zh-CN": "连续落子贴住对方棋子（或提子）累积连击；每满 3 连击，在对方棋子旁追加 1 颗己棋。下一手脱离接触则连击清零，每局最多 5 次。",
-          "en-US": "Each move in contact with enemy stones (or that captures) builds a streak. Every 3rd attack in a row adds 1 of your stones next to the enemy. A non-contact move resets the streak. Up to 5 times per game.",
-          "ja-JP": "相手の石に接触する手（または石を取る手）を続けると連撃が溜まり、3連撃ごとに相手の石の隣へ自分の石が1子追加されます。接触しない手で連撃はリセット。1局最大5回。",
-          "ko-KR": "상대 돌에 붙이는 수(또는 따내는 수)를 이어 두면 연격이 쌓이고, 3연격마다 상대 돌 옆에 내 돌 1개가 추가됩니다. 접촉하지 않는 수를 두면 초기화. 한 판 최대 5회.",
-          "zh-TW": "連續落子貼住對方棋子（或提子）累積連擊；每滿 3 連擊，在對方棋子旁追加 1 顆己棋。下一手脫離接觸則連擊歸零，每局最多 5 次。",
-          "fr-FR": "Chaque coup au contact des pierres adverses (ou qui capture) prolonge la série. Toutes les 3 attaques d'affilée, une de vos pierres s'ajoute contre l'adversaire. Un coup sans contact remet la série à zéro. 5 fois max par partie.",
-          "de-DE": "Jeder Zug mit Kontakt zu gegnerischen Steinen (oder mit Schlagen) verlängert die Serie. Jeder 3. Angriff in Folge setzt 1 eigenen Stein neben den Gegner. Ein Zug ohne Kontakt setzt die Serie zurück. Höchstens 5-mal pro Partie."
+          "zh-CN": "连续落子贴住敌子（或提子）达到连击数（Lv.1: 4 → Lv.3+: 3）时，在局部推荐点追加 1 颗己棋（上限 2→5 次）。",
+          "zh-TW": "連續落子貼住敵子（或提子）達到連擊數（Lv.1: 4 → Lv.3+: 3）時，在局部推薦點追加 1 顆己棋（上限 2→5 次）。",
+          "en-US": "Chain 4→3 consecutive contact/capture moves to spawn 1 stone on a nearby recommended point (scales 2→5 triggers).",
+          "ja-JP": "相手石への接触・提子を4→3連続すると付近の推奨点に1子追加（2→5回）。",
+          "ko-KR": "연속 접촉·따내기 4→3회마다 근처 추천점에 1개 추가 (2→5회).",
+          "fr-FR": "Enchaînez 4→3 contacts/captures pour poser 1 pierre conseillée (2→5 fois).",
+          "de-DE": "4→3 Kontakt-/Fangzüge in Folge setzen 1 Top-Stein (2→5-mal)."
         },
         "summary": {
-          "zh-CN": "连续贴着对方下，每第 3 手送你 1 子。",
-          "en-US": "Keep attacking: every 3rd contact move in a row adds a free stone.",
-          "ja-JP": "相手に接触する手を続けると、3手ごとに1子追加。",
-          "ko-KR": "상대에게 붙이는 수를 이어 가면 3수마다 돌 1개가 생겨요.",
-          "zh-TW": "連續貼著對方下，每第 3 手送你 1 子。",
-          "fr-FR": "Attaquez sans relâche : chaque 3e coup au contact d'affilée ajoute une pierre.",
-          "de-DE": "Bleib dran: Jeder 3. Kontaktzug in Folge bringt einen Gratisstein."
+          "zh-CN": "连攻 4→3 手在推荐点补 1 子（2→5 次）。",
+          "zh-TW": "連攻 4→3 手在推薦點補 1 子（2→5 次）。",
+          "en-US": "4→3 attacks add 1 top stone (2→5x).",
+          "ja-JP": "4→3連攻で推奨点に1子（2→5回）。",
+          "ko-KR": "4→3연공 시 추천점 1개 (2→5회).",
+          "fr-FR": "4→3 attaques : +1 conseillée (2→5x).",
+          "de-DE": "4→3 Angriffe: +1 Top-Stein (2→5x)."
         },
         "icon": "🔥",
         "value_points": 47.5,
@@ -1207,22 +1207,22 @@
           "de-DE": "Eiserne Mauer"
         },
         "desc": {
-          "zh-CN": "连续落子连接己方棋子且不贴对方，累积连守；每满 3 连守，在你最弱棋块的气上补 1 颗己棋。贴住对方或脱离己方则清零，每局最多 5 次。",
-          "en-US": "Each move that connects to your own stones without touching the enemy builds a streak. Every 3rd defence in a row adds 1 stone on a liberty of your weakest group. Touching the enemy or playing alone resets it. Up to 5 times per game.",
-          "ja-JP": "相手に接触せず自分の石につなぐ手を続けると連守が溜まり、3連守ごとに一番弱い石の呼吸点へ1子補強します。相手に接触するか孤立した手でリセット。1局最大5回。",
-          "ko-KR": "상대에 붙지 않고 내 돌에 잇는 수를 이어 두면 연수가 쌓이고, 3연수마다 가장 약한 돌무리의 활로에 1개를 보강합니다. 상대에 붙거나 떨어진 수를 두면 초기화. 한 판 최대 5회.",
-          "zh-TW": "連續落子連接己方棋子且不貼對方，累積連守；每滿 3 連守，在你最弱棋塊的氣上補 1 顆己棋。貼住對方或脫離己方則歸零，每局最多 5 次。",
-          "fr-FR": "Chaque coup qui se connecte à vos pierres sans toucher l'adversaire prolonge la série. Toutes les 3 défenses d'affilée, une pierre renforce une liberté de votre groupe le plus faible. Toucher l'adversaire ou jouer isolé remet à zéro. 5 fois max par partie.",
-          "de-DE": "Jeder Zug, der an eigene Steine anschließt, ohne den Gegner zu berühren, verlängert die Serie. Jede 3. Verteidigung in Folge setzt 1 Stein auf eine Freiheit deiner schwächsten Gruppe. Kontakt zum Gegner oder ein isolierter Zug setzt zurück. Höchstens 5-mal pro Partie."
+          "zh-CN": "连续落子连接己方且不贴敌子达标（Lv.1: 4 → Lv.3+: 3）时，在最弱棋块气上推荐点加固 1 子（上限 2→5 次）。",
+          "zh-TW": "連續落子連接己方且不貼敵子達標（Lv.1: 4 → Lv.3+: 3）時，在最弱棋塊氣上推薦點加固 1 子（上限 2→5 次）。",
+          "en-US": "Chain 4→3 peaceful connecting moves to reinforce your weakest group's best liberty (scales 2→5 triggers).",
+          "ja-JP": "敵に接せず自石に4→3連続で繋ぐと最弱群の推奨点に1子補強（2→5回）。",
+          "ko-KR": "상대와 비접촉 연결 4→3회마다 최약 대마 추천점에 1개 보강 (2→5회).",
+          "fr-FR": "Enchaînez 4→3 connexions calmes pour renforcer votre groupe faible (2→5 fois).",
+          "de-DE": "4→3 ruhige Verbindungen stärken deine schwächste Gruppe (2→5-mal)."
         },
         "summary": {
-          "zh-CN": "连续稳健地连接自己，每第 3 手加固你最弱的棋。",
-          "en-US": "Keep connecting solidly: every 3rd move in a row shores up your weakest group.",
-          "ja-JP": "堅く自分の石につなぐ手を続けると、3手ごとに一番弱い石を補強。",
-          "ko-KR": "내 돌에 단단히 잇는 수를 이어 가면 3수마다 가장 약한 돌을 보강해요.",
-          "zh-TW": "連續穩健地連接自己，每第 3 手加固你最弱的棋。",
-          "fr-FR": "Connectez solidement : chaque 3e coup d'affilée renforce votre groupe le plus faible.",
-          "de-DE": "Verbinde solide: Jeder 3. Zug in Folge stärkt deine schwächste Gruppe."
+          "zh-CN": "连守 4→3 手加固最弱棋块（2→5 次）。",
+          "zh-TW": "連守 4→3 手加固最弱棋塊（2→5 次）。",
+          "en-US": "4→3 solid moves fortify weak group (2→5x).",
+          "ja-JP": "4→3連守で最弱群を補強（2→5回）。",
+          "ko-KR": "4→3연수 시 최약 대마 보강 (2→5회).",
+          "fr-FR": "4→3 défenses : renfort faible (2→5x).",
+          "de-DE": "4→3 Züge stärken Gruppe (2→5x)."
         },
         "icon": "🧱",
         "value_points": -0.5
@@ -1238,22 +1238,22 @@
           "de-DE": "Schlagkette"
         },
         "desc": {
-          "zh-CN": "单手提掉 2 子及以上，或连续两手及以上提子时，在提子处周围额外落下 2 颗己棋（每局最多 5 次）。",
-          "zh-TW": "單手提掉 2 子及以上，或連續兩手及以上提子時，在提子處周圍額外落下 2 顆己棋（每局最多 5 次）。",
-          "en-US": "Capture 2+ stones in one move OR capture on back-to-back turns to drop up to 2 extra friendly stones nearby (up to 5 times per game).",
-          "ja-JP": "1手で2子以上取るか、連続した手番で石を取ると、周囲に自分の石を最大2子追加します（1局最大5回）。",
-          "ko-KR": "한 수에 2점 이상 따내거나 연속 차례로 돌을 따내면 주변에 내 돌 최대 2개가 추가됩니다 (한 판 최대 5회).",
-          "fr-FR": "Capturez 2+ pierres d'un coup ou enchaînez les captures pour poser jusqu'à 2 pierres bonus autour (5 fois max).",
-          "de-DE": "Schlage 2+ Steine auf einmal oder in Folge, um bis zu 2 Bonussteine dort zu setzen (max. 5-mal)."
+          "zh-CN": "单手提 2+ 子或连续两手提子时，在提子附近局部推荐点补下 1 颗己棋（随升级提高上限 2→5 次）。",
+          "zh-TW": "單手提 2+ 子或連續兩手提子時，在提子附近局部推薦點補下 1 顆己棋（隨升級提高上限 2→5 次）。",
+          "en-US": "Capture 2+ stones at once or capture on consecutive turns to spawn 1 stone on a nearby recommended point (scales 2→5 triggers).",
+          "ja-JP": "一度に2子以上取るか連続提子で、付近の推奨点に1子追加（Lvで2→5回）。",
+          "ko-KR": "한 번에 2개 이상 또는 연속 따내기 시 근처 추천점에 1개 추가 (Lv 2→5회).",
+          "fr-FR": "Capturez 2+ pierres ou enchaînez les captures : +1 pierre conseillée (2→5 fois).",
+          "de-DE": "Fang 2+ Steine oder fange in Folge: +1 empfohlener Stein (2→5-mal)."
         },
         "summary": {
-          "zh-CN": "单手提 2+ 子或连续提子，额外送你 2 颗子。",
-          "zh-TW": "單手提 2+ 子或連續提子，額外送你 2 顆子。",
-          "en-US": "Capture 2+ stones or chain captures for 2 bonus stones.",
-          "ja-JP": "一度に2子以上取るか連続捕獲で、追加の石を2子獲得。",
-          "ko-KR": "한 번에 2점 이상 또는 연속 따내기로 보너스 돌 2개 획득.",
-          "fr-FR": "Capturez 2+ pierres ou enchaînez pour 2 pierres bonus.",
-          "de-DE": "Schlage 2+ Steine oder in Serie für 2 Bonussteine."
+          "zh-CN": "大提/连提在推荐点补 1 子（2→5 次）。",
+          "zh-TW": "大提/連提在推薦點補 1 子（2→5 次）。",
+          "en-US": "Multi/chain capture: +1 top stone (2→5x).",
+          "ja-JP": "連提で推奨点に1子追加（2→5回）。",
+          "ko-KR": "연속 따내기: 추천점 1개 (2→5회).",
+          "fr-FR": "Captures en série : +1 conseillée (2→5x).",
+          "de-DE": "Mehrfachfang: +1 Top-Stein (2→5x)."
         },
         "icon": "⛓",
         "value_points": -3.0
@@ -1269,22 +1269,22 @@
           "de-DE": "Gebietsfokus"
         },
         "desc": {
-          "zh-CN": "开局第 20 手若你的实地目数大于对手（不计贴目），在三路及以下随机落入 2 颗孤立己棋（不贴近任何双方棋子）。",
-          "zh-TW": "開局第 20 手若你的實地目數大於對手（不計貼目），在三路及以下隨機落入 2 顆孤立己棋（不貼近任何雙方棋子）。",
-          "en-US": "On move 20, if your solid territory exceeds the opponent's (before komi), drop 2 isolated friendly stones on the 3rd line or lower (not adjacent to any stones).",
-          "ja-JP": "20手目の時点で（コミ抜きで）実利の目数が相手を上回っていれば、3線以下に孤立した自石を2子ランダム配置します（双方の石に近接しません）。",
-          "ko-KR": "초반 20수 시점에 (덤 제외) 확정 실리 집이 상대보다 많으면 3선 이하 빈 곳에 다른 돌과 떨어져 있는 내 돌 2개를 무작위 배치합니다.",
-          "fr-FR": "Au 20e coup, si votre territoire pur dépasse celui de l'adversaire (hors komi), place 2 pierres alliées isolées sur la 3e ligne ou plus bas.",
-          "de-DE": "Liegt dein reines Gebiet nach Zug 20 vor dem Gegner (ohne Komi), erscheinen 2 isolierte eigene Steine auf der 3. Linie oder tiefer."
+          "zh-CN": "判定手数（Lv.1 第 20 手→Lv.5 第 12 手）时若实地领先（不计贴目），在三路及以下 KataGo 推荐点补下 1→3 颗己棋。",
+          "zh-TW": "判定手數（Lv.1 第 20 手→Lv.5 第 12 手）時若實地領先（不計貼目），在三路及以下 KataGo 推薦點補下 1→3 顆己棋。",
+          "en-US": "At the check move (move 20→12 by level), if ahead in solid territory (excluding komi), place 1→3 stones on top 1st–3rd-line recommendations.",
+          "ja-JP": "判定手数（20→12手）で実利が優勢なら（コミ除く）、三線以下の推奨点に1→3子追加。",
+          "ko-KR": "판정 수순(20→12수)에 실리가 앞서면(덤 제외) 3선 이하 추천점에 1→3개 추가.",
+          "fr-FR": "Au coup de contrôle (20→12), si vous menez en territoire pur (sans komi), place 1→3 pierres sur les meilleurs points en lignes 1–3.",
+          "de-DE": "Beim Prüfzug (20→12): Bei echtem Gebietsvorsprung (ohne Komi) 1→3 Steine auf Top-Punkte der Linien 1–3."
         },
         "summary": {
-          "zh-CN": "第 20 手实地领先时，三路以下孤立空降 2 子。",
-          "zh-TW": "第 20 手實地領先時，三路以下孤立空降 2 子。",
-          "en-US": "Lead in territory at move 20 for 2 isolated low-line stones.",
-          "ja-JP": "20手目で実利優勢なら、3線以下に孤立石を2子獲得。",
-          "ko-KR": "20수째 실리가 앞서면 3선 이하에 고립된 돌 2개 생성.",
-          "fr-FR": "En tête en territoire au coup 20 : 2 pierres isolées en basse ligne.",
-          "de-DE": "Bei Gebietsvorsprung nach Zug 20: 2 isolierte Steine unten."
+          "zh-CN": "实地领先时在边角推荐点补 1→3 子。",
+          "zh-TW": "實地領先時在邊角推薦點補 1→3 子。",
+          "en-US": "Ahead in territory? Spawn 1→3 edge recommendations.",
+          "ja-JP": "実利優勢で辺・隅の推奨点に1→3子。",
+          "ko-KR": "실리 우세 시 변·귀 추천점에 1→3개.",
+          "fr-FR": "Avance territoriale : 1→3 pierres conseillées au bord.",
+          "de-DE": "Gebietsvorsprung: 1→3 empfohlene Randsteine."
         },
         "icon": "🏜️",
         "value_points": 16.0,
@@ -1301,22 +1301,22 @@
           "de-DE": "Einflussfokus"
         },
         "desc": {
-          "zh-CN": "开局第 20 手若你的实地目数小于对手（不计贴目），在五路及以上中腹随机落入 2 颗孤立己棋（不贴近任何双方棋子）。",
-          "zh-TW": "開局第 20 手若你的實地目數小於對手（不計貼目），在五路及以上中腹隨機落入 2 顆孤立己棋（不貼近任何雙方棋子）。",
-          "en-US": "On move 20, if your solid territory trails the opponent's (before komi), drop 2 isolated friendly stones on the 5th line or higher (not adjacent to any stones).",
-          "ja-JP": "20手目の時点で（コミ抜きで）実利の目数が相手を下回っていれば、5線以上の中央側に孤立した自石を2子ランダム配置します（双方の石に近接しません）。",
-          "ko-KR": "초반 20수 시점에 (덤 제외) 확정 실리 집이 상대보다 적으면 5선 이상 중앙에 다른 돌과 떨어져 있는 내 돌 2개를 무작위 배치합니다.",
-          "fr-FR": "Au 20e coup, si votre territoire pur est inférieur à celui de l'adversaire (hors komi), place 2 pierres alliées isolées sur la 5e ligne ou plus haut.",
-          "de-DE": "Liegt dein reines Gebiet nach Zug 20 hinter dem Gegner (ohne Komi), erscheinen 2 isolierte eigene Steine ab der 5. Linie aufwärts."
+          "zh-CN": "判定手数（Lv.1 第 20 手→Lv.5 第 12 手）时若实地落后（不计贴目），在五路及以上中腹 KataGo 推荐点补下 1→3 颗己棋。",
+          "zh-TW": "判定手數（Lv.1 第 20 手→Lv.5 第 12 手）時若實地落後（不計貼目），在五路及以上中腹 KataGo 推薦點補下 1→3 顆己棋。",
+          "en-US": "At the check move (move 20→12 by level), if behind in solid territory (excluding komi), place 1→3 stones on top central (line 5+) recommendations.",
+          "ja-JP": "判定手数（20→12手）で実利が劣勢なら（コミ除く）、五線以上の中央推奨点に1→3子追加。",
+          "ko-KR": "판정 수순(20→12수)에 실리가 뒤지면(덤 제외) 5선 이상 중앙 추천점에 1→3개 추가.",
+          "fr-FR": "Au coup de contrôle (20→12), si vous êtes mené en territoire pur (sans komi), place 1→3 pierres sur les meilleurs points centraux (ligne 5+).",
+          "de-DE": "Beim Prüfzug (20→12): Bei Gebietsrückstand (ohne Komi) 1→3 Steine auf Top-Punkte im Zentrum (Linie 5+)."
         },
         "summary": {
-          "zh-CN": "第 20 手实地落后时，五路以上孤立空降 2 子。",
-          "zh-TW": "第 20 手實地落後時，五路以上孤立空降 2 子。",
-          "en-US": "Trail in territory at move 20 for 2 isolated high-line stones.",
-          "ja-JP": "20手目で実利劣勢なら、5線以上に孤立石を2子獲得。",
-          "ko-KR": "20수째 실리가 뒤지면 5선 이상에 고립된 돌 2개 생성.",
-          "fr-FR": "En retard en territoire au coup 20 : 2 pierres isolées au centre.",
-          "de-DE": "Bei Gebietsrückstand nach Zug 20: 2 isolierte Zentrumsteine."
+          "zh-CN": "实地落后时在中腹推荐点补 1→3 子。",
+          "zh-TW": "實地落後時在中腹推薦點補 1→3 子。",
+          "en-US": "Behind in territory? Spawn 1→3 center recommendations.",
+          "ja-JP": "実利劣勢で中央推奨点に1→3子。",
+          "ko-KR": "실리 열세 시 중앙 추천점에 1→3개.",
+          "fr-FR": "Retard territorial : 1→3 pierres au centre.",
+          "de-DE": "Gebietsrückstand: 1→3 empfohlene Zentrumssteine."
         },
         "icon": "🌌",
         "value_points": 16.0,
@@ -1333,22 +1333,22 @@
           "de-DE": "Sorglose Ecke"
         },
         "desc": {
-          "zh-CN": "若你的第一手下在小目，则在 4 手后自动在其对应位置补出小飞守角，立刻成型无忧角。",
-          "zh-TW": "若你的第一手下在小目，則在 4 手後自動在其對應位置補出小飛守角，立刻成型無憂角。",
-          "en-US": "If your first move opens on a 3-4 komoku point, automatically add the matching knight's-move enclosure 4 moves later.",
-          "ja-JP": "自分の初手が小目なら、その4手後に自動で対応するケイマ締まりが打たれ、即座に無憂角が完成します。",
-          "ko-KR": "내 첫 수가 소목이면 4수 뒤에 알맞은 날일자 굳힘 자리에 내 돌이 자동으로 놓여 무우각이 완성됩니다.",
-          "fr-FR": "Si votre premier coup est un komoku (3-4), ajoute automatiquement la fermeture en cavalier correspondante 4 coups plus tard.",
-          "de-DE": "Eröffnet dein erster Zug auf einem 3-4-Komoku, wird 4 Züge später automatisch der passende Rösselsprung-Eckabschluss gesetzt."
+          "zh-CN": "前 3 手内下在小目，延迟后（Lv.1: 4手→Lv.5: 2手）自动小飞守角；随升级最多锁定 1→3 个角并可额外在局部推荐点补强。",
+          "zh-TW": "前 3 手內下在小目，延遲後（Lv.1: 4手→Lv.5: 2手）自動小飛守角；隨升級最多鎖定 1→3 個角並可額外在局部推薦點補強。",
+          "en-US": "Open on a 3-4 point within your first 3 moves to auto-form a knight's enclosure after a delay (4→2 moves). Scales to 1→3 corners plus local reinforcement.",
+          "ja-JP": "最初の3手以内の小目を自動小ゲイマ締まり（4→2手後）。Lvで1→3隅まで対応し補強も追加。",
+          "ko-KR": "첫 3수 내 소목 착수 시 자동 날일자 굳힘(4→2수 후). Lv에 따라 1→3귀 지원.",
+          "fr-FR": "Un komoku dans vos 3 premiers coups déclenche un shimari automatique (4→2 coups). Jusqu'à 1→3 coins avec renfort.",
+          "de-DE": "Komoku in den ersten 3 Zügen baut automatisch ein Shimari (nach 4→2 Zügen). Bis zu 1→3 Ecken samt Verstärkung."
         },
         "summary": {
-          "zh-CN": "第一手下小目，4 手后自动小飞缔角成无忧角。",
-          "zh-TW": "第一手下小目，4 手後自動小飛締角成無憂角。",
-          "en-US": "Open on komoku to complete a knight's enclosure 4 moves later.",
-          "ja-JP": "初手を小目に打つと、4手後に自動でケイマ締まりが完成。",
-          "ko-KR": "첫 수를 소목에 두면 4수 뒤 자동으로 날일자 굳힘 완성.",
-          "fr-FR": "Ouvrez au komoku pour fermer le coin en cavalier 4 coups plus tard.",
-          "de-DE": "Komoku als 1. Zug vollendet 4 Züge später den Eckabschluss."
+          "zh-CN": "前 3 手小目自动守角（升级 1→3 个角）。",
+          "zh-TW": "前 3 手小目自動守角（升級 1→3 個角）。",
+          "en-US": "Early 3-4 auto-encloses (scales 1→3 corners).",
+          "ja-JP": "序盤の小目を自動守角（1→3隅）。",
+          "ko-KR": "초반 소목 자동 굳힘 (1→3귀).",
+          "fr-FR": "Komoku auto-protégé (1→3 coins).",
+          "de-DE": "Frühes Komoku schließt (1→3 Ecken)."
         },
         "icon": "🏯",
         "value_points": 14.0,
@@ -1365,26 +1365,119 @@
           "de-DE": "Tödliche Falle"
         },
         "desc": {
-          "zh-CN": "开局前在棋盘上选定 1 个隐藏埋伏点；只要对方之后落子在该点，这手棋旁边会立刻生出 2 颗我方棋子（整局触发 1 次）。",
-          "zh-TW": "開局前在棋盤上選定 1 個隱藏埋伏點；只要對方之後落子在該點，這手棋旁邊會立刻生出 2 顆我方棋子（整局觸發 1 次）。",
-          "en-US": "Before move 1, choose 1 hidden ambush point; the moment the opponent plays there, 2 friendly stones immediately sprout beside it (once per game).",
-          "ja-JP": "対局開始前に盤上で1か所の伏兵点を指定します。相手がその点に打った瞬間、その石の隣に自分の石が2子即座に出現します（1局1回）。",
-          "ko-KR": "대국 시작 전 반상 위 1곳에 함정을 심습니다. 상대가 그 자리에 두는 즉시 주변에 내 돌 2개가 바로 생성됩니다 (판당 1회).",
-          "fr-FR": "Avant le 1er coup, choisissez 1 intersection piège ; dès que l'adversaire y joue, 2 pierres alliées apparaissent juste à côté (1 fois par partie).",
-          "de-DE": "Wähle vor Zug 1 einen Hinterhaltspunkt; spielt der Gegner darauf, erscheinen sofort 2 eigene Steine daneben (einmal pro Partie)."
+          "zh-CN": "开局埋下隐藏陷阱点；对方踏入触发范围（Lv.1–3 单点，Lv.4–5 3×3）时，在周围推荐点立刻补出 1→3 颗己棋。",
+          "zh-TW": "開局埋下隱藏陷阱點；對方踏入觸發範圍（Lv.1–3 單點，Lv.4–5 3×3）時，在周圍推薦點立刻補出 1→3 顆己棋。",
+          "en-US": "Arm a hidden trap before the game. When the AI enters its trigger zone (1x1 at Lv.1–3, 3x3 at Lv.4–5), spawn 1→3 stones on nearby recommended points.",
+          "ja-JP": "対局前に罠を設置。相手が範囲（Lv.1–3は1点、Lv.4–5は3×3）に入ると、付近の推奨点に1→3子出現。",
+          "ko-KR": "대국 전 숨은 함정 설치. 상대가 범위(Lv.1–3 단일점, Lv.4–5 3x3)에 들면 주변 추천점에 1→3개 생성.",
+          "fr-FR": "Posez un piège caché. Si l'IA entre dans la zone (1x1 niv. 1–3, 3x3 niv. 4–5), place 1→3 pierres sur les meilleurs points proches.",
+          "de-DE": "Lege eine versteckte Falle. Tritt die KI in die Zone (1x1 Lv. 1–3, 3x3 Lv. 4–5), erscheinen 1→3 Steine auf nahen Top-Punkten."
         },
         "summary": {
-          "zh-CN": "开局埋下 1 个陷阱点，对方一落子立刻在旁生 2 颗己棋。",
-          "zh-TW": "開局埋下 1 個陷阱點，對方一落子立刻在旁生 2 顆己棋。",
-          "en-US": "Plant 1 ambush point: when opponent plays there, spawn 2 stones beside it.",
-          "ja-JP": "開始前に1点を指定。相手が踏んだ瞬間に隣へ2子出現。",
-          "ko-KR": "시작 전 1곳 매복: 상대가 밟으면 옆에 내 돌 2개 즉시 생성.",
-          "fr-FR": "Posez 1 piège : s'il y joue, 2 pierres alliées surgissent à côté.",
-          "de-DE": "Lege 1 Hinterhalt: spielt der Gegner dort, entstehen daneben 2 Steine."
+          "zh-CN": "埋伏陷阱，踩中后在周围推荐点补 1→3 子。",
+          "zh-TW": "埋伏陷阱，踩中後在周圍推薦點補 1→3 子。",
+          "en-US": "Hidden trap spawns 1→3 nearby top stones.",
+          "ja-JP": "罠発動で周囲の推奨点に1→3子。",
+          "ko-KR": "함정 발동 시 주변 추천점에 1→3개.",
+          "fr-FR": "Piège : 1→3 pierres conseillées proches.",
+          "de-DE": "Falle: 1→3 nahe empfohlene Steine."
         },
         "icon": "💀",
         "value_points": 13.5,
         "rogue_points": 16.0
+      },
+      "opening_vanguard": {
+        "name": {
+          "zh-CN": "先手占优",
+          "zh-TW": "先手佔優",
+          "en-US": "Opening Vanguard",
+          "ja-JP": "先手優位",
+          "ko-KR": "선착 우위",
+          "fr-FR": "Avant-garde",
+          "de-DE": "Eröffnungsvorteil"
+        },
+        "desc": {
+          "zh-CN": "第 5 手时在 KataGo 全局推荐点额外落 1 颗己棋（随卡牌升级 Lv.1→Lv.5：1→1+1→2→2+1→3 子，初盘节奏领先而不破坏平衡）。",
+          "zh-TW": "第 5 手時在 KataGo 全域推薦點額外落 1 顆己棋（隨卡牌升級 Lv.1→Lv.5：1→1+1→2→2+1→3 子，初盤節奏領先而不破壞平衡）。",
+          "en-US": "On move 5, place 1 bonus stone on a KataGo global top recommendation. Scales with card level Lv.1→Lv.5 (1 → 1+1 → 2 → 2+1 → 3 stones) for a crisp, balanced opening lead.",
+          "ja-JP": "5手目にKataGoのグローバル推奨点へ自石を1子追加します。カードLv.1→5で1→1+1→2→2+1→3子へと成長します。",
+          "ko-KR": "5수째에 KataGo 전역 추천점에 내 돌 1개를 추가합니다. 카드 Lv.1→5에 따라 1→1+1→2→2+1→3개로 성장합니다.",
+          "fr-FR": "Au 5e coup, place 1 pierre bonus sur un meilleur point global KataGo. Évolue du niv. 1 au niv. 5 (1 → 1+1 → 2 → 2+1 → 3 pierres).",
+          "de-DE": "Platziert im 5. Zug 1 Bonusstein auf einem globalen KataGo-Top-Punkt. Skaliert von Lv. 1 bis Lv. 5 (1 → 1+1 → 2 → 2+1 → 3 Steine)."
+        },
+        "summary": {
+          "zh-CN": "第 5 手在全局推荐点补子（升级曲线 1→3 子）。",
+          "zh-TW": "第 5 手在全域推薦點補子（升級曲線 1→3 子）。",
+          "en-US": "Move 5: bonus stones on top global points (scales 1→3).",
+          "ja-JP": "5手目に推奨点へ追加（Lvで1→3子）。",
+          "ko-KR": "5수째 전역 추천점 보강 (Lv로 1→3개).",
+          "fr-FR": "Coup 5 : pierres bonus globales (évolue 1→3).",
+          "de-DE": "Zug 5: Bonussteine auf Top-Punkten (skaliert 1→3)."
+        },
+        "icon": "🚀",
+        "value_points": 9.0
+      },
+      "grand_opening": {
+        "name": {
+          "zh-CN": "布局大场",
+          "zh-TW": "布局大場",
+          "en-US": "Grand Opening",
+          "ja-JP": "布石の大場",
+          "ko-KR": "포석 대장",
+          "fr-FR": "Grande ouverture",
+          "de-DE": "Große Eröffnung"
+        },
+        "desc": {
+          "zh-CN": "第 6 手时在全局大场推荐点额外落 1 颗己棋；升至 Lv.2/Lv.4 时第 20 手可再续势 1 子（Lv.1→Lv.5：1→1+1→2→2+1→3 子）。",
+          "zh-TW": "第 6 手時在全域大場推薦點額外落 1 顆己棋；升至 Lv.2/Lv.4 時第 20 手可再續勢 1 子（Lv.1→Lv.5：1→1+1→2→2+1→3 子）。",
+          "en-US": "On move 6, place 1 bonus stone on a global big-point recommendation; at Lv.2/4 also add 1 follow-up stone on move 20 (Lv.1→Lv.5: 1 → 1+1 → 2 → 2+1 → 3 stones).",
+          "ja-JP": "6手目に大場の推奨点へ自石を1子追加。Lv.2/4では20手目にも1子追加します（Lv.1→5：1→1+1→2→2+1→3子）。",
+          "ko-KR": "6수째에 전역 대장 추천점에 내 돌 1개를 추가하며 Lv.2/4에서는 20수째에 1개 더 추가합니다 (1→1+1→2→2+1→3개).",
+          "fr-FR": "Au 6e coup, place 1 pierre bonus sur un grand point global ; aux niv. 2/4, ajoute 1 pierre au 20e coup (1 → 1+1 → 2 → 2+1 → 3).",
+          "de-DE": "Platziert im 6. Zug 1 Bonusstein auf einem globalen Großpunkt; auf Lv. 2/4 folgt im 20. Zug 1 weiterer Stein (1 → 1+1 → 2 → 2+1 → 3)."
+        },
+        "summary": {
+          "zh-CN": "第 6 手占全局大场推荐点（升级曲线 1→3 子）。",
+          "zh-TW": "第 6 手佔全域大場推薦點（升級曲線 1→3 子）。",
+          "en-US": "Move 6: claim big global points (scales 1→3).",
+          "ja-JP": "6手目に大場の推奨点へ追加（Lvで1→3子）。",
+          "ko-KR": "6수째 대장 추천점 보강 (Lv로 1→3개).",
+          "fr-FR": "Coup 6 : grand point global (évolue 1→3).",
+          "de-DE": "Zug 6: globaler Großpunkt (skaliert 1→3)."
+        },
+        "icon": "🌐",
+        "value_points": 9.5
+      },
+      "master_resonance": {
+        "name": {
+          "zh-CN": "妙手共鸣",
+          "zh-TW": "妙手共鳴",
+          "en-US": "Master Resonance",
+          "ja-JP": "妙手共鳴",
+          "ko-KR": "묘수 공명",
+          "fr-FR": "Résonance de maître",
+          "de-DE": "Meisterresonanz"
+        },
+        "desc": {
+          "zh-CN": "每累计命中 KataGo 推荐前三手达到指定次数（Lv.1: 4 次，Lv.3+: 3 次），立即在周围 5×5 局部推荐点补下 1 颗己棋（升级提高触发上限 2→5 次）。",
+          "zh-TW": "每累計命中 KataGo 推薦前三手達到指定次數（Lv.1: 4 次，Lv.3+: 3 次），立即在周圍 5×5 局部推薦點補下 1 顆己棋（升級提高觸發上限 2→5 次）。",
+          "en-US": "Every time you hit KataGo's top 3 moves enough times (4 hits at Lv.1, 3 at Lv.3+), spawn 1 stone on the best local 5x5 point (max triggers scale 2→5).",
+          "ja-JP": "KataGoの候補手トップ3を累計指定回数（Lv.1は4回、Lv.3+は3回）打つと、周囲5×5の推奨点に1子追加（最大2→5回）。",
+          "ko-KR": "KataGo 추천 상위 3수에 누적 지정 횟수(Lv.1 4회, Lv.3+ 3회) 적중 시 주변 5x5 추천점에 내 돌 1개 추가 (최대 2→5회).",
+          "fr-FR": "Chaque série dans le top 3 de KataGo (4 coups niv. 1, 3 dès niv. 3) place 1 pierre sur le meilleur point local 5x5 (2→5 fois max).",
+          "de-DE": "Triff KataGos Top-3 genug oft (4x auf Lv. 1, 3x ab Lv. 3), um 1 Stein auf den besten lokalen 5x5-Punkt zu setzen (max. 2→5x)."
+        },
+        "summary": {
+          "zh-CN": "命中推荐前三累计达标，在局部推荐点补 1 子。",
+          "zh-TW": "命中推薦前三累計達標，在局部推薦點補 1 子。",
+          "en-US": "Hit top-3 moves repeatedly to spawn a local best stone.",
+          "ja-JP": "トップ3連続的中で周囲の推奨点に1子追加。",
+          "ko-KR": "상위 3수 적중 누적으로 주변 추천점에 1개 추가.",
+          "fr-FR": "Enchaînez le top 3 pour poser 1 pierre locale optimale.",
+          "de-DE": "Top-3-Treffer erzeugen 1 lokalen Optimalstein."
+        },
+        "icon": "✨",
+        "value_points": 8.5
       }
     }
   },
@@ -1529,6 +1622,21 @@
         "tier": "A",
         "category": "构筑",
         "complexity": "中"
+      },
+      "opening_vanguard": {
+        "tier": "A",
+        "category": "开局构筑",
+        "complexity": "低"
+      },
+      "grand_opening": {
+        "tier": "A",
+        "category": "开局构筑",
+        "complexity": "低"
+      },
+      "master_resonance": {
+        "tier": "A",
+        "category": "连击",
+        "complexity": "低"
       }
     }
   },
@@ -1559,7 +1667,12 @@
       "territory_focus",
       "influence_focus",
       "corner_enclosure",
-      "lethal_trap"
+      "lethal_trap",
+      "opening_vanguard",
+      "grand_opening",
+      "master_resonance",
+      "mirror",
+      "slip"
     ],
     "challenge_beta": [
       "corner_helper",
@@ -1586,7 +1699,12 @@
       "territory_focus",
       "influence_focus",
       "corner_enclosure",
-      "lethal_trap"
+      "lethal_trap",
+      "opening_vanguard",
+      "grand_opening",
+      "master_resonance",
+      "mirror",
+      "slip"
     ],
     "two_player_rogue": [
       "erosion",
@@ -1604,7 +1722,9 @@
       "capture_chain",
       "territory_focus",
       "influence_focus",
-      "corner_enclosure"
+      "corner_enclosure",
+      "opening_vanguard",
+      "grand_opening"
     ],
     "ai_rogue": [
       "blackhole",
@@ -1617,7 +1737,6 @@
     "rogue_disabled": [
       "lowline",
       "komi_relief",
-      "mirror",
       "tengen",
       "gravity",
       "sansan",
@@ -1631,8 +1750,7 @@
       "time_press",
       "dice",
       "handicap_quest",
-      "no_regret",
-      "slip"
+      "no_regret"
     ],
     "rogue_weights": {
       "corner_helper": 3,
@@ -1659,7 +1777,12 @@
       "territory_focus": 3,
       "influence_focus": 3,
       "corner_enclosure": 3,
-      "lethal_trap": 3
+      "lethal_trap": 3,
+      "opening_vanguard": 3,
+      "grand_opening": 3,
+      "master_resonance": 3,
+      "mirror": 3,
+      "slip": 3
     }
   },
   "challenge": {

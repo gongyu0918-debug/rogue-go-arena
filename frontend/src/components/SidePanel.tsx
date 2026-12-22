@@ -1,5 +1,15 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import { formatSkillButtonText, getCardText, listUsableSkills, uiLabel } from "../i18n/locale";
+import {
+  divisionRoman,
+  formatCardLevelBonus,
+  formatRankLabel,
+  formatSkillButtonText,
+  formatTierName,
+  getCardText,
+  listUsableSkills,
+  TIER_IDS_BY_INDEX,
+  uiLabel
+} from "../i18n/locale";
 import { resolveEventText, useGame } from "../state/gameStore";
 
 function WinrateSparkline({ history }: { history: number[] }) {
@@ -28,6 +38,7 @@ export function SidePanel() {
   const {
     status,
     game,
+    profile,
     catalogCards,
     localePack,
     settings,
@@ -85,6 +96,17 @@ export function SidePanel() {
     evo && evo.next !== null
       ? Math.min(100, Math.round(((evo.charge - evo.floor) / Math.max(1, evo.next - evo.floor)) * 100))
       : 100;
+  const activeCardLevel = activeCardId
+    ? game?.rogue_card_levels?.[activeCardId] ?? evo?.level ?? profile?.cards?.[activeCardId]?.level ?? 1
+    : 1;
+  const activeBonusText = activeCardId
+    ? formatCardLevelBonus(settings.locale, activeCardId, activeCardLevel)
+    : "";
+  const rankedTierId = game?.ranked_rogue
+    ? TIER_IDS_BY_INDEX[Math.max(0, Math.min(TIER_IDS_BY_INDEX.length - 1, game.ranked_tier_index ?? 0))]
+    : null;
+  const rankedRoman = game?.ranked_rogue ? divisionRoman(game.ranked_division ?? 4) : "";
+  const rankedLp = profile?.rank?.lp ?? 0;
 
   const shownAnalysis = reviewIndex === null ? analysis : reviewAnalysis;
   const blackWr = shownAnalysis?.analysis_ready ? Math.round(shownAnalysis.winrate * 100) : 50;
@@ -173,6 +195,21 @@ export function SidePanel() {
 
       {/* Held Rogue Card & Challenge Stack */}
       <section className="panel-card rogue-card-panel">
+        {game?.ranked_rogue && rankedTierId && (
+          <div className={`side-ranked-strip tier-${rankedTierId}`} data-testid="side-ranked-badge">
+            <span className={`tier-dot tier-${rankedTierId}`} />
+            <span className="side-ranked-name">
+              {formatTierName(settings.locale, rankedTierId, rankedRoman)}
+            </span>
+            <span className="side-ranked-lp tabular">
+              {rankedLp} {uiLabel(settings.locale, "rankedLpLabel")}
+            </span>
+            <span className="side-ranked-ai tabular">
+              {formatRankLabel(settings.locale, localePack, { id: game.level, label: game.level })}
+              {(game.ranked_extra_komi ?? 0) > 0 ? ` +${game.ranked_extra_komi}` : ""}
+            </span>
+          </div>
+        )}
         {activeCardId && activeCardText ? (
           <>
             <div className="rogue-header">
@@ -184,7 +221,12 @@ export function SidePanel() {
               <div className="rogue-title-col">
                 <div className="rogue-title-row">
                   <span className="rogue-name">{activeCardText.name}</span>
-                  {evo && <span className="evo-badge">Lv.{evo.level}</span>}
+                  {evo && (
+                    <span className="evo-badge">
+                      {uiLabel(settings.locale, "cardLevelBadge", { n: activeCardLevel })}
+                    </span>
+                  )}
+                  {activeBonusText && <span className="evo-bonus-pill tabular">{activeBonusText}</span>}
                 </div>
                 <p
                   className={`rogue-desc ${
